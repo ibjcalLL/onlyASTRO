@@ -20,7 +20,8 @@ android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
 android.allow_backup = False
 p4a.bootstrap = sdl2
-p4a.branch = master
+p4a.branch = develop
+p4a.commit = 7af1d1325ef460def993cc7871c43d04bc877a94
 [buildozer]
 log_level = 2
 warn_on_root = 1
