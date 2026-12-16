@@ -45,10 +45,12 @@ class JyotiSangamApp(App):
         with root.canvas.before:
             Color(.025,.055,.13,1); self.bg=RoundedRectangle(pos=root.pos,size=root.size,radius=[dp(0)])
         root.bind(pos=lambda *_:setattr(self.bg,"pos",root.pos),size=lambda *_:setattr(self.bg,"size",root.size))
-        header=BoxLayout(orientation="vertical",size_hint_y=None,height=dp(92),spacing=dp(2))
-        title=Label(text="[b][color=F4D27A]✦ JyotiSangam ✦[/color][/b]",markup=True,font_size="27sp",size_hint_y=.65)
-        subtitle=Label(text="[color=C7D7F4]Six traditions • One comparative view[/color]",markup=True,font_size="13sp",size_hint_y=.35)
-        header.add_widget(title); header.add_widget(subtitle); root.add_widget(header)
+        header=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(96),spacing=dp(8))
+        logo=Image(source="assets/jyotisangam_logo.png",size_hint=(None,1),width=dp(88),allow_stretch=True,keep_ratio=True)
+        brand=BoxLayout(orientation="vertical",spacing=dp(2))
+        title=Label(text="[b][color=F4D27A]JyotiSangam[/color][/b]",markup=True,font_size="26sp",halign="left")
+        subtitle=Label(text="[color=C7D7F4]Six traditions • One comparative view[/color]",markup=True,font_size="12sp",halign="left")
+        brand.add_widget(title); brand.add_widget(subtitle); header.add_widget(logo); header.add_widget(brand); root.add_widget(header)
         form=GridLayout(cols=2,spacing=dp(7),size_hint_y=None,row_default_height=dp(45),row_force_default=True)
         form.bind(minimum_height=form.setter("height"))
         self.fields={}
