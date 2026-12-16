@@ -49,6 +49,7 @@ class JyotiSangamApp(App):
             card.bg_shape.pos=card.pos
             card.bg_shape.size=card.size
         card.bind(pos=sync,size=sync)
+        card.bind(minimum_height=card.setter("height"))
         parent.add_widget(card)
         return card
     def _switch_screen(self, name, *_):
@@ -113,6 +114,7 @@ class JyotiSangamApp(App):
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
         report_box.add_widget(report_actions)
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.065,.105,.19,1))
+        report_card.size_hint_y=1
         report_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         self.output=Label(text="[color=F5D88B]Your comparative report will appear here after calculation.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
         self.output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(22)))
@@ -124,8 +126,9 @@ class JyotiSangamApp(App):
         history_title=Label(text="[b][color=F5D88B]SAVED REPORTS[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
         history_box.add_widget(history_title)
         history_card=self._make_card(history_box,padding=dp(12),color=(.065,.105,.19,1))
+        history_card.size_hint_y=1
         history_scroll=ScrollView(do_scroll_x=False)
-        self.history_output=Label(text="Your saved reports will appear here.",size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
+        self.history_output=Label(text="Your saved reports will appear here.",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
         self.history_output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(20)))
         self.history_output.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         history_scroll.add_widget(self.history_output); history_card.add_widget(history_scroll)
