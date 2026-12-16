@@ -53,7 +53,7 @@ jobs:
           REAL_SDKMANAGER="${ANDROID_REAL_SDKMANAGER:?ANDROID_REAL_SDKMANAGER is required}"
           for arg in "$@"; do
             if [[ "$arg" == "--list" ]]; then
-              printf '%s\\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
+              printf '%s\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
               exit 0
             fi
           done
