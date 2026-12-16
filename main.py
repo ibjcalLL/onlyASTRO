@@ -74,7 +74,8 @@ class JyotiSangamApp(App):
         self.screen_manager=ScreenManager()
         for name,label in (("home","✦  Dashboard"),("report","☼  My Report"),("history","◷  History")):
             b=Button(text=label,font_size="12sp",bold=True,background_normal="",background_color=(.78,.56,.22,1) if name=="home" else (.10,.17,.29,1),color=(1,1,1,1))
-            b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
+            if name=="history": b.bind(on_press=self.show_history)
+            else: b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
             self.nav_buttons[name]=b; nav.add_widget(b)
         root.add_widget(nav)
         home=Screen(name="home")
