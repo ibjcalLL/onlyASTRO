@@ -145,6 +145,8 @@ class JyotiSangamApp(App):
             for k,v in info.items():
                 if k in ("positions","strengths","chara_karakas","note"): continue
                 value=v
+                if isinstance(v,list): value=", ".join(v)
+                if k=="birth_mahadasha" and lang!="en": value=(planets_bn if lang=="bn" else planets_hi).get(v,v)
                 if k in ("ascendant","moon_sign","sun_sign") and lang!="en" and v in SIGNS:
                     value=(signs_bn if lang=="bn" else signs_hi)[SIGNS.index(v)]
                 if k in ("animal","element") and lang!="en":
