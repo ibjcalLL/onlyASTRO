@@ -100,6 +100,10 @@ class JyotiSangamApp(App):
             field=TextInput(text=default,multiline=False,write_tab=False,background_normal="",background_active="",background_color=(.13,.19,.30,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
             self.fields[key]=field; form.add_widget(field)
         form_card.add_widget(form)
+        form_card.add_widget(Label(text="[b][color=F5D88B]CONNECTION MODE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
+        self.mode=Spinner(text="Online • auto offline",values=("Online • auto offline","Hybrid • cache first","Offline • no internet"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.14,.28,.43,1),color=(1,1,1,1))
+        form_card.add_widget(self.mode)
+        form_card.add_widget(Label(text="[color=C6D5F0]Offline use: enter a saved place or coordinates (latitude,longitude).[/color]",markup=True,size_hint_y=None,height=dp(28),font_size="10sp",halign="left"))
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
         self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.32,.13,1),color=(1,1,1,1))
         form_card.add_widget(self.lang)
@@ -148,14 +152,18 @@ class JyotiSangamApp(App):
         try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
-        self.generate_btn.disabled=True; self.status.text="Looking up place and calculating six traditions…"
-        threading.Thread(target=self._calculate,args=(data,self.selected_lang()),daemon=True).start()
-    def _calculate(self,data,lang):
+        self.generate_btn.disabled=True; self.status.text="Checking location mode and calculating your report…"
+        mode={"Online • auto offline":"online","Hybrid • cache first":"hybrid","Offline • no internet":"offline"}.get(self.mode.text,"online")
+        threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode),daemon=True).start()
+    def _calculate(self,data,lang,mode="online"):
         try:
-            lat,lon,place_label=geocode(data["place"])
+            cache_path=os.path.join(self.user_data_dir,"location_cache.json")
+            lat,lon,place_label=geocode(data["place"],mode=mode,cache_path=cache_path)
             utc=local_to_utc(data["date"],data["time"],lat,lon,place_label)
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
             text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon)
+            source_note={"online":"Location mode: Online (automatically falls back to saved coordinates if the network fails).","hybrid":"Location mode: Hybrid (saved place cache preferred; online lookup used when needed).","offline":"Location mode: Offline (saved place or manual coordinates; no network request)."}[mode]
+            text=source_note+"\\n\\n"+text
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
             message=str(exc)
