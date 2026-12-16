@@ -37,9 +37,28 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Render logo assets
         run: rsvg-convert -w 512 -h 512 -o assets/jyotisangam_logo.png assets/jyotisangam_logo.svg
+      - name: Add legacy SDK Manager compatibility for Buildozer
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [[ -z "$SDKMANAGER" ]]; then
+            echo "Android cmdline-tools sdkmanager was not found under $SDK_ROOT" >&2
+            exit 1
+          fi
+          mkdir -p "$SDK_ROOT/tools/bin"
+          cat > "$SDK_ROOT/tools/bin/sdkmanager" <<EOF
+          #!/usr/bin/env bash
+          exec "$SDKMANAGER" "$@"
+          EOF
+          chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
+          echo "Buildozer SDK Manager shim points to $SDKMANAGER"
       - name: Build debug APK
         env:
           BUILDOZER_WARN_ON_ROOT: "0"
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
         run: buildozer -v android debug
       - name: Verify APK signature and checksum
         run: |
