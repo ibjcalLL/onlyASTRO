@@ -163,7 +163,7 @@ class JyotiSangamApp(App):
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
             text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon)
             source_note={"online":"Location mode: Online (automatically falls back to saved coordinates if the network fails).","hybrid":"Location mode: Hybrid (saved place cache preferred; online lookup used when needed).","offline":"Location mode: Offline (saved place or manual coordinates; no network request)."}[mode]
-            text=source_note+"\\n\\n"+text
+            text=source_note+"\n\n"+text
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
             message=str(exc)
