@@ -72,7 +72,7 @@ class JyotiSangamApp(App):
         scroll=ScrollView(do_scroll_x=False)
         self.output=Label(text="[color=F4D27A]Your comparative birth report will appear here.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(10),dp(10)),font_size="14sp")
         self.output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(22)))
-        self.output.text_size=(None,None)
+        self.output.text_size=(None,None)\n        self.output.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         scroll.add_widget(self.output); root.add_widget(scroll)
         return root
     def selected_lang(self):
