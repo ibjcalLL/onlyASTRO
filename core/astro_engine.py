@@ -74,7 +74,10 @@ def _scores(pos,asc):
  return rows
 def calculate_chart(birth_utc,latitude,longitude):
  jd=julian_day(birth_utc); trop=planetary_longitudes(jd); asc_t=ascendant(jd,latitude,longitude); ay=ayanamsa(jd)
- sid={p:norm(v-ay) for p,v in trop.items()}; asc_s=norm(asc_t-ay); nk,pada,nlord,sub=nak_info(sid["Moon"])\n nak_span=360/27; nak_index=int(sid["Moon"]//nak_span); nak_fraction=(sid["Moon"]%nak_span)/nak_span\n dasha_index=nak_index%9; dasha_balance=YEARS[dasha_index]*(1-nak_fraction)\n dasha_sequence=[DASHAS[(dasha_index+i)%9] for i in range(9)]
+ sid={p:norm(v-ay) for p,v in trop.items()}; asc_s=norm(asc_t-ay); nk,pada,nlord,sub=nak_info(sid["Moon"])
+ nak_span=360/27; nak_index=int(sid["Moon"]//nak_span); nak_fraction=(sid["Moon"]%nak_span)/nak_span
+ dasha_index=nak_index%9; dasha_balance=YEARS[dasha_index]*(1-nak_fraction)
+ dasha_sequence=[DASHAS[(dasha_index+i)%9] for i in range(9)]
 
  roles=["Atmakaraka","Amatyakaraka","Bhratrikaraka","Matrikaraka","Putrakaraka","Gnatikaraka","Darakaraka"]
  ordered=sorted(((p,norm(v)%30) for p,v in sid.items()),key=lambda z:z[1],reverse=True)
