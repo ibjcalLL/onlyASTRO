@@ -97,7 +97,8 @@ class JyotiSangamApp(App):
             text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon)
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
-            Clock.schedule_once(lambda dt:self._error(str(exc)),0)
+            message=str(exc)
+            Clock.schedule_once(lambda dt:self._error(message),0)
     def _error(self,message):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
