@@ -119,10 +119,10 @@ class JyotiSangamApp(App):
         signs_hi=["मेष","वृषभ","मिथुन","कर्क","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुंभ","मीन"]
         planets_bn={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
         planets_hi={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
-        system_names={"en":["Vedic (Sidereal)","Western (Tropical)","KP-inspired","Jaimini-inspired","Numerology","Chinese Zodiac"],
-          "bn":["বৈদিক (নিরয়ণ)","পাশ্চাত্য (সায়ন)","কেপি-অনুপ্রাণিত","জৈমিনি-অনুপ্রাণিত","সংখ্যাতত্ত্ব","চীনা রাশিচক্র"],
-          "hi":["वैदिक (निरयण)","पाश्चात्य (ट्रॉपिकल)","केपी-आधारित","जैमिनी-आधारित","अंक ज्योतिष","चीनी राशि"]}
-        key_names={"ascendant":{"bn":"লগ্ন","hi":"लग्न"},"moon_sign":{"bn":"চন্দ্র রাশি","hi":"चन्द्र राशि"},"nakshatra":{"bn":"নক্ষত্র","hi":"नक्षत्र"},"pada":{"bn":"পদ","hi":"पद"},"nakshatra_lord":{"bn":"নক্ষত্র অধিপতি","hi":"नक्षत्र स्वामी"},"sub_lord":{"bn":"সাব লর্ড","hi":"सब लॉर्ड"},"sun_sign":{"bn":"সূর্য রাশি","hi":"सूर्य राशि"},"life_path":{"bn":"জীবনপথ সংখ্যা","hi":"जीवन पथ अंक"},"birth_number":{"bn":"জন্ম সংখ্যা","hi":"जन्मांक"},"animal":{"bn":"প্রাণী","hi":"पशु"},"element":{"bn":"তত্ত্ব","hi":"तत्व"}}
+        system_names={"en":["Vedic (Sidereal)","Western (Tropical)","KP-inspired","Jaimini-inspired","Vimshottari Dasha","Numerology","Chinese Zodiac"],
+          "bn":["বৈদিক (নিরয়ণ)","পাশ্চাত্য (সায়ন)","কেপি-অনুপ্রাণিত","জৈমিনি-অনুপ্রাণিত","বিংশোত্তরী দশা","সংখ্যাতত্ত্ব","চীনা রাশিচক্র"],
+          "hi":["वैदिक (निरयण)","पाश्चात्य (ट्रॉपिकल)","केपी-आधारित","जैमिनी-आधारित","विंशोत्तरी दशा","अंक ज्योतिष","चीनी राशि"]}
+        key_names={"ascendant":{"bn":"লগ্ন","hi":"लग्न"},"moon_sign":{"bn":"চন্দ্র রাশি","hi":"चन्द्र राशि"},"nakshatra":{"bn":"নক্ষত্র","hi":"नक्षत्र"},"pada":{"bn":"পদ","hi":"पद"},"nakshatra_lord":{"bn":"নক্ষত্র অধিপতি","hi":"नक्षत्र स्वामी"},"sub_lord":{"bn":"সাব লর্ড","hi":"सब लॉर्ड"},"sun_sign":{"bn":"সূর্য রাশি","hi":"सूर्य राशि"},"life_path":{"bn":"জীবনপথ সংখ্যা","hi":"जीवन पथ अंक"},"birth_number":{"bn":"জন্ম সংখ্যা","hi":"जन्मांक"},"animal":{"bn":"প্রাণী","hi":"पशु"},"element":{"bn":"তত্ত্ব","hi":"तत्व"},"birth_mahadasha":{"bn":"জন্মকালীন মহাদশা","hi":"जन्म महादशा"},"balance_years":{"bn":"অবশিষ্ট বছর","hi":"शेष वर्ष"},"sequence":{"bn":"দশার ক্রম","hi":"दशा क्रम"}}
         out=[f"[b][color=F4D27A]JyotiSangam • {data['name']}[/color][/b]",f"{h['birth']}: {data['date']} {data['time']} • {place}",f"{h['coords']}: {lat:.3f}, {lon:.3f} • Ayanamsa approx. {chart['ayanamsa']}°",""]
         for key in ("strong","weak","problems"):
             out.append(f"[b][color=F4D27A]{h[key]}[/color][/b]")
