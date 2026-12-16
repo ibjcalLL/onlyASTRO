@@ -49,7 +49,6 @@ class JyotiSangamApp(App):
             card.bg_shape.pos=card.pos
             card.bg_shape.size=card.size
         card.bind(pos=sync,size=sync)
-        card.bind(minimum_height=card.setter("height"))
         parent.add_widget(card)
         return card
     def _switch_screen(self, name, *_):
@@ -88,6 +87,7 @@ class JyotiSangamApp(App):
         intro.add_widget(Label(text="A thoughtful comparison of Indian and international astrology traditions, in one elegant space.",color=(.82,.87,.96,1),font_size="12sp",size_hint_y=None,height=dp(38),halign="left"))
         intro.height=dp(100)
         form_card=self._make_card(home_content,color=(.065,.105,.19,1))
+        form_card.height=dp(470)
         form_card.add_widget(Label(text="[b][color=F5D88B]BIRTH DETAILS[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="left"))
         form=GridLayout(cols=2,spacing=dp(8),size_hint_y=None,row_default_height=dp(48),row_force_default=True)
         form.bind(minimum_height=form.setter("height"))
