@@ -53,10 +53,7 @@ jobs:
           REAL_SDKMANAGER="${ANDROID_REAL_SDKMANAGER:?ANDROID_REAL_SDKMANAGER is required}"
           for arg in "$@"; do
             if [[ "$arg" == "--list" ]]; then
-              # Buildozer only needs a successful legacy package-list probe.
-              # Buildozer parses package IDs from sdkmanager --list output.
-              # Include the installed build-tools package for its legacy parser.
-              printf '%s\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
+              printf '%s\\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
               exit 0
             fi
           done
@@ -80,8 +77,13 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK" | tee bin/SHA256SUMS.txt
       - name: Scan APK with ClamAV
+        shell: bash
         run: |
-          sudo freshclam
+          set -euo pipefail
+          # Ubuntu may start freshclam as a background service during package install.
+          # Stop it before updating the database to avoid the shared log-file lock.
+          sudo systemctl stop clamav-freshclam.service 2>/dev/null || true
+          sudo freshclam --stdout
           clamscan --infected --no-summary bin/*.apk
       - uses: actions/upload-artifact@v4
         with:
