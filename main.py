@@ -171,7 +171,7 @@ class JyotiSangamApp(App):
             m=r["mantra"]
             out.extend(["1. "+m[0],"2. "+m[1],"3. "+m[2],"4. "+m[3],""])
         out.append(h["note"]); out.append(h["approx"])
-        return "\\n".join(out)
+        return "\n".join(out)
     def copy_report(self,*_):
         if self.report_text: Clipboard.copy(self.report_text); self.status.text="Report copied to clipboard."
         else: self.status.text="Generate a report first."
