@@ -1,6 +1,6 @@
 # JyotiSangam — Multi-System Astrology
 
-JyotiSangam is a Python/Kivy Android app prototype combining six traditions: Vedic sidereal, Western tropical, KP-inspired, Jaimini-inspired, Pythagorean numerology, and Chinese zodiac.
+JyotiSangam is a Python/Kivy Android app prototype combining seven methods: Vedic sidereal, Western tropical, KP-inspired, Jaimini-inspired, Vimshottari Dasha, Pythagorean numerology, and Chinese zodiac.
 
 Each report begins with **Strong Points**, **Weak Points**, and **Problems to watch**, then presents the six-system comparison, a Sangam Concordance Index, and Yantra/Mantra suggestions. Mantras use four lines: Sanskrit in Devanagari, Bengali-script rendering, Roman transliteration, and Hindi meaning.
 
