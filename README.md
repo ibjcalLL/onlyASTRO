@@ -10,7 +10,7 @@ This is an educational prototype. Planetary positions use compact analytical app
 ## Features
 - English birth inputs: name, date, local time, place
 - English, Bengali, or Hindi report language
-- Place-name geocoding via OpenStreetMap Nominatim
+- Online place lookup by default, with automatic fallback to previously saved locations when the network is unavailable\n- Optional Hybrid mode (use saved locations first, then online lookup) and Offline mode (no network requests)\n- Private on-device location cache; manual latitude,longitude entry for first-time places while offline\n- Place-name geocoding via OpenStreetMap Nominatim
 - Six-system comparison, strengths, weaknesses, problem themes, and remedies
 - On-device report history and text sharing
 - Innovation: cross-system theme agreement, shown as the Sangam Concordance Index (not a probability)
@@ -22,4 +22,4 @@ Android: `pip install buildozer cython==0.29.34 && buildozer android debug`
 GitHub Actions builds a debug APK artifact. Test on physical devices running Android 12–17 before release. API target is 36; minimum API is 31.
 
 ## Roadmap
-Precision licensed ephemeris, complete Panchang and dasha, transit calendar, compatibility, divisional charts, PDF export, offline place/time-zone database, translation review, signed release and Play Store hardening.
+Precision licensed ephemeris, complete Panchang and dasha, transit calendar, compatibility, divisional charts, PDF export, complete offline time-zone database, translation review, signed release and Play Store hardening.
