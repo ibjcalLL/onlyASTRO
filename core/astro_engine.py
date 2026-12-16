@@ -74,7 +74,7 @@ def _scores(pos,asc):
  return rows
 def calculate_chart(birth_utc,latitude,longitude):
  jd=julian_day(birth_utc); trop=planetary_longitudes(jd); asc_t=ascendant(jd,latitude,longitude); ay=ayanamsa(jd)
- sid={p:norm(v-ay) for p,v in trop.items()}; asc_s=norm(asc_t-ay); nk,pada,nlord,sub=nak_info(sid["Moon"])
+ sid={p:norm(v-ay) for p,v in trop.items()}; asc_s=norm(asc_t-ay); nk,pada,nlord,sub=nak_info(sid["Moon"])\n nak_span=360/27; nak_index=int(sid["Moon"]//nak_span); nak_fraction=(sid["Moon"]%nak_span)/nak_span\n dasha_index=nak_index%9; dasha_balance=YEARS[dasha_index]*(1-nak_fraction)\n dasha_sequence=[DASHAS[(dasha_index+i)%9] for i in range(9)]
 
  roles=["Atmakaraka","Amatyakaraka","Bhratrikaraka","Matrikaraka","Putrakaraka","Gnatikaraka","Darakaraka"]
  ordered=sorted(((p,norm(v)%30) for p,v in sid.items()),key=lambda z:z[1],reverse=True)
@@ -86,7 +86,7 @@ def calculate_chart(birth_utc,latitude,longitude):
  "Vedic (Sidereal)":{"ascendant":sign(asc_s),"moon_sign":sign(sid["Moon"]),"nakshatra":nk,"pada":pada,"positions":sid,"strengths":_scores(sid,asc_s)},
  "Western (Tropical)":{"ascendant":sign(asc_t),"sun_sign":sign(trop["Sun"]),"moon_sign":sign(trop["Moon"]),"positions":trop,"strengths":_scores(trop,asc_t)},
  "KP-inspired":{"nakshatra":nk,"nakshatra_lord":nlord,"sub_lord":sub,"moon_sign":sign(sid["Moon"]),"note":"Simplified star/sub-lord layer; not a complete KP cusp chart."},
- "Jaimini-inspired":{"chara_karakas":[{"role":r,"planet":p,"degree":round(deg,2)} for r,(p,deg) in zip(roles,ordered)],"note":"Seven-karaka ranking approximation; full Jaimini techniques are not included."},
+ "Jaimini-inspired":{"chara_karakas":[{"role":r,"planet":p,"degree":round(deg,2)} for r,(p,deg) in zip(roles,ordered)],"note":"Seven-karaka ranking approximation; full Jaimini techniques are not included."},\n "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"note":"Birth-starting Mahadasha balance derived from Moon Nakshatra; later dates need a complete period calculator."},
  "Numerology":{"life_path":life,"birth_number":bn},
  "Chinese Zodiac":{"animal":ANIMALS[(birth_utc.year-4)%12],"element":["Wood","Wood","Fire","Fire","Earth","Earth","Metal","Metal","Water","Water"][(birth_utc.year-4)%10]}}
  return {"julian_day":jd,"ayanamsa":round(ay,4),"ascendant":asc_s,"positions":sid,"systems":systems,"strength_rows":_scores(sid,asc_s)}
