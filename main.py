@@ -109,42 +109,69 @@ class JyotiSangamApp(App):
             with open(path,"w",encoding="utf-8") as f: json.dump(records[:20],f,ensure_ascii=False,indent=2)
         except Exception: pass
     def format_report(self,data,place,chart,rep,remedies,lang,lat,lon):
-        heading={"en":{"strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO WATCH","systems":"SIX-SYSTEM COMPARISON","remedies":"YANTRA & MANTRA REMEDIES","con":"SANGAM CONCORDANCE INDEX","positions":"VEDIC PLANETARY POSITIONS"},
-                 "bn":{"strong":"শক্তিশালী দিক","weak":"দুর্বল দিক","problems":"যে সমস্যাগুলিতে সতর্ক থাকবেন","systems":"ছয়-পদ্ধতির তুলনা","remedies":"যন্ত্র ও মন্ত্রের প্রতিকার","con":"সঙ্গম সামঞ্জস্য সূচক","positions":"বৈদিক গ্রহের অবস্থান"},
-                 "hi":{"strong":"मजबूत पक्ष","weak":"कमज़ोर पक्ष","problems":"ध्यान देने योग्य समस्याएँ","systems":"छह-पद्धति तुलना","remedies":"यंत्र और मंत्र उपाय","con":"संगम सहमति सूचकांक","positions":"वैदिक ग्रह स्थिति"}}[lang]
-        out=[f"[b][color=F4D27A]JyotiSangam • {data['name']}[/color][/b]",f"Birth: {data['date']} {data['time']} • {place}",f"Coordinates: {lat:.3f}, {lon:.3f} • Ayanamsa approx. {chart['ayanamsa']}°",""]
-        for key,label in (("strong",heading["strong"]),("weak",heading["weak"]),("problems",heading["problems"])):
-            out.append(f"[b][color=F4D27A]{label}[/color][/b]")
-            rows=chart["strength_rows"]; relevant=([r for r in rows if r["score"]>=2] if key=="strong" else [r for r in rows if r["score"]<=-1])
+        headings={
+          "en":{"strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO WATCH","systems":"SIX-SYSTEM COMPARISON","remedies":"YANTRA & MANTRA REMEDIES","con":"SANGAM CONCORDANCE INDEX","positions":"VEDIC PLANETARY POSITIONS","birth":"Birth","coords":"Coordinates","note":"Note: Interpretations are traditional and reflective, not guaranteed outcomes. Avoid costly or coercive remedies.","approx":"Calculation is approximate; verify important chart details with a precision ephemeris.","karaka":"Chara Karakas"},
+          "bn":{"strong":"শক্তিশালী দিক","weak":"দুর্বল দিক","problems":"যে সমস্যাগুলিতে সতর্ক থাকবেন","systems":"ছয়-পদ্ধতির তুলনা","remedies":"যন্ত্র ও মন্ত্রের প্রতিকার","con":"সঙ্গম সামঞ্জস্য সূচক","positions":"বৈদিক গ্রহের অবস্থান","birth":"জন্ম","coords":"স্থানাঙ্ক","note":"দ্রষ্টব্য: ব্যাখ্যাগুলি ঐতিহ্যভিত্তিক ও চিন্তামূলক; নিশ্চিত ফল নয়। ব্যয়বহুল বা জবরদস্তিমূলক প্রতিকার এড়িয়ে চলুন।","approx":"গণনা আনুমানিক; গুরুত্বপূর্ণ তথ্য নির্ভুল এফেমেরিস দিয়ে যাচাই করুন।","karaka":"চর কারক"},
+          "hi":{"strong":"मजबूत पक्ष","weak":"कमज़ोर पक्ष","problems":"ध्यान देने योग्य समस्याएँ","systems":"छह-पद्धति तुलना","remedies":"यंत्र और मंत्र उपाय","con":"संगम सहमति सूचकांक","positions":"वैदिक ग्रह स्थिति","birth":"जन्म","coords":"निर्देशांक","note":"नोट: ये पारंपरिक और चिंतनपरक व्याख्याएँ हैं, निश्चित परिणाम नहीं। महँगे या दबावपूर्ण उपायों से बचें।","approx":"गणना अनुमानित है; महत्वपूर्ण कुंडली विवरण को सटीक एफेमेरिस से जाँचें।","karaka":"चर कारक"}}
+        h=headings[lang]
+        signs_bn=["মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা","বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"]
+        signs_hi=["मेष","वृषभ","मिथुन","कर्क","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुंभ","मीन"]
+        planets_bn={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
+        planets_hi={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
+        system_names={"en":["Vedic (Sidereal)","Western (Tropical)","KP-inspired","Jaimini-inspired","Numerology","Chinese Zodiac"],
+          "bn":["বৈদিক (নিরয়ণ)","পাশ্চাত্য (সায়ন)","কেপি-অনুপ্রাণিত","জৈমিনি-অনুপ্রাণিত","সংখ্যাতত্ত্ব","চীনা রাশিচক্র"],
+          "hi":["वैदिक (निरयण)","पाश्चात्य (ट्रॉपिकल)","केपी-आधारित","जैमिनी-आधारित","अंक ज्योतिष","चीनी राशि"]}
+        key_names={"ascendant":{"bn":"লগ্ন","hi":"लग्न"},"moon_sign":{"bn":"চন্দ্র রাশি","hi":"चन्द्र राशि"},"nakshatra":{"bn":"নক্ষত্র","hi":"नक्षत्र"},"pada":{"bn":"পদ","hi":"पद"},"nakshatra_lord":{"bn":"নক্ষত্র অধিপতি","hi":"नक्षत्र स्वामी"},"sub_lord":{"bn":"সাব লর্ড","hi":"सब लॉर्ड"},"sun_sign":{"bn":"সূর্য রাশি","hi":"सूर्य राशि"},"life_path":{"bn":"জীবনপথ সংখ্যা","hi":"जीवन पथ अंक"},"birth_number":{"bn":"জন্ম সংখ্যা","hi":"जन्मांक"},"animal":{"bn":"প্রাণী","hi":"पशु"},"element":{"bn":"তত্ত্ব","hi":"तत्व"}}
+        out=[f"[b][color=F4D27A]JyotiSangam • {data['name']}[/color][/b]",f"{h['birth']}: {data['date']} {data['time']} • {place}",f"{h['coords']}: {lat:.3f}, {lon:.3f} • Ayanamsa approx. {chart['ayanamsa']}°",""]
+        for key in ("strong","weak","problems"):
+            out.append(f"[b][color=F4D27A]{h[key]}[/color][/b]")
+            relevant=([r for r in chart["strength_rows"] if r["score"]>=2] if key=="strong" else [r for r in chart["strength_rows"] if r["score"]<=-1])
             if relevant:
                 for row in relevant[:4]: out.append("• "+translated_bullet(key,row,lang))
+            elif key=="strong":
+                out.append("• "+{"en":"Strengths can emerge through consistent effort and context.","bn":"নিয়মিত প্রচেষ্টা ও বাস্তব প্রেক্ষাপটে শক্তি বিকশিত হতে পারে।","hi":"निरंतर प्रयास और परिस्थिति से क्षमताएँ विकसित हो सकती हैं।"}[lang])
+            elif key=="weak":
+                out.append("• "+{"en":"No major weakness is flagged by this simplified model.","bn":"এই সরল মডেলে বড় দুর্বলতা চিহ্নিত হয়নি।","hi":"इस सरल मॉडल में कोई बड़ी कमजोरी नहीं दिखी।"}[lang])
             else:
-                fallback={"strong":{"en":"• Strengths can emerge through consistent effort and context.","bn":"• নিয়মিত প্রচেষ্টা ও বাস্তব প্রেক্ষাপটে শক্তি বিকশিত হতে পারে।","hi":"• निरंतर प्रयास और परिस्थिति से क्षमताएँ विकसित हो सकती हैं।"},
-                          "weak":{"en":"• No major weakness is flagged by this simplified model.","bn":"• এই সরল মডেলে বড় দুর্বলতা চিহ্নিত হয়নি।","hi":"• इस सरल मॉडल में कोई बड़ी कमजोरी नहीं दिखी।"}}
-                if key=="problems": out.append("• "+({"en":"No dominant challenge is flagged by this simplified model.","bn":"এই সরল মডেলে প্রধান কোনো সমস্যা চিহ্নিত হয়নি।","hi":"इस सरल मॉडल में कोई प्रमुख समस्या नहीं दिखी।"}[lang]))
-                else: out.append(fallback[key][lang])
+                out.append("• "+{"en":"No dominant challenge is flagged by this simplified model.","bn":"এই সরল মডেলে প্রধান কোনো সমস্যা চিহ্নিত হয়নি।","hi":"इस सरल मॉडल में कोई प्रमुख समस्या नहीं दिखी।"}[lang])
             out.append("")
-        out.append(f"[b][color=F4D27A]{heading['con']}[/color][/b]")
+        out.append(f"[b][color=F4D27A]{h['con']}[/color][/b]")
         con={"en":rep["concordance_label"],"bn":["পদ্ধতিগুলির মধ্যে কম মিল","কিছু মিল পাওয়া যায়","মাঝারি মাত্রায় মিল","একাধিক পদ্ধতিতে অনুরূপ বিষয়"][rep["concordance"]],"hi":["पद्धतियों में कम समानता","कुछ समानता","मध्यम समानता","कई पद्धतियों में समान संकेत"][rep["concordance"]]}[lang]
-        out.append(f"{con} ({rep['concordance']}/3) — this is thematic agreement, not a probability.")
-        out.append(""); out.append(f"[b][color=F4D27A]{heading['systems']}[/color][/b]")
-        for name,info in chart["systems"].items():
-            out.append(f"• [b]{name}[/b]")
+        out.append(f"{con} ({rep['concordance']}/3) — "+{"en":"thematic agreement, not a probability.","bn":"এটি বিষয়গত মিল, কোনো সম্ভাব্যতার হার নয়।","hi":"यह विषयगत समानता है, कोई संभावना प्रतिशत नहीं।"}[lang])
+        out.append(""); out.append(f"[b][color=F4D27A]{h['systems']}[/color][/b]")
+        for idx,(name,info) in enumerate(chart["systems"].items()):
+            out.append(f"• [b]{system_names[lang][idx]}[/b]")
             for k,v in info.items():
                 if k in ("positions","strengths","chara_karakas","note"): continue
-                out.append(f"   {k.replace('_',' ').title()}: {v}")
+                value=v
+                if k in ("ascendant","moon_sign","sun_sign") and lang!="en" and v in SIGNS:
+                    value=(signs_bn if lang=="bn" else signs_hi)[SIGNS.index(v)]
+                if k in ("animal","element") and lang!="en":
+                    animals={"Rat":{"bn":"ইঁদুর","hi":"चूहा"},"Ox":{"bn":"ষাঁড়","hi":"बैल"},"Tiger":{"bn":"বাঘ","hi":"बाघ"},"Rabbit":{"bn":"খরগোশ","hi":"खरगोश"},"Dragon":{"bn":"ড্রাগন","hi":"ड्रैगन"},"Snake":{"bn":"সাপ","hi":"साँप"},"Horse":{"bn":"ঘোড়া","hi":"घोड़ा"},"Goat":{"bn":"ছাগল","hi":"बकरी"},"Monkey":{"bn":"বানর","hi":"बंदर"},"Rooster":{"bn":"মোরগ","hi":"मुर्गा"},"Dog":{"bn":"কুকুর","hi":"कुत्ता"},"Pig":{"bn":"শূকর","hi":"सूअर"}}
+                    elements={"Wood":{"bn":"কাঠ","hi":"काष्ठ"},"Fire":{"bn":"অগ্নি","hi":"अग्नि"},"Earth":{"bn":"পৃথিবী","hi":"पृथ्वी"},"Metal":{"bn":"ধাতু","hi":"धातु"},"Water":{"bn":"জল","hi":"जल"}}
+                    value=(animals if k=="animal" else elements).get(v,{}).get(lang,v)
+                label=key_names.get(k,{}).get(lang,k.replace("_"," ").title())
+                out.append(f"   {label}: {value}")
             if name=="Jaimini-inspired":
-                out.append("   Chara Karakas: "+", ".join(x["role"]+"="+x["planet"] for x in info["chara_karakas"]))
-        out.append(""); out.append(f"[b][color=F4D27A]{heading['positions']}[/color][/b]")
-        for p,v in chart["positions"].items(): out.append(f"• {p}: {v:.1f}° {__import__('core.astro_engine',fromlist=['sign']).sign(v)}")
-        out.append(""); out.append(f"[b][color=F4D27A]{heading['remedies']}[/color][/b]")
+                karakas=", ".join(x["role"]+"="+x["planet"] for x in info["chara_karakas"])
+                out.append(f"   {h['karaka']}: "+karakas)
+        out.append(""); out.append(f"[b][color=F4D27A]{h['positions']}[/color][/b]")
+        from core.astro_engine import sign
+        for p,v in chart["positions"].items():
+            pname=(planets_bn if lang=="bn" else planets_hi).get(p,p) if lang!="en" else p
+            sn=sign(v); sn=(signs_bn if lang=="bn" else signs_hi)[SIGNS.index(sn)] if lang!="en" else sn
+            out.append(f"• {pname}: {v:.1f}° {sn}")
+        out.append(""); out.append(f"[b][color=F4D27A]{h['remedies']}[/color][/b]")
         for r in remedies:
-            out.append(f"[b]{r['planet']}[/b] — {r['yantra']}")
+            pname=(planets_bn if lang=="bn" else planets_hi).get(r["planet"],r["planet"]) if lang!="en" else r["planet"]
+            yantra=r["yantra"]
+            if lang=="bn": yantra="ভক্তিমূলক মনোযোগের জন্য "+pname+" যন্ত্র; শৃঙ্খলা, ধৈর্য ও ইতিবাচক অভ্যাসের স্মারক।"
+            if lang=="hi": yantra=pname+" यंत्र: अनुशासन, धैर्य और सकारात्मक आदतों पर ध्यान का पारंपरिक प्रतीक।"
+            out.append(f"[b]{pname}[/b] — {yantra}")
             m=r["mantra"]
             out.extend(["1. "+m[0],"2. "+m[1],"3. "+m[2],"4. "+m[3],""])
-        out.append({"en":"Note: Interpretations are traditional and reflective, not guaranteed outcomes. Avoid costly or coercive remedies.","bn":"দ্রষ্টব্য: ব্যাখ্যাগুলি ঐতিহ্যভিত্তিক ও চিন্তামূলক; নিশ্চিত ফল নয়। ব্যয়বহুল বা জবরদস্তিমূলক প্রতিকার এড়িয়ে চলুন।","hi":"नोट: ये पारंपरिक और चिंतनपरक व्याख्याएँ हैं, निश्चित परिणाम नहीं। महँगे या दबावपूर्ण उपायों से बचें।"}[lang])
-        out.append({"en":"Calculation is approximate; verify important chart details with a precision ephemeris.","bn":"গণনা আনুমানিক; গুরুত্বপূর্ণ তথ্য নির্ভুল এফেমেরিস দিয়ে যাচাই করুন।","hi":"गणना अनुमानित है; महत्वपूर्ण कुंडली विवरण को सटीक एफेमेरिस से जाँचें।"}[lang])
-        return "\n".join(out)
+        out.append(h["note"]); out.append(h["approx"])
+        return "\\n".join(out)
     def copy_report(self,*_):
         if self.report_text: Clipboard.copy(self.report_text); self.status.text="Report copied to clipboard."
         else: self.status.text="Generate a report first."
