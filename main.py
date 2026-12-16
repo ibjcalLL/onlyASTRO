@@ -14,6 +14,7 @@ from kivy.uix.image import Image
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 from kivy.uix.spinner import Spinner
+from kivy.uix.screenmanager import ScreenManager, Screen
 from core.astro_engine import calculate_chart, synthesize, remedies
 from core.places import geocode, local_to_utc
 from core.localization import t
@@ -39,45 +40,100 @@ def translated_bullet(kind,row,lang):
     if kind=="weak": return f'{p} may need conscious development in {s} (house {h}).'
     return f'{p}-related themes in house {h} may call for care and patience.'
 class JyotiSangamApp(App):
+    def _make_card(self, parent, padding=dp(14), spacing=dp(9), color=(.075,.12,.22,1)):
+        card=BoxLayout(orientation="vertical",padding=padding,spacing=spacing,size_hint_y=None)
+        with card.canvas.before:
+            Color(*color)
+            card.bg_shape=RoundedRectangle(pos=card.pos,size=card.size,radius=[dp(18)])
+        def sync(*_):
+            card.bg_shape.pos=card.pos
+            card.bg_shape.size=card.size
+        card.bind(pos=sync,size=sync)
+        parent.add_widget(card)
+        return card
+    def _switch_screen(self, name, *_):
+        self.screen_manager.current=name
+        for key,button in self.nav_buttons.items():
+            button.background_color=(.78,.56,.22,1) if key==name else (.10,.17,.29,1)
     def build(self):
         self.title="JyotiSangam"
         self.report_text=""
-        root=BoxLayout(orientation="vertical",padding=dp(12),spacing=dp(8))
+        self.nav_buttons={}
+        root=BoxLayout(orientation="vertical",padding=[dp(12),dp(10)],spacing=dp(9))
         with root.canvas.before:
-            Color(.025,.055,.13,1); self.bg=RoundedRectangle(pos=root.pos,size=root.size,radius=[dp(0)])
+            Color(.025,.045,.105,1)
+            self.bg=RoundedRectangle(pos=root.pos,size=root.size)
         root.bind(pos=lambda *_:setattr(self.bg,"pos",root.pos),size=lambda *_:setattr(self.bg,"size",root.size))
-        header=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(96),spacing=dp(8))
-        logo=Image(source="assets/jyotisangam_logo.png",size_hint=(None,1),width=dp(88),allow_stretch=True,keep_ratio=True)
-        brand=BoxLayout(orientation="vertical",spacing=dp(2))
-        title=Label(text="[b][color=F4D27A]JyotiSangam[/color][/b]",markup=True,font_size="26sp",halign="left")
-        subtitle=Label(text="[color=C7D7F4]Six traditions • One comparative view[/color]",markup=True,font_size="12sp",halign="left")
-        brand.add_widget(title); brand.add_widget(subtitle); header.add_widget(logo); header.add_widget(brand); root.add_widget(header)
-        form=GridLayout(cols=2,spacing=dp(7),size_hint_y=None,row_default_height=dp(45),row_force_default=True)
+        header=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(76),spacing=dp(10))
+        logo=Image(source="assets/jyotisangam_logo.png",size_hint=(None,1),width=dp(68),allow_stretch=True,keep_ratio=True)
+        brand=BoxLayout(orientation="vertical",spacing=dp(1))
+        brand.add_widget(Label(text="[b][color=F5D88B]JYOTISANGAM[/color][/b]",markup=True,font_size="22sp",halign="left",valign="middle"))
+        brand.add_widget(Label(text="[color=C6D5F0]Ancient wisdom • A clearer perspective[/color]",markup=True,font_size="11sp",halign="left",valign="middle"))
+        header.add_widget(logo); header.add_widget(brand); root.add_widget(header)
+        nav=BoxLayout(size_hint_y=None,height=dp(43),spacing=dp(6))
+        self.screen_manager=ScreenManager()
+        for name,label in (("home","✦  Dashboard"),("report","☼  My Report"),("history","◷  History")):
+            b=Button(text=label,font_size="12sp",bold=True,background_normal="",background_color=(.78,.56,.22,1) if name=="home" else (.10,.17,.29,1),color=(1,1,1,1))
+            b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
+            self.nav_buttons[name]=b; nav.add_widget(b)
+        root.add_widget(nav)
+        home=Screen(name="home")
+        home_box=BoxLayout(orientation="vertical",spacing=dp(10))
+        home_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
+        home_content=BoxLayout(orientation="vertical",spacing=dp(12),size_hint_y=None)
+        home_content.bind(minimum_height=home_content.setter("height"))
+        intro=self._make_card(home_content,color=(.105,.15,.27,1))
+        intro.add_widget(Label(text="[b][color=F5D88B]Your cosmic overview starts here[/color][/b]",markup=True,font_size="17sp",size_hint_y=None,height=dp(30),halign="left"))
+        intro.add_widget(Label(text="A thoughtful comparison of Indian and international astrology traditions, in one elegant space.",color=(.82,.87,.96,1),font_size="12sp",size_hint_y=None,height=dp(38),halign="left"))
+        intro.height=dp(100)
+        form_card=self._make_card(home_content,color=(.065,.105,.19,1))
+        form_card.add_widget(Label(text="[b][color=F5D88B]BIRTH DETAILS[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="left"))
+        form=GridLayout(cols=2,spacing=dp(8),size_hint_y=None,row_default_height=dp(48),row_force_default=True)
         form.bind(minimum_height=form.setter("height"))
         self.fields={}
         for key,hint,default in [
             ("name","Name",""),("date","Date of Birth (YYYY-MM-DD)","1990-01-01"),
             ("time","Time of Birth (HH:MM, 24h)","12:00"),("place","Place of Birth (City, Country)","Kolkata, India")]:
-            form.add_widget(Label(text=hint,color=(.9,.93,1,1),halign="left",valign="middle"))
-            field=TextInput(text=default,multiline=False,write_tab=False,background_color=(.09,.15,.27,1),foreground_color=(1,1,1,1),hint_text=hint,padding=[dp(9),dp(10)])
+            form.add_widget(Label(text=hint,color=(.88,.91,.98,1),halign="left",valign="middle",font_size="12sp"))
+            field=TextInput(text=default,multiline=False,write_tab=False,background_normal="",background_active="",background_color=(.13,.19,.30,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
             self.fields[key]=field; form.add_widget(field)
-        form.add_widget(Label(text="Report Language",color=(.9,.93,1,1),halign="left",valign="middle"))
-        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),background_color=(.65,.43,.13,1),color=(1,1,1,1))
-        form.add_widget(self.lang); root.add_widget(form)
-        self.generate_btn=Button(text="Generate comparative report",size_hint_y=None,height=dp(48),background_normal="",background_color=(.72,.48,.13,1),bold=True)
-        self.generate_btn.bind(on_press=self.generate); root.add_widget(self.generate_btn)
-        actions=BoxLayout(size_hint_y=None,height=dp(38),spacing=dp(8))
-        copy=Button(text="Copy report",background_normal="",background_color=(.12,.25,.43,1)); copy.bind(on_press=self.copy_report)
-        history=Button(text="View saved reports",background_normal="",background_color=(.12,.25,.43,1)); history.bind(on_press=self.show_history)
-        actions.add_widget(copy); actions.add_widget(history); root.add_widget(actions)
-        self.status=Label(text="Enter birth details in English. Choose the language for the report.",size_hint_y=None,height=dp(34),color=(.85,.88,.95,1),font_size="12sp")
-        root.add_widget(self.status)
-        scroll=ScrollView(do_scroll_x=False)
-        self.output=Label(text="[color=F4D27A]Your comparative birth report will appear here.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(10),dp(10)),font_size="14sp")
+        form_card.add_widget(form)
+        form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
+        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.32,.13,1),color=(1,1,1,1))
+        form_card.add_widget(self.lang)
+        self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
+        self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
+        hint=Label(text="Your details and saved reports stay on this device. Place lookup needs an internet connection.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
+        form_card.add_widget(hint)
+        home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
+        report_screen=Screen(name="report")
+        report_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
+        report_actions=BoxLayout(size_hint_y=None,height=dp(42),spacing=dp(8))
+        copy=Button(text="Copy report",background_normal="",background_color=(.14,.28,.43,1))
+        copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
+        report_box.add_widget(report_actions)
+        report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.065,.105,.19,1))
+        report_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
+        self.output=Label(text="[color=F5D88B]Your comparative report will appear here after calculation.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
         self.output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(22)))
-        self.output.text_size=(None,None)
         self.output.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
-        scroll.add_widget(self.output); root.add_widget(scroll)
+        report_scroll.add_widget(self.output); report_card.add_widget(report_scroll)
+        report_screen.add_widget(report_box)
+        history_screen=Screen(name="history")
+        history_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
+        history_title=Label(text="[b][color=F5D88B]SAVED REPORTS[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
+        history_box.add_widget(history_title)
+        history_card=self._make_card(history_box,padding=dp(12),color=(.065,.105,.19,1))
+        history_scroll=ScrollView(do_scroll_x=False)
+        self.history_output=Label(text="Your saved reports will appear here.",size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
+        self.history_output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(20)))
+        self.history_output.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+        history_scroll.add_widget(self.history_output); history_card.add_widget(history_scroll)
+        history_screen.add_widget(history_box)
+        self.screen_manager.add_widget(home); self.screen_manager.add_widget(report_screen); self.screen_manager.add_widget(history_screen)
+        root.add_widget(self.screen_manager)
+        self.status=Label(text="Welcome to JyotiSangam. Enter birth details to begin.",size_hint_y=None,height=dp(32),color=(.80,.86,.96,1),font_size="11sp")
+        root.add_widget(self.status)
         return root
     def selected_lang(self):
         return {"English":"en","বাংলা":"bn","हिन्दी":"hi"}.get(self.lang.text,"en")
@@ -103,7 +159,7 @@ class JyotiSangamApp(App):
     def _error(self,message):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
-        self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report generated • Saved on this device"
+        self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Saved securely on this device"; self._switch_screen("report")
         path=os.path.join(self.user_data_dir,"reports.json")
         try:
             records=json.load(open(path,encoding="utf-8")) if os.path.exists(path) else []
@@ -183,7 +239,7 @@ class JyotiSangamApp(App):
         path=os.path.join(self.user_data_dir,"reports.json")
         try:
             records=json.load(open(path,encoding="utf-8"))
-            self.output.text="\n\n".join(r["text"] for r in records) if records else "No saved reports yet."
-            self.report_text=self.output.text; self.status.text=f"Showing {len(records)} saved report(s)."
+            self.history_output.text="\n\n".join("[b]"+r.get("name","")+" • "+r.get("date","")+"[/b]\n"+r.get("text","") for r in records) if records else "No saved reports yet."
+            self._switch_screen("history"); self.status.text=f"Showing {len(records)} saved report(s)."
         except Exception: self.status.text="No saved reports yet."
 if __name__=="__main__": JyotiSangamApp().run()
