@@ -6,7 +6,7 @@ source.dir = .
 source.include_exts = py,kv,png,jpg,svg,json,txt
 version = 0.1.0
 icon.filename = assets/jyotisangam_logo.png
-requirements = python3,kivy,requests
+requirements = python3==3.12.10,hostpython3==3.12.10,kivy,requests
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET
@@ -20,6 +20,7 @@ android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
 android.allow_backup = False
 p4a.bootstrap = sdl2
+p4a.branch = master
 [buildozer]
 log_level = 2
 warn_on_root = 1
