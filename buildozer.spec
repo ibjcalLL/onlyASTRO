@@ -21,7 +21,7 @@ android.accept_sdk_license = True
 android.allow_backup = False
 p4a.bootstrap = sdl2
 p4a.branch = develop
-p4a.commit = 7af1d1325ef460def993cc7871c43d04bc877a94
+p4a.commit = 9205f9f4ba8596f55dd2842750b42f3b5729ca2f
 [buildozer]
 log_level = 2
 warn_on_root = 1
