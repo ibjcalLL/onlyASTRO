@@ -7,7 +7,7 @@ class EngineTests(unittest.TestCase):
  def test_six_systems(self): self.assertEqual(len(self.chart["systems"]),6)
  def test_longitudes(self):
   for x in self.chart["positions"].values(): self.assertTrue(0<=x<360)
- def test_nakshatra(self): self.assertEqual(nakshatra_info(0)[0],"Ashwini")
+ def test_nakshatra(self): self.assertEqual(nak_info(0)[0],"Ashwini")
  def test_report(self):
   r=synthesize(self.chart); self.assertTrue(r["strong"] and r["weak"] and r["problems"]); self.assertTrue(remedies(self.chart))
 if __name__=="__main__": unittest.main()
