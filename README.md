@@ -1,4 +1,4 @@
-# JyotiSangam — Seven-System Astrology
+# JyotiSangam — Integrated Astrology, Numerology & Palmistry
 
 JyotiSangam is an educational Python/Kivy Android application that presents a comparative view of seven traditions and approaches:
 
@@ -22,10 +22,9 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 
 - Birth name, date, local time, and birthplace input
 - Selectable English, Bengali, and Hindi reports (birth-detail input remains in English)
-- Offline-first stability build: no Internet permission or network dependency
-- Manual latitude/longitude entry and saved-place cache for offline birth-location lookup
-- Hybrid cache-first and online place lookup are planned as later stages after Android launch testing
-- Private on-device location cache and report history
+- Online-only place lookup and report generation; an active internet connection is required
+- No offline or hybrid location mode, saved-place cache, or manual-coordinate bypass
+- Session-only report history; reports are not persisted to local storage
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
 - OpenStreetMap Nominatim place lookup
 
@@ -47,7 +46,7 @@ rsvg-convert -w 512 -h 512 -o assets/jyotisangam_logo.png assets/jyotisangam_log
 buildozer android debug
 ```
 
-The Android configuration currently targets API 36 and requires Android 12 (API 31) or later. The feature branch includes a debug build workflow and a separate signed-release workflow. Signed releases require a persistent keystore and GitHub Actions secrets; see the release workflow instructions in `.github/workflows/release.yml`.
+The Android configuration currently targets API 36 and requires Android 12 (API 31) or later. The repository includes a pull-request debug build workflow and a separate signed-release workflow. Signed releases require a persistent keystore and GitHub Actions secrets; see the release workflow instructions in `.github/workflows/release.yml`.
 
 ## Language support
 
@@ -55,7 +54,7 @@ The report-language selector supports English, বাংলা (Bengali), and �
 
 ## Location and privacy notes
 
-The current stability build resolves places offline from manual coordinates or a saved local cache and does not request Internet access. Online geocoding and hybrid lookup will be restored only after the offline APK passes launch testing on the target Android device. Place names and reports are stored locally by the app; do not enter information you do not want stored on the device.
+Every report requires a live HTTPS place lookup. If the phone is offline or the place service is unavailable, report generation stops with an error and asks the user to reconnect and retry. There is no offline or hybrid lookup, saved-place cache, or manual-coordinate bypass. Report history is kept in memory for the current app session only and is cleared when the app closes. Only the birthplace query is sent to the place-lookup service; other birth details are processed by the app.
 
 ## Roadmap
 
