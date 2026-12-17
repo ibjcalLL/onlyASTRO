@@ -7,7 +7,7 @@ from unittest.mock import patch
 from core.places import geocode
 
 
-class LocationModeTests(unittest.TestCase):
+class OfflineLocationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.cache = os.path.join(self.temp.name, "locations.json")
@@ -24,31 +24,26 @@ class LocationModeTests(unittest.TestCase):
     def test_offline_mode_uses_saved_location(self):
         with open(self.cache, "w", encoding="utf-8") as handle:
             json.dump({"kolkata, india": {"lat": 22.5726, "lon": 88.3639, "label": "Kolkata, India"}}, handle)
-        result = geocode("Kolkata, India", mode="offline", cache_path=self.cache)
-        self.assertEqual(result, (22.5726, 88.3639, "Kolkata, India"))
+        self.assertEqual(geocode("Kolkata, India", mode="offline", cache_path=self.cache),
+                         (22.5726, 88.3639, "Kolkata, India"))
 
-    def test_offline_unknown_place_explains_manual_coordinates(self):
-        with self.assertRaisesRegex(ValueError, "enter coordinates"):
+    def test_unknown_place_explains_coordinates(self):
+        with self.assertRaisesRegex(ValueError, "Enter coordinates"):
             geocode("Unknown City", mode="offline", cache_path=self.cache)
 
-    @patch("core.places.requests.get")
-    def test_online_failure_falls_back_to_saved_location(self, get):
-        import requests
-        get.side_effect = requests.ConnectionError("offline")
-        with open(self.cache, "w", encoding="utf-8") as handle:
-            json.dump({"kolkata, india": {"lat": 22.5726, "lon": 88.3639, "label": "Kolkata, India"}}, handle)
-        result = geocode("Kolkata, India", mode="online", cache_path=self.cache)
-        self.assertEqual(result, (22.5726, 88.3639, "Kolkata, India"))
+    def test_online_and_hybrid_are_disabled_in_offline_build(self):
+        for mode in ("online", "hybrid"):
+            with self.assertRaisesRegex(ValueError, "offline-only"):
+                geocode("Kolkata, India", mode=mode, cache_path=self.cache)
 
-    @patch("core.places.requests.get")
-    def test_online_success_saves_location_for_future_offline_use(self, get):
-        response = get.return_value
-        response.json.return_value = [{"lat": "22.5726", "lon": "88.3639", "display_name": "Kolkata, India"}]
-        response.raise_for_status.return_value = None
-        result = geocode("Kolkata, India", mode="online", cache_path=self.cache)
-        self.assertEqual(result, (22.5726, 88.3639, "Kolkata, India"))
-        self.assertTrue(os.path.isfile(self.cache))
-        self.assertEqual(geocode("Kolkata, India", mode="offline", cache_path=self.cache), result)
+    def test_invalid_coordinates_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "latitude"):
+            geocode("99, 200", mode="offline", cache_path=self.cache)
+
+    @patch("socket.socket")
+    def test_manual_coordinates_do_not_open_network_socket(self, socket):
+        geocode("22.5726,88.3639", mode="offline", cache_path=self.cache)
+        socket.assert_not_called()
 
 
 if __name__ == "__main__":
