@@ -42,26 +42,24 @@ def calculate_numerology(name, birth_date):
     if isinstance(birth_date, str):
         birth_date = date.fromisoformat(birth_date)
     letters = _letters(name)
-    if not letters:
-        raise ValueError("A name containing Latin letters is required for name-based systems.")
     digits = _lo_shu_digits(birth_date)
     life_total = sum(int(x) for x in birth_date.strftime("%Y%m%d"))
     birth_total = birth_date.day
-    pyth_name = _sum_name(letters, PYTHAGOREAN)
-    chal_name = _sum_name(letters, CHALDEAN)
+    pyth_name = _sum_name(letters, PYTHAGOREAN) if letters else None
+    chal_name = _sum_name(letters, CHALDEAN) if letters else None
     # A documented, deterministic Latin-letter transliteration proxy.
     # It is not Hebrew/Greek-language gematria for Bengali, Hindi or Sanskrit.
-    greek_total = _sum_name(letters, GREEK_VALUES)
-    hebrew_total = _sum_name(letters, HEBREW_VALUES)
+    greek_total = _sum_name(letters, GREEK_VALUES) if letters else None
+    hebrew_total = _sum_name(letters, HEBREW_VALUES) if letters else None
     counts = Counter(digits)
     grid = {str(n): counts[n] for n in range(1, 10)}
     return {
         "Pythagorean": {
-            "life_path": _reduce(life_total), "expression": _reduce(pyth_name),
+            "life_path": _reduce(life_total), "expression": _reduce(pyth_name) if pyth_name is not None else None,
             "method": "Full birth-date digit sum and A=1…Z=8/9 cycle."
         },
         "Chaldean": {
-            "name_number": _reduce(chal_name, False),
+            "name_number": _reduce(chal_name, False) if chal_name is not None else None,
             "method": "Traditional 1–8 letter grouping; 9 is not assigned to letters."
         },
         "Indian Ank Jyotish (birth-number layer)": {
