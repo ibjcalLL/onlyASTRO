@@ -20,6 +20,9 @@ android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
 android.allow_backup = False
 p4a.bootstrap = sdl2
+# Use the exact patched checkout prepared by the Android workflow.
+# This prevents Buildozer from silently using its separate cached p4a clone.
+p4a.source_dir = .p4a-source
 p4a.url = https://github.com/T-Dynamos/python-for-android.git
 p4a.branch = platform-tag
 p4a.commit = 72c948f1de8d87cb4640d534c480b07e99f89c5b

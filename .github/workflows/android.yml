@@ -53,7 +53,7 @@ jobs:
           REAL_SDKMANAGER="${ANDROID_REAL_SDKMANAGER:?ANDROID_REAL_SDKMANAGER is required}"
           for arg in "$@"; do
             if [[ "$arg" == "--list" ]]; then
-              printf '%s\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
+              printf '%s\\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
               exit 0
             fi
           done
@@ -64,20 +64,31 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           "$SDKMANAGER" --version
-      - name: Patch pinned python-for-android startup before build
-        env:
-          APP_P4A_SOURCE_DIR: ${{ github.workspace }}/.p4a-source
+      - name: Prepare and verify patched python-for-android source
         run: |
           set -euo pipefail
           P4A_COMMIT="72c948f1de8d87cb4640d534c480b07e99f89c5b"
-          git clone --no-checkout https://github.com/T-Dynamos/python-for-android.git .p4a-source
-          git -C .p4a-source fetch --depth 1 origin "$P4A_COMMIT"
-          git -C .p4a-source checkout --detach FETCH_HEAD
-          python tools/patch_p4a_startup.py .p4a-source/pythonforandroid/bootstraps/common/build/jni/application/src/start.c
-          grep -q "Python stdlib path:" .p4a-source/pythonforandroid/bootstraps/common/build/jni/application/src/start.c
-          ! grep -q 'swprintf(wchar_zip_path' .p4a-source/pythonforandroid/bootstraps/common/build/jni/application/src/start.c
-          python -m pip install -e .p4a-source
-          echo "APP_P4A_SOURCE_DIR=$APP_P4A_SOURCE_DIR" >> "$GITHUB_ENV"
+          P4A_DIR="$GITHUB_WORKSPACE/.p4a-source"
+          git clone --no-checkout https://github.com/T-Dynamos/python-for-android.git "$P4A_DIR"
+          git -C "$P4A_DIR" fetch --depth 1 origin "$P4A_COMMIT"
+          git -C "$P4A_DIR" checkout --detach FETCH_HEAD
+          python tools/patch_p4a_startup.py "$P4A_DIR/pythonforandroid/bootstraps/common/build/jni/application/src/start.c"
+          START_C="$P4A_DIR/pythonforandroid/bootstraps/common/build/jni/application/src/start.c"
+          grep -q "Python stdlib path:" "$START_C"
+          ! grep -q 'swprintf(wchar_zip_path' "$START_C"
+          grep -Fqx 'p4a.source_dir = .p4a-source' <(grep '^p4a.source_dir' buildozer.spec)
+          python -m pip install -e "$P4A_DIR"
+          python - <<'PY'
+          from pathlib import Path
+          import pythonforandroid
+          expected = (Path.cwd() / ".p4a-source" / "pythonforandroid").resolve()
+          actual = Path(pythonforandroid.__file__).resolve().parent
+          print(f"Expected patched p4a package: {expected}")
+          print(f"Imported p4a package: {actual}")
+          if actual != expected:
+              raise SystemExit("Build environment is importing python-for-android from the wrong directory")
+          PY
+          echo "Verified Buildozer p4a.source_dir points to the patched checkout."
       - name: Build debug APK
         env:
           BUILDOZER_WARN_ON_ROOT: "0"
@@ -94,8 +105,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Ubuntu may start freshclam as a background service during package install.
-          # Stop it before updating the database to avoid the shared log-file lock.
           sudo systemctl stop clamav-freshclam.service 2>/dev/null || true
           sudo freshclam --stdout
           clamscan --infected --no-summary bin/*.apk
