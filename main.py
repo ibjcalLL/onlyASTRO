@@ -101,7 +101,7 @@ class JyotiSangamApp(App):
             self.fields[key]=field; form.add_widget(field)
         form_card.add_widget(form)
         form_card.add_widget(Label(text="[b][color=F5D88B]CONNECTION MODE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
-        self.mode=Spinner(text="Online • auto offline",values=("Online • auto offline","Hybrid • cache first","Offline • no internet"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.14,.28,.43,1),color=(1,1,1,1))
+        self.mode=Spinner(text="Offline • no internet",values=("Offline • no internet",),size_hint_y=None,height=dp(42),background_normal="",background_color=(.14,.28,.43,1),color=(1,1,1,1))
         form_card.add_widget(self.mode)
         form_card.add_widget(Label(text="[color=C6D5F0]Offline use: enter a saved place or coordinates (latitude,longitude).[/color]",markup=True,size_hint_y=None,height=dp(28),font_size="10sp",halign="left"))
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
@@ -109,7 +109,7 @@ class JyotiSangamApp(App):
         form_card.add_widget(self.lang)
         self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Your details and saved reports stay on this device. Place lookup needs an internet connection.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
+        hint=Label(text="Offline build: your details, reports and place lookup stay on this device. Enter coordinates or use a saved place.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
@@ -152,8 +152,8 @@ class JyotiSangamApp(App):
         try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
-        self.generate_btn.disabled=True; self.status.text="Checking location mode and calculating your report…"
-        mode={"Online • auto offline":"online","Hybrid • cache first":"hybrid","Offline • no internet":"offline"}.get(self.mode.text,"online")
+        self.generate_btn.disabled=True; self.status.text="Calculating offline report…"
+        mode="offline"
         threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode),daemon=True).start()
     def _calculate(self,data,lang,mode="online"):
         try:
