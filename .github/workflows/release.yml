@@ -53,7 +53,7 @@ jobs:
             assets/jyotisangam_logo.svg
 
       - name: Cache Buildozer directories
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .buildozer
