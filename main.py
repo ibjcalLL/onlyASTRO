@@ -55,6 +55,34 @@ class JyotiSangamApp(App):
         self.screen_manager.current=name
         for key,button in self.nav_buttons.items():
             button.background_color=(.78,.56,.22,1) if key==name else (.10,.17,.29,1)
+    def _build_info_dashboard(self, name, title, subtitle, sections, action=None):
+        screen=Screen(name=name)
+        outer=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
+        scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
+        content=BoxLayout(orientation="vertical",spacing=dp(11),size_hint_y=None)
+        content.bind(minimum_height=content.setter("height"))
+        intro=self._make_card(content,color=(.105,.15,.27,1))
+        intro.add_widget(Label(text="[b][color=F5D88B]"+title+"[/color][/b]",markup=True,
+                               font_size="16sp",size_hint_y=None,height=dp(30),halign="left"))
+        intro.add_widget(Label(text=subtitle,color=(.82,.87,.96,1),font_size="12sp",
+                               size_hint_y=None,height=dp(46),halign="left",valign="middle"))
+        intro.height=dp(100)
+        for heading,description in sections:
+            card=self._make_card(content,color=(.065,.105,.19,1))
+            card.add_widget(Label(text="[b][color=F5D88B]"+heading+"[/color][/b]",markup=True,
+                                  size_hint_y=None,height=dp(27),font_size="13sp",halign="left"))
+            card.add_widget(Label(text=description,color=(.86,.90,.97,1),font_size="12sp",
+                                  size_hint_y=None,height=dp(72),halign="left",valign="top"))
+            card.height=dp(118)
+        if action:
+            button=Button(text=action[0],size_hint_y=None,height=dp(48),background_normal="",
+                          background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True)
+            button.bind(on_press=lambda instance,target=action[1]:self._switch_screen(target))
+            content.add_widget(button)
+        scroll.add_widget(content)
+        outer.add_widget(scroll)
+        screen.add_widget(outer)
+        self.screen_manager.add_widget(screen)
     def build(self):
         self.title="JyotiSangam"
         self.report_text=""
@@ -71,14 +99,20 @@ class JyotiSangamApp(App):
         brand.add_widget(Label(text="[b][color=F5D88B]JYOTISANGAM[/color][/b]",markup=True,font_size="22sp",halign="left",valign="middle"))
         brand.add_widget(Label(text="[color=C6D5F0]Ancient wisdom • A clearer perspective[/color]",markup=True,font_size="11sp",halign="left",valign="middle"))
         header.add_widget(logo); header.add_widget(brand); root.add_widget(header)
-        nav=BoxLayout(size_hint_y=None,height=dp(43),spacing=dp(6))
+        nav_scroll=ScrollView(size_hint_y=None,height=dp(45),do_scroll_x=True,do_scroll_y=False,bar_width=0,scroll_type=["bars","content"])
+        nav=BoxLayout(size_hint=(None,None),height=dp(43),spacing=dp(6),padding=[0,0,dp(4),0])
+        nav.bind(minimum_width=nav.setter("width"))
         self.screen_manager=ScreenManager()
-        for name,label in (("home","✦  Dashboard"),("report","☼  My Report"),("history","◷  History")):
-            b=Button(text=label,font_size="12sp",bold=True,background_normal="",background_color=(.78,.56,.22,1) if name=="home" else (.10,.17,.29,1),color=(1,1,1,1))
+        nav_items=(("home","✦ Overview"),("astrology","☼ Astrology"),("numerology","№ Numerology"),
+                   ("palmistry","✋ Palmistry"),("report","▤ Reports"),("history","◷ History"),("settings","⚙ Settings"))
+        for name,label in nav_items:
+            b=Button(text=label,size_hint=(None,None),size=(dp(116),dp(43)),font_size="11sp",bold=True,
+                     background_normal="",background_color=(.78,.56,.22,1) if name=="home" else (.10,.17,.29,1),color=(1,1,1,1))
             if name=="history": b.bind(on_press=self.show_history)
             else: b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
             self.nav_buttons[name]=b; nav.add_widget(b)
-        root.add_widget(nav)
+        nav_scroll.add_widget(nav)
+        root.add_widget(nav_scroll)
         home=Screen(name="home")
         home_box=BoxLayout(orientation="vertical",spacing=dp(10))
         home_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
@@ -138,6 +172,30 @@ class JyotiSangamApp(App):
         history_scroll.add_widget(self.history_output); history_card.add_widget(history_scroll)
         history_screen.add_widget(history_box)
         self.screen_manager.add_widget(home); self.screen_manager.add_widget(report_screen); self.screen_manager.add_widget(history_screen)
+        self._build_info_dashboard("astrology","ASTROLOGY DASHBOARD",
+            "Explore Indian and international chart traditions in one place.",
+            [("Vedic • Sidereal","Traditional Indian chart framework. Current chart calculations are approximate; verify important placements with a precision ephemeris."),
+             ("Western • Tropical","A complementary tropical-zodiac perspective for cross-cultural comparison."),
+             ("KP-inspired • Jaimini-inspired • Vimshottari","Specialised interpretive lenses. These are clearly labelled as inspired or simplified where full traditional rules are not implemented.")],
+            ("Open birth details","home"))
+        self._build_info_dashboard("numerology","NUMEROLOGY DASHBOARD",
+            "Six calculation lenses, with the method and limitations shown transparently.",
+            [("Pythagorean • Chaldean","Name-number and birth-date calculations using the documented letter tables."),
+             ("Indian Ank Jyotish • Chinese Lo Shu","Simplified birth-number and date-grid approaches; not a substitute for every regional school."),
+             ("Hebrew Gematria • Greek Isopsephy","Current implementation uses Latin-letter proxies only. It is not authentic Hebrew or Greek language calculation.")],
+            ("Open birth details","home"))
+        self._build_info_dashboard("palmistry","BILATERAL PALMISTRY DASHBOARD",
+            "Left and right hands are kept separate in the planned guided reading flow.",
+            [("LEFT HAND","A dedicated place for the user's left-palm observations and, in a later upgrade, an optional photograph."),
+             ("RIGHT HAND","A separate place for right-palm observations and optional photograph. Either hand should be skippable."),
+             ("Transparent status","Photo recognition and in-app palm interpretation are not active yet. This dashboard does not claim to have analysed a hand.")],
+            ("View reports","report"))
+        self._build_info_dashboard("settings","SETTINGS & PRIVACY",
+            "A simple place to understand how JyotiSangam currently works.",
+            [("Language","Report languages: English, বাংলা and हिन्दी. The interface is being progressively localised."),
+             ("Connection","Online-only mode is active during stability testing. A live internet connection is required for place lookup."),
+             ("Privacy","Reports are stored in app-private storage on this device. Avoid sharing sensitive birth details; no app can promise zero security risk.")],
+            ("Back to overview","home"))
         root.add_widget(self.screen_manager)
         self.status=Label(text="Welcome to JyotiSangam. Enter birth details to begin.",size_hint_y=None,height=dp(32),color=(.80,.86,.96,1),font_size="11sp")
         root.add_widget(self.status)
