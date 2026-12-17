@@ -1,25 +1,65 @@
-# JyotiSangam — Multi-System Astrology
+# JyotiSangam — Seven-System Astrology
 
-JyotiSangam is a Python/Kivy Android app prototype combining seven methods: Vedic sidereal, Western tropical, KP-inspired, Jaimini-inspired, Vimshottari Dasha, Pythagorean numerology, and Chinese zodiac.
+JyotiSangam is an educational Python/Kivy Android application that presents a comparative view of seven traditions and approaches:
 
-Each report begins with **Strong Points**, **Weak Points**, and **Problems to watch**, then presents the six-system comparison, a Sangam Concordance Index, and Yantra/Mantra suggestions. Mantras use four lines: Sanskrit in Devanagari, Bengali-script rendering, Roman transliteration, and Hindi meaning.
+1. Vedic sidereal astrology
+2. Western tropical astrology
+3. KP-inspired star/sub-lord interpretation
+4. Jaimini-inspired Chara Karaka ranking
+5. Vimshottari birth Mahadasha
+6. Pythagorean numerology
+7. Chinese zodiac
+
+Reports begin with **Strong Points**, **Weak Points**, and **Problems to watch**, followed by the seven-system comparison, the Sangam Concordance Index, and optional traditional Yantra/Mantra suggestions. Mantras are shown in Devanagari, Bengali script, Roman transliteration, and Hindi meaning.
 
 ## Accuracy and scope
-This is an educational prototype. Planetary positions use compact analytical approximations, and KP/Jaimini modules are simplified. It is not a certified ephemeris or professional prediction service. Validate chart output against a trusted ephemeris before relying on it. Astrology is a cultural/spiritual practice, not a scientific prediction or substitute for professional advice.
+
+This is an educational prototype, not a certified ephemeris or professional prediction service. Planetary positions and some derived techniques use compact analytical approximations. KP and Jaimini are explicitly simplified; the Dasha output currently focuses on the birth-starting Mahadasha balance and sequence. The Chinese zodiac calculation uses the Gregorian birth year and can be inaccurate for births near Chinese New Year. Verify important chart details against a trusted ephemeris and the relevant traditional method.
+
+Astrology and numerology are cultural and spiritual practices, not scientifically validated predictions. Reports are for reflection and are not medical, legal, financial, or professional advice. Remedies are optional cultural practices; do not spend beyond your means or discontinue professional care.
 
 ## Features
-- English birth inputs: name, date, local time, place
-- English, Bengali, or Hindi report language
-- Online place lookup by default, with automatic fallback to previously saved locations when the network is unavailable\n- Optional Hybrid mode (use saved locations first, then online lookup) and Offline mode (no network requests)\n- Private on-device location cache; manual latitude,longitude entry for first-time places while offline\n- Place-name geocoding via OpenStreetMap Nominatim
-- Six-system comparison, strengths, weaknesses, problem themes, and remedies
-- On-device report history and text sharing
-- Innovation: cross-system theme agreement, shown as the Sangam Concordance Index (not a probability)
 
-## Run
-Desktop: `python -m pip install -r requirements.txt && python main.py`
-Android: `pip install buildozer cython==0.29.34 && buildozer android debug`
+- Birth name, date, local time, and birthplace input
+- English, Bengali, and Hindi reports
+- Online place lookup by default, with saved-location fallback on network failure
+- Hybrid mode (cache first, then online) and offline mode (no network requests)
+- Manual latitude/longitude entry for a first-time place while offline
+- Private on-device location cache and report history
+- Comparative report, cross-system theme indicator, and copy-to-clipboard
+- OpenStreetMap Nominatim place lookup
 
-GitHub Actions builds a debug APK artifact. Test on physical devices running Android 12–17 before release. API target is 36; minimum API is 31.
+## Run on desktop
+
+```bash
+python -m pip install -r requirements.txt
+python main.py
+```
+
+## Build Android APK
+
+The Android workflow renders the SVG logo to PNG before building. For a local build, install the system dependencies required by Buildozer, then:
+
+```bash
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install "cython==0.29.34" buildozer
+rsvg-convert -w 512 -h 512 -o assets/jyotisangam_logo.png assets/jyotisangam_logo.svg
+buildozer android debug
+```
+
+The Android configuration currently targets API 36 and requires Android 12 (API 31) or later. The feature branch includes a debug build workflow and a separate signed-release workflow. Signed releases require a persistent keystore and GitHub Actions secrets; see the release workflow instructions in `.github/workflows/release.yml`.
+
+## Location and privacy notes
+
+Location lookup uses OpenStreetMap's Nominatim service. Use it responsibly, respect its usage policy, and provide appropriate attribution in distributed versions. Place names and reports are stored locally by the app; do not enter information you do not want stored on the device.
 
 ## Roadmap
-Precision licensed ephemeris, complete Panchang and dasha, transit calendar, compatibility, divisional charts, PDF export, complete offline time-zone database, translation review, signed release and Play Store hardening.
+
+- Replace compact astronomical approximations with a validated precision ephemeris
+- Complete time-zone resolution for all locations, including daylight-saving transitions
+- Complete KP cuspal/sub-lord calculations and Jaimini techniques
+- Chinese zodiac boundary calculation using the Lunar New Year date
+- More complete Vimshottari sub-period timelines
+- Translation review, accessibility testing, and physical-device crash testing
+- Signed release verification and Play Store hardening
+
