@@ -12,7 +12,7 @@ MODES = ("offline",)
 
 
 def _manual_coordinates(place):
-    match = re.fullmatch(r"\\s*(-?\\d{1,2}(?:\\.\\d+)?)\\s*[,; ]\\s*(-?\\d{1,3}(?:\\.\\d+)?)\\s*", place)
+    match = re.fullmatch(r"\s*(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)\s*", place)
     if not match:
         return None
     lat, lon = map(float, match.groups())
