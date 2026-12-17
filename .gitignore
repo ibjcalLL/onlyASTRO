@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+bin/
+.buildozer/
+.buildozer_cache/
+*.apk
+*.aab
+*.log
+.pytest_cache/
