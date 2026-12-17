@@ -1,4 +1,4 @@
-# JyotiSangam — Seven-System Astrology
+# JyotiSangam — Integrated Astrology, Numerology & Palmistry
 
 JyotiSangam is an educational Python/Kivy Android application that presents a comparative view of seven traditions and approaches:
 
