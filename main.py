@@ -214,7 +214,11 @@ class JyotiSangamApp(App):
             for k,v in info.items():
                 if k in ("positions","strengths","chara_karakas","note"): continue
                 value=v
-                if isinstance(v,list): value=", ".join(v)
+                if isinstance(v,list):
+                    if k=="sequence" and lang!="en":
+                        value=", ".join((planets_bn if lang=="bn" else planets_hi).get(x,x) for x in v)
+                    else:
+                        value=", ".join(v)
                 if k=="birth_mahadasha" and lang!="en": value=(planets_bn if lang=="bn" else planets_hi).get(v,v)
                 if k in ("ascendant","moon_sign","sun_sign") and lang!="en" and v in SIGNS:
                     value=(signs_bn if lang=="bn" else signs_hi)[SIGNS.index(v)]
@@ -225,7 +229,13 @@ class JyotiSangamApp(App):
                 label=key_names.get(k,{}).get(lang,k.replace("_"," ").title())
                 out.append(f"   {label}: {value}")
             if name=="Jaimini-inspired":
-                karakas=", ".join(x["role"]+"="+x["planet"] for x in info["chara_karakas"])
+                role_names={
+                    "bn":{"Atmakaraka":"আত্মকারক","Amatyakaraka":"অমাত্যকারক","Bhratrikaraka":"ভ্রাতৃকারক","Matrikaraka":"মাতৃকারক","Putrakaraka":"পুত্রকারক","Gnatikaraka":"জ্ঞাতিকারক","Darakaraka":"দারকারক"},
+                    "hi":{"Atmakaraka":"आत्मकारक","Amatyakaraka":"अमात्यकारक","Bhratrikaraka":"भ्रातृकारक","Matrikaraka":"मातृकारक","Putrakaraka":"पुत्रकारक","Gnatikaraka":"ज्ञातिकारक","Darakaraka":"दारकारक"}}
+                karakas=", ".join(
+                    (role_names.get(lang,{}).get(x["role"],x["role"]) if lang!="en" else x["role"])
+                    +"="+((planets_bn if lang=="bn" else planets_hi).get(x["planet"],x["planet"]) if lang!="en" else x["planet"])
+                    for x in info["chara_karakas"])
                 out.append(f"   {h['karaka']}: "+karakas)
         out.append(""); out.append(f"[b][color=F4D27A]{h['positions']}[/color][/b]")
         from core.astro_engine import sign
