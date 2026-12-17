@@ -299,9 +299,9 @@ class JyotiSangamApp(App):
                     out.append("• "+{"en":"No dominant challenge is flagged by this simplified model.","bn":"এই সরল মডেলে প্রধান কোনো সমস্যা চিহ্নিত হয়নি।","hi":"इस सरल मॉडल में कोई प्रमुख समस्या नहीं दिखी।"}[lang])
                 out.append("")
             out.append(f"[b][color=F4D27A]{h['con']}[/color][/b]")
-            con={"en":rep["concordance_label"],"bn":["পদ্ধতিগুলির মধ্যে কম মিল","কিছু মিল পাওয়া যায়","মাঝারি মাত্রায় মিল","একাধিক পদ্ধতিতে অনুরূপ বিষয়"][rep["concordance"]],"hi":["पद्धतियों में कम समानता","कुछ समानता","मध्यम समानता","कई पद्धतियों में समान संकेत"][rep["concordance"]]}[lang]
-    
-        out.append(f"{con} ({rep['concordance']}/3) — "+{"en":"thematic agreement, not a probability.","bn":"এটি বিষয়গত মিল, কোনো সম্ভাব্যতার হার নয়।","hi":"यह विषयगत समानता है, कोई संभावना प्रतिशत नहीं।"}[lang])
+        con={"en":rep["concordance_label"],"bn":["পদ্ধতিগুলির মধ্যে কম মিল","কিছু মিল পাওয়া যায়","মাঝারি মাত্রায় মিল","একাধিক পদ্ধতিতে অনুরূপ বিষয়"][rep["concordance"]],"hi":["पद्धतियों में कम समानता","कुछ समानता","मध्यम समानता","कई पद्धतियों में समान संकेत"][rep["concordance"]]}[lang]
+        if include_summary:
+            out.append(f"{con} ({rep['concordance']}/3) — "+{"en":"thematic agreement, not a probability.","bn":"এটি বিষয়গত মিল, কোনো সম্ভাব্যতার হার নয়।","hi":"यह विषयगत समानता है, कोई संभावना प्रतिशत नहीं।"}[lang])
         out.append(""); out.append(f"[b][color=F4D27A]{h['systems']}[/color][/b]")
         for idx,(name,info) in enumerate(chart["systems"].items()):
             out.append(f"• [b]{system_names[lang][idx]}[/b]")
