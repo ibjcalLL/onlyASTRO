@@ -17,7 +17,7 @@ from kivy.uix.spinner import Spinner
 from kivy.uix.screenmanager import ScreenManager, Screen
 from core.astro_engine import calculate_chart, synthesize, remedies
 from core.places import geocode, local_to_utc
-from core.localization import t
+from core.localization import t, normalize_language
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -101,7 +101,7 @@ class JyotiSangamApp(App):
             self.fields[key]=field; form.add_widget(field)
         form_card.add_widget(form)
         form_card.add_widget(Label(text="[b][color=F5D88B]CONNECTION MODE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
-        self.mode=Spinner(text="Online • auto offline",values=("Online • auto offline","Hybrid • cache first","Offline • no internet"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.14,.28,.43,1),color=(1,1,1,1))
+        self.mode=Spinner(text="Offline • no internet",values=("Offline • no internet",),size_hint_y=None,height=dp(42),background_normal="",background_color=(.14,.28,.43,1),color=(1,1,1,1))
         form_card.add_widget(self.mode)
         form_card.add_widget(Label(text="[color=C6D5F0]Offline use: enter a saved place or coordinates (latitude,longitude).[/color]",markup=True,size_hint_y=None,height=dp(28),font_size="10sp",halign="left"))
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
@@ -109,7 +109,7 @@ class JyotiSangamApp(App):
         form_card.add_widget(self.lang)
         self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Your details and saved reports stay on this device. Place lookup needs an internet connection.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
+        hint=Label(text="Offline build: your details, reports and place lookup stay on this device. Enter coordinates or use a saved place.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
@@ -144,7 +144,7 @@ class JyotiSangamApp(App):
         root.add_widget(self.status)
         return root
     def selected_lang(self):
-        return {"English":"en","বাংলা":"bn","हिन्दी":"hi"}.get(self.lang.text,"en")
+        return normalize_language(self.lang.text)
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
         if not all(data.values()):
@@ -152,8 +152,8 @@ class JyotiSangamApp(App):
         try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
-        self.generate_btn.disabled=True; self.status.text="Checking location mode and calculating your report…"
-        mode={"Online • auto offline":"online","Hybrid • cache first":"hybrid","Offline • no internet":"offline"}.get(self.mode.text,"online")
+        self.generate_btn.disabled=True; self.status.text="Calculating offline report…"
+        mode="offline"
         threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode),daemon=True).start()
     def _calculate(self,data,lang,mode="online"):
         try:
@@ -214,7 +214,11 @@ class JyotiSangamApp(App):
             for k,v in info.items():
                 if k in ("positions","strengths","chara_karakas","note"): continue
                 value=v
-                if isinstance(v,list): value=", ".join(v)
+                if isinstance(v,list):
+                    if k=="sequence" and lang!="en":
+                        value=", ".join((planets_bn if lang=="bn" else planets_hi).get(x,x) for x in v)
+                    else:
+                        value=", ".join(v)
                 if k=="birth_mahadasha" and lang!="en": value=(planets_bn if lang=="bn" else planets_hi).get(v,v)
                 if k in ("ascendant","moon_sign","sun_sign") and lang!="en" and v in SIGNS:
                     value=(signs_bn if lang=="bn" else signs_hi)[SIGNS.index(v)]
@@ -225,7 +229,13 @@ class JyotiSangamApp(App):
                 label=key_names.get(k,{}).get(lang,k.replace("_"," ").title())
                 out.append(f"   {label}: {value}")
             if name=="Jaimini-inspired":
-                karakas=", ".join(x["role"]+"="+x["planet"] for x in info["chara_karakas"])
+                role_names={
+                    "bn":{"Atmakaraka":"আত্মকারক","Amatyakaraka":"অমাত্যকারক","Bhratrikaraka":"ভ্রাতৃকারক","Matrikaraka":"মাতৃকারক","Putrakaraka":"পুত্রকারক","Gnatikaraka":"জ্ঞাতিকারক","Darakaraka":"দারকারক"},
+                    "hi":{"Atmakaraka":"आत्मकारक","Amatyakaraka":"अमात्यकारक","Bhratrikaraka":"भ्रातृकारक","Matrikaraka":"मातृकारक","Putrakaraka":"पुत्रकारक","Gnatikaraka":"ज्ञातिकारक","Darakaraka":"दारकारक"}}
+                karakas=", ".join(
+                    (role_names.get(lang,{}).get(x["role"],x["role"]) if lang!="en" else x["role"])
+                    +"="+((planets_bn if lang=="bn" else planets_hi).get(x["planet"],x["planet"]) if lang!="en" else x["planet"])
+                    for x in info["chara_karakas"])
                 out.append(f"   {h['karaka']}: "+karakas)
         out.append(""); out.append(f"[b][color=F4D27A]{h['positions']}[/color][/b]")
         from core.astro_engine import sign
