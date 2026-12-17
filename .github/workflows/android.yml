@@ -119,11 +119,45 @@ jobs:
             echo "Unexpected sensitive Android permission found in APK."
             exit 1
           fi
-          grep -Eq 'android:allowBackup.*=false' bin/APK_MANIFEST_AUDIT.txt
-          if grep -Eq 'android:usesCleartextTraffic.*=true' bin/APK_MANIFEST_AUDIT.txt; then
-            echo "Cleartext network traffic must remain disabled."
-            exit 1
-          fi
+          # AAPT prints compiled Boolean attributes as typed resource values
+          # (for example, (type 0x12)0x00000000), not XML text such as =false.
+          # Parse the actual value so this check works against binary manifests.
+          python - <<'PY'
+          import re
+          from pathlib import Path
+
+          manifest = Path("bin/APK_MANIFEST_AUDIT.txt").read_text(encoding="utf-8")
+
+          def attribute_values(name):
+              pattern = re.compile(
+                  rf"^\s*A:\s+android:{re.escape(name)}(?:\([^)]*\))?\s*=\s*(.*?)\s*$",
+                  re.MULTILINE,
+              )
+              return [match.group(1).strip() for match in pattern.finditer(manifest)]
+
+          def is_true(raw):
+              value = re.sub(r"^\(type\s+0x[0-9a-fA-F]+\)\s*", "", raw).strip()
+              if value.lower() == "true":
+                  return True
+              if value.lower() == "false":
+                  return False
+              try:
+                  return int(value, 0) != 0
+              except ValueError:
+                  raise SystemExit(f"Cannot safely interpret manifest Boolean value: {raw!r}")
+
+          backup_values = attribute_values("allowBackup")
+          if not backup_values:
+              raise SystemExit("Manifest audit failed: android:allowBackup attribute is missing.")
+          if any(is_true(value) for value in backup_values):
+              raise SystemExit("Manifest audit failed: Android backup must be disabled.")
+          print("Verified android:allowBackup=false")
+
+          cleartext_values = attribute_values("usesCleartextTraffic")
+          if any(is_true(value) for value in cleartext_values):
+              raise SystemExit("Manifest audit failed: cleartext network traffic must remain disabled.")
+          print("Verified cleartext traffic is not enabled.")
+          PY
           echo "APK permission and manifest checks passed."
       - name: Scan APK with ClamAV
         shell: bash
