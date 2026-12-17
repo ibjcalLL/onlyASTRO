@@ -151,4 +151,4 @@ def local_to_utc(date_text, time_text, lat, lon, place):
         pass
     if any(x in place.lower() for x in ("india", "kolkata", "mumbai", "delhi", "chennai", "bengaluru", "hyderabad")):
         return (local - timedelta(hours=5, minutes=30)).replace(tzinfo=timezone.utc)
-    return (local - timedelta(hours=max(-12, min(14, round(lon / 15)))).replace(tzinfo=timezone.utc)
+    return (local - timedelta(hours=max(-12, min(14, round(lon / 15))))).replace(tzinfo=timezone.utc)
