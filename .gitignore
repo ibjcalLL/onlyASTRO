@@ -8,3 +8,12 @@ bin/
 *.aab
 *.log
 .pytest_cache/
+
+# Local credentials and signing material (never commit these)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx

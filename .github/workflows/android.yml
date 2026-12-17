@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -53,7 +55,7 @@ jobs:
           REAL_SDKMANAGER="${ANDROID_REAL_SDKMANAGER:?ANDROID_REAL_SDKMANAGER is required}"
           for arg in "$@"; do
             if [[ "$arg" == "--list" ]]; then
-              printf '%s\\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
+              printf '%s\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
               exit 0
             fi
           done
@@ -101,6 +103,25 @@ jobs:
           test -n "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK" | tee bin/SHA256SUMS.txt
+      - name: Audit APK permissions and manifest protections
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find bin -maxdepth 1 -name '*.apk' -print -quit)"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          test -x "$AAPT"
+          "$AAPT" dump permissions "$APK" | tee bin/APK_PERMISSIONS.txt
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > bin/APK_MANIFEST_AUDIT.txt
+          if grep -E 'android.permission.(READ_SMS|SEND_SMS|RECEIVE_SMS|READ_CONTACTS|WRITE_CONTACTS|READ_CALL_LOG|WRITE_CALL_LOG|RECORD_AUDIO|CAMERA|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)' bin/APK_PERMISSIONS.txt; then
+            echo "Unexpected sensitive Android permission found in APK."
+            exit 1
+          fi
+          grep -Eq 'android:allowBackup.*=false' bin/APK_MANIFEST_AUDIT.txt
+          if grep -Eq 'android:usesCleartextTraffic.*=true' bin/APK_MANIFEST_AUDIT.txt; then
+            echo "Cleartext network traffic must remain disabled."
+            exit 1
+          fi
+          echo "APK permission and manifest checks passed."
       - name: Scan APK with ClamAV
         shell: bash
         run: |

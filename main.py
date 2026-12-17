@@ -58,6 +58,13 @@ class JyotiSangamApp(App):
     def build(self):
         self.title="JyotiSangam"
         self.report_text=""
+        self.settings_path=os.path.join(self.user_data_dir,"settings.json")
+        try:
+            with open(self.settings_path,encoding="utf-8") as settings_file:
+                saved_mode=json.load(settings_file).get("location_mode","online")
+        except Exception:
+            saved_mode="online"
+        if saved_mode not in ("online","hybrid","offline"): saved_mode="online"
         self.nav_buttons={}
         root=BoxLayout(orientation="vertical",padding=[dp(12),dp(10)],spacing=dp(9))
         with root.canvas.before:
@@ -101,15 +108,17 @@ class JyotiSangamApp(App):
             self.fields[key]=field; form.add_widget(field)
         form_card.add_widget(form)
         form_card.add_widget(Label(text="[b][color=F5D88B]CONNECTION MODE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
-        self.mode=Spinner(text="Offline • no internet",values=("Offline • no internet",),size_hint_y=None,height=dp(42),background_normal="",background_color=(.14,.28,.43,1),color=(1,1,1,1))
+        mode_labels={"online":"Online • default","hybrid":"Hybrid • cache first","offline":"Offline • no internet"}
+        self.mode=Spinner(text=mode_labels[saved_mode],values=tuple(mode_labels.values()),size_hint_y=None,height=dp(42),background_normal="",background_color=(.14,.28,.43,1),color=(1,1,1,1))
+        self.mode.bind(text=self._save_mode)
         form_card.add_widget(self.mode)
-        form_card.add_widget(Label(text="[color=C6D5F0]Offline use: enter a saved place or coordinates (latitude,longitude).[/color]",markup=True,size_hint_y=None,height=dp(28),font_size="10sp",halign="left"))
+        form_card.add_widget(Label(text="[color=C6D5F0]Online: live place lookup. Hybrid: saved places first. Offline: saved places or manual coordinates only.[/color]",markup=True,size_hint_y=None,height=dp(36),font_size="10sp",halign="left"))
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
         self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.32,.13,1),color=(1,1,1,1))
         form_card.add_widget(self.lang)
         self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Offline build: your details, reports and place lookup stay on this device. Enter coordinates or use a saved place.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
+        hint=Label(text="Online is the default. Hybrid prioritizes saved places. Offline mode makes no network requests.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
@@ -143,6 +152,17 @@ class JyotiSangamApp(App):
         self.status=Label(text="Welcome to JyotiSangam. Enter birth details to begin.",size_hint_y=None,height=dp(32),color=(.80,.86,.96,1),font_size="11sp")
         root.add_widget(self.status)
         return root
+    def _selected_mode(self):
+        return {"Online • default":"online","Hybrid • cache first":"hybrid","Offline • no internet":"offline"}.get(self.mode.text,"online")
+    def _save_mode(self,*_):
+        try:
+            os.makedirs(os.path.dirname(self.settings_path),exist_ok=True)
+            temporary=self.settings_path+".tmp"
+            with open(temporary,"w",encoding="utf-8") as handle:
+                json.dump({"location_mode":self._selected_mode()},handle)
+            os.replace(temporary,self.settings_path)
+        except Exception:
+            pass
     def selected_lang(self):
         return normalize_language(self.lang.text)
     def generate(self,*_):
@@ -152,8 +172,8 @@ class JyotiSangamApp(App):
         try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
-        self.generate_btn.disabled=True; self.status.text="Calculating offline report…"
-        mode="offline"
+        self.generate_btn.disabled=True; self.status.text="Resolving place and calculating report…"
+        mode=self._selected_mode()
         threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode),daemon=True).start()
     def _calculate(self,data,lang,mode="online"):
         try:
