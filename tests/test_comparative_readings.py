@@ -21,6 +21,11 @@ class ComparativeReadingTests(unittest.TestCase):
         self.assertEqual(result["Western Cheiromancy"]["left"]["hand_shape"], "Earth")
         self.assertEqual(result["Western Cheiromancy"]["right"]["hand_shape"], "Air")
 
+    def test_missing_optional_mounts_are_allowed(self):
+        result = compare_palms({"life_line":"deep"}, {"life_line":"light"})
+        self.assertEqual(result["Western Cheiromancy"]["left"]["mounts"], [])
+        self.assertEqual(result["Western Cheiromancy"]["right"]["mounts"], [])
+
     def test_invalid_observation_rejected(self):
         with self.assertRaises(ValueError):
             compare_palms({"life_line":"predicts illness"}, {})
