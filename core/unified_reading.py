@@ -23,7 +23,7 @@ LABELS = {
         "partial": "This is a partial synthesis of the available astrology and numerology inputs, not a completed three-system conclusion.",
         "no_strong": "No clear supportive placement was flagged by this simplified astrology model.",
         "no_weak": "No clear challenging placement was flagged by this simplified astrology model.",
-        "same_number": "The birth-date methods repeat the same core number, which is a point of numerological agreement.",
+        "same_number": "The Pythagorean life-path and Indian bhagyank use the same birth-date digit-sum input; do not count them as independent confirmation.",
         "different_number": "The birth-date methods produce different core numbers; this is a difference between methods, not a contradiction about a factual outcome.",
         "name_unavailable": "Name-based numerology is unavailable because the supplied name has no Latin letters. A reviewed native-script transliteration is not yet implemented.",
         "palm_ready": "Both hands have observations; the six palmistry lenses are listed below. Their traditional interpretations remain descriptive, not predictive.",
@@ -42,7 +42,7 @@ LABELS = {
         "partial": "এটি উপলব্ধ জ্যোতিষ ও সংখ্যাতত্ত্বের আংশিক সমন্বয়; তিন পদ্ধতির পূর্ণ সিদ্ধান্ত নয়।",
         "no_strong": "এই সরল জ্যোতিষ মডেলে স্পষ্ট সহায়ক অবস্থান চিহ্নিত হয়নি।",
         "no_weak": "এই সরল জ্যোতিষ মডেলে স্পষ্ট চ্যালেঞ্জিং অবস্থান চিহ্নিত হয়নি।",
-        "same_number": "জন্মতারিখ-ভিত্তিক পদ্ধতিগুলিতে একই মূল সংখ্যা এসেছে; এটি সংখ্যাতত্ত্বের অভ্যন্তরীণ সামঞ্জস্য।",
+        "same_number": "পাইথাগোরীয় লাইফ-পাথ ও ভারতীয় ভাগ্যাঙ্ক একই জন্মতারিখের অঙ্ক-যোগ ব্যবহার করে; এগুলিকে স্বাধীন প্রমাণ হিসেবে গণ্য করবেন না।",
         "different_number": "জন্মতারিখ-ভিত্তিক পদ্ধতিগুলিতে ভিন্ন মূল সংখ্যা এসেছে; এটি পদ্ধতিগত পার্থক্য, বাস্তব ফলের বিরোধ নয়।",
         "name_unavailable": "প্রদত্ত নামে লাতিন অক্ষর নেই বলে নাম-ভিত্তিক গণনা করা যায়নি। যাচাইকৃত বাংলা/দেবনাগরী রূপান্তর এখনও যুক্ত হয়নি।",
         "palm_ready": "দুই হাতের পর্যবেক্ষণ দেওয়া হয়েছে; নিচে ছয়টি হস্তরেখা-পদ্ধতি দেখানো হয়েছে। ব্যাখ্যাগুলি বর্ণনামূলক, ভবিষ্যদ্বাণীমূলক নয়।",
@@ -61,7 +61,7 @@ LABELS = {
         "partial": "यह उपलब्ध ज्योतिष और अंक-ज्योतिष इनपुट का आंशिक संयोजन है, तीनों प्रणालियों का पूर्ण निष्कर्ष नहीं।",
         "no_strong": "इस सरल ज्योतिष मॉडल में कोई स्पष्ट सहायक स्थिति नहीं मिली।",
         "no_weak": "इस सरल ज्योतिष मॉडल में कोई स्पष्ट चुनौतीपूर्ण स्थिति नहीं मिली।",
-        "same_number": "जन्म-तिथि आधारित पद्धतियों में एक ही मूल अंक दोहराया गया है; यह अंक-ज्योतिष के भीतर समानता है।",
+        "same_number": "पाइथागोरियन लाइफ-पाथ और भारतीय भाग्यांक एक ही जन्म-तिथि अंक-योग का उपयोग करते हैं; इन्हें स्वतंत्र पुष्टि न मानें।",
         "different_number": "जन्म-तिथि आधारित पद्धतियों में अलग मूल अंक मिले; यह पद्धतियों का अंतर है, किसी वास्तविक परिणाम का विरोध नहीं।",
         "name_unavailable": "दिए गए नाम में लैटिन अक्षर नहीं हैं, इसलिए नाम-आधारित गणना उपलब्ध नहीं है। सत्यापित देवनागरी/भारतीय लिपि रूपांतरण अभी लागू नहीं है।",
         "palm_ready": "दोनों हाथों के अवलोकन दिए गए हैं; नीचे छह हस्तरेखा दृष्टिकोण सूचीबद्ध हैं। व्याख्याएँ वर्णनात्मक हैं, भविष्यवाणी नहीं।",
@@ -129,8 +129,6 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
         lines.append("• " + t["pending"])
     if birth_values and len(set(birth_values)) == 1:
         lines.append("• " + t["same_number"])
-    elif birth_values:
-        lines.append("• " + t["different_number"])
     if numerology is None:
         lines.append("• " + t["name_unavailable"])
 
@@ -153,7 +151,7 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
     lines.extend(["", f"[b]{t['palm']}[/b]"])
     for lens in PALM_LENSES:
         lines.append("• " + lens + ": " + ("observations recorded" if status["ready"] else "awaiting hand observations"))
-    lines.extend(["", f"[b]{t['remedies']}[/b]"])
+    lines.extend(["", f"[b]{t['remedies']}[/b]", "• Remedy selection currently follows the simplified astrology indicators; numerology- and palmistry-specific remedy matching is not yet implemented."])
     if remedy_list:
         for item in remedy_list:
             mantra = item.get("mantra", ("", "", "", ""))
