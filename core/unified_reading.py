@@ -26,7 +26,7 @@ LABELS = {
         "no_problem": "No specific problem area is established by the available simplified indicators.",
         "same_number": "Pythagorean life-path and Indian bhagyank share the same birth-date digit-sum input; they are not independent confirmation.",
         "different_number": "Birth-date methods return different core values. This is a method difference, not a factual contradiction.",
-        "name_unavailable": "Name-based calculations are unavailable: this name has no Latin letters. Reviewed Bengali/Devanagari transliteration is not implemented.",
+        "name_unavailable": "Name-based numerology is unavailable because this name has no Latin letters; birth-date calculations are still shown. Reviewed Bengali/Devanagari transliteration is not implemented.",
         "palm_pending": "Palmistry is incomplete: provide observations for both hands or explicitly skip a hand. No palm feature has been inferred.",
         "palm_ready": "Both hands contain user-entered observations. These are descriptions, not automated image findings or predictions.",
         "no_shared_scale": "The three domains use different kinds of evidence and have no validated common scoring scale. No combined probability or certainty score is calculated.",
@@ -56,7 +56,7 @@ LABELS = {
         "no_problem": "উপলব্ধ সরলীকৃত সূচক থেকে নির্দিষ্ট সমস্যা প্রতিষ্ঠিত হয়নি।",
         "same_number": "পাইথাগোরীয় লাইফ-পাথ ও ভারতীয় ভাগ্যাঙ্ক একই জন্মতারিখের অঙ্ক-যোগ ব্যবহার করে; এগুলি স্বাধীন প্রমাণ নয়।",
         "different_number": "জন্মতারিখ-ভিত্তিক পদ্ধতিতে ভিন্ন মূল সংখ্যা এসেছে। এটি পদ্ধতির পার্থক্য, বাস্তব ঘটনার বিরোধ নয়।",
-        "name_unavailable": "নামে লাতিন অক্ষর না থাকায় নাম-ভিত্তিক গণনা সম্ভব হয়নি। যাচাইকৃত বাংলা/দেবনাগরী রূপান্তর এখনও যুক্ত হয়নি।",
+        "name_unavailable": "নামে লাতিন অক্ষর না থাকায় নাম-ভিত্তিক গণনা সম্ভব হয়নি; জন্মতারিখের গণনা দেখানো হয়েছে। যাচাইকৃত বাংলা/দেবনাগরী রূপান্তর এখনও যুক্ত হয়নি।",
         "palm_pending": "হস্তরেখার তথ্য অসম্পূর্ণ: দুই হাতের পর্যবেক্ষণ দিন অথবা কোনো হাত বাদ দিন। কোনো বৈশিষ্ট্য অনুমান করা হয়নি।",
         "palm_ready": "দুই হাতের পর্যবেক্ষণ ব্যবহারকারী নিজে দিয়েছেন। এগুলি বর্ণনা, স্বয়ংক্রিয় ছবি বিশ্লেষণ বা ভবিষ্যদ্বাণী নয়।",
         "no_shared_scale": "তিনটি পদ্ধতিতে ভিন্ন ধরনের তথ্য ব্যবহৃত হয়; যাচাইকৃত অভিন্ন স্কোরিং পদ্ধতি নেই। সম্মিলিত সম্ভাবনা বা নিশ্চয়তার স্কোর তৈরি করা হয় না।",
@@ -86,7 +86,7 @@ LABELS = {
         "no_problem": "उपलब्ध सरल संकेतों से कोई विशिष्ट समस्या स्थापित नहीं होती।",
         "same_number": "पाइथागोरियन लाइफ-पाथ और भारतीय भाग्यांक एक ही जन्म-तिथि अंक-योग पर आधारित हैं; ये स्वतंत्र पुष्टि नहीं हैं।",
         "different_number": "जन्म-तिथि पद्धतियों में अलग मूल अंक मिले। यह पद्धति का अंतर है, वास्तविक घटना का विरोध नहीं।",
-        "name_unavailable": "नाम में लैटिन अक्षर न होने के कारण नाम-आधारित गणना उपलब्ध नहीं है। सत्यापित बंगाली/देवनागरी लिप्यंतरण अभी लागू नहीं है।",
+        "name_unavailable": "नाम में लैटिन अक्षर न होने के कारण नाम-आधारित गणना उपलब्ध नहीं है; जन्म-तिथि की गणनाएँ फिर भी दिखाई गई हैं। सत्यापित बंगाली/देवनागरी लिप्यंतरण अभी लागू नहीं है।",
         "palm_pending": "हस्तरेखा जानकारी अधूरी है: दोनों हाथों के अवलोकन दें या किसी हाथ को छोड़ें। कोई विशेषता अनुमान से नहीं जोड़ी गई।",
         "palm_ready": "दोनों हाथों के अवलोकन उपयोगकर्ता ने स्वयं दिए हैं। ये विवरण हैं, स्वचालित फोटो विश्लेषण या भविष्यवाणी नहीं।",
         "no_shared_scale": "तीनों प्रणालियाँ अलग प्रकार के प्रमाण उपयोग करती हैं और कोई मान्य साझा स्कोरिंग पैमाना नहीं है। संयुक्त संभावना या निश्चितता स्कोर नहीं बनाया जाता।",
@@ -202,6 +202,13 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
         elif p.get("life_path") is not None and i.get("bhagyank") is not None:
             lines.append("• " + t["different_number"])
     else:
+        lines.append("• " + t["name_unavailable"])
+    if numerology and not any((
+        numerology.get("Pythagorean", {}).get("expression"),
+        numerology.get("Chaldean", {}).get("name_number"),
+        numerology.get("Hebrew Gematria (Latin proxy)", {}).get("name_total"),
+        numerology.get("Greek Isopsephy (Latin proxy)", {}).get("name_total"),
+    )):
         lines.append("• " + t["name_unavailable"])
 
     lines.extend(["", f"[b]{t['numerology']}[/b]"])
