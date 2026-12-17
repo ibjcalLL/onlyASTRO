@@ -8,10 +8,14 @@ on:
 
 permissions:
   contents: read
+concurrency:
+  group: jyotisangam-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   python-security:
     runs-on: ubuntu-22.04
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
