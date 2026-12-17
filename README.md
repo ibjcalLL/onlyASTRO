@@ -21,10 +21,10 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 ## Features
 
 - Birth name, date, local time, and birthplace input
-- English, Bengali, and Hindi reports
-- Online place lookup by default, with saved-location fallback on network failure
-- Hybrid mode (cache first, then online) and offline mode (no network requests)
-- Manual latitude/longitude entry for a first-time place while offline
+- Selectable English, Bengali, and Hindi reports (birth-detail input remains in English)
+- Offline-first stability build: no Internet permission or network dependency
+- Manual latitude/longitude entry and saved-place cache for offline birth-location lookup
+- Hybrid cache-first and online place lookup are planned as later stages after Android launch testing
 - Private on-device location cache and report history
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
 - OpenStreetMap Nominatim place lookup
@@ -49,9 +49,13 @@ buildozer android debug
 
 The Android configuration currently targets API 36 and requires Android 12 (API 31) or later. The feature branch includes a debug build workflow and a separate signed-release workflow. Signed releases require a persistent keystore and GitHub Actions secrets; see the release workflow instructions in `.github/workflows/release.yml`.
 
+## Language support
+
+The report-language selector supports English, বাংলা (Bengali), and हिन्दी (Hindi). Birth-detail fields intentionally accept English text and standard numeric date/time formats for consistent data entry. Report headings, summaries, seven-system names, planetary names, and remedy guidance are localized. Mantras are presented in Devanagari, Bengali script, Roman transliteration, and Hindi meaning.
+
 ## Location and privacy notes
 
-Location lookup uses OpenStreetMap's Nominatim service. Use it responsibly, respect its usage policy, and provide appropriate attribution in distributed versions. Place names and reports are stored locally by the app; do not enter information you do not want stored on the device.
+The current stability build resolves places offline from manual coordinates or a saved local cache and does not request Internet access. Online geocoding and hybrid lookup will be restored only after the offline APK passes launch testing on the target Android device. Place names and reports are stored locally by the app; do not enter information you do not want stored on the device.
 
 ## Roadmap
 
