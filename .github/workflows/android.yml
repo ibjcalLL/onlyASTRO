@@ -1,7 +1,7 @@
 name: JyotiSangam Android APK
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "fix/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -64,6 +64,20 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           "$SDKMANAGER" --version
+      - name: Patch pinned python-for-android startup before build
+        env:
+          APP_P4A_SOURCE_DIR: ${{ github.workspace }}/.p4a-source
+        run: |
+          set -euo pipefail
+          P4A_COMMIT="72c948f1de8d87cb4640d534c480b07e99f89c5b"
+          git clone --no-checkout https://github.com/T-Dynamos/python-for-android.git .p4a-source
+          git -C .p4a-source fetch --depth 1 origin "$P4A_COMMIT"
+          git -C .p4a-source checkout --detach FETCH_HEAD
+          python tools/patch_p4a_startup.py .p4a-source/pythonforandroid/bootstraps/common/build/jni/application/src/start.c
+          grep -q "Python stdlib path:" .p4a-source/pythonforandroid/bootstraps/common/build/jni/application/src/start.c
+          ! grep -q 'swprintf(wchar_zip_path' .p4a-source/pythonforandroid/bootstraps/common/build/jni/application/src/start.c
+          python -m pip install -e .p4a-source
+          echo "APP_P4A_SOURCE_DIR=$APP_P4A_SOURCE_DIR" >> "$GITHUB_ENV"
       - name: Build debug APK
         env:
           BUILDOZER_WARN_ON_ROOT: "0"
