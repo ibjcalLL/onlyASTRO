@@ -100,7 +100,7 @@ def validate_palm_observations(observations):
         raise ValueError("Palm observations must be an object.")
     clean = {}
     for key, allowed in PALM_FEATURES.items():
-        value = observations.get(key, "not_observed")
+        value = observations.get(key, [] if key == "mounts" else "not_observed")
         if key == "mounts":
             if not isinstance(value, (list, tuple)):
                 raise ValueError("Mounts must be a list.")
