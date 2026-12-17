@@ -1,17 +1,21 @@
-"""Online, hybrid and offline place resolution with safe offline fallback."""
+"""Online, hybrid and offline place resolution with a strict HTTPS boundary."""
+import http.client
 import json
 import os
 import re
+import ssl
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 MODES = ("online", "hybrid", "offline")
-USER_AGENT = "JyotiSangam/0.2 (place lookup)"
+NOMINATIM_HOST = "nominatim.openstreetmap.org"
+USER_AGENT = "JyotiSangam/0.2 (Android place lookup)"
+MAX_PLACE_LENGTH = 200
+MAX_RESPONSE_BYTES = 1_000_000
 
 
 def _manual_coordinates(place):
-    match = re.fullmatch(r"\s*(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)\s*", place)
+    match = re.fullmatch(r"\\s*(-?\\d{1,2}(?:\\.\\d+)?)\\s*[,; ]\\s*(-?\\d{1,3}(?:\\.\\d+)?)\\s*", place)
     if not match:
         return None
     lat, lon = map(float, match.groups())
@@ -63,20 +67,42 @@ def _save_cache(place, result, cache_path):
 
 
 def _online_lookup(place, timeout=8):
+    """Query one fixed HTTPS host; reject redirects, unexpected content, and oversized bodies."""
     params = urlencode({"q": place, "format": "jsonv2", "limit": 1})
-    request = Request(
-        "https://nominatim.openstreetmap.org/search?" + params,
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+    request_path = "/search?" + params
+    connection = http.client.HTTPSConnection(
+        NOMINATIM_HOST,
+        timeout=timeout,
+        context=ssl.create_default_context(),
     )
-    with urlopen(request, timeout=timeout) as response:
-        rows = json.loads(response.read().decode("utf-8"))
+    try:
+        connection.request(
+            "GET",
+            request_path,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        response = connection.getresponse()
+        if response.status != 200:
+            raise ValueError(f"Place service returned HTTP {response.status}.")
+        content_type = (response.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise ValueError("Place service returned an unexpected content type.")
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise ValueError("Place service response exceeded the permitted size.")
+        rows = json.loads(body.decode("utf-8"))
+    finally:
+        connection.close()
+
     if not isinstance(rows, list) or not rows:
         raise ValueError("Online place lookup found no matching location.")
     row = rows[0]
+    if not isinstance(row, dict):
+        raise ValueError("Place service returned an invalid result.")
     lat, lon = float(row["lat"]), float(row["lon"])
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("The online place service returned invalid coordinates.")
-    return lat, lon, str(row.get("display_name") or place)
+    return lat, lon, str(row.get("display_name") or place)[:300]
 
 
 def geocode(place, mode="online", cache_path=None):
@@ -86,6 +112,8 @@ def geocode(place, mode="online", cache_path=None):
     if not isinstance(place, str) or not place.strip():
         raise ValueError("Enter a saved place or coordinates as latitude,longitude.")
     query = place.strip()
+    if len(query) > MAX_PLACE_LENGTH or any(ord(char) < 32 for char in query):
+        raise ValueError("Place names must be 200 characters or fewer and contain no control characters.")
     manual = _manual_coordinates(query)
     if manual:
         return manual
@@ -123,4 +151,4 @@ def local_to_utc(date_text, time_text, lat, lon, place):
         pass
     if any(x in place.lower() for x in ("india", "kolkata", "mumbai", "delhi", "chennai", "bengaluru", "hyderabad")):
         return (local - timedelta(hours=5, minutes=30)).replace(tzinfo=timezone.utc)
-    return (local - timedelta(hours=max(-12, min(14, round(lon / 15))))).replace(tzinfo=timezone.utc)
+    return (local - timedelta(hours=max(-12, min(14, round(lon / 15)))).replace(tzinfo=timezone.utc)
