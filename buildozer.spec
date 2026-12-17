@@ -20,8 +20,9 @@ android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
 android.allow_backup = False
 p4a.bootstrap = sdl2
-p4a.branch = master
-p4a.commit = 5865575d81d53617784428ee29f57be2716311ea
+p4a.url = https://github.com/T-Dynamos/python-for-android.git
+p4a.branch = platform-tag
+p4a.commit = 72c948f1de8d87cb4640d534c480b07e99f89c5b
 [buildozer]
 log_level = 2
 warn_on_root = 1
