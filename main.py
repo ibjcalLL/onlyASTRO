@@ -1,5 +1,5 @@
 """JyotiSangam Kivy Android application."""
-import json, os, threading
+import threading
 from datetime import datetime
 from kivy.app import App
 from kivy.metrics import dp
@@ -116,6 +116,7 @@ class JyotiSangamApp(App):
     def build(self):
         self.title="JyotiSangam"
         self.report_text=""
+        self.report_history=[]
         # Location lookup is online-only during the stability phase.
         self.nav_buttons={}
         root=BoxLayout(orientation="vertical",padding=[dp(12),dp(10)],spacing=dp(9))
@@ -224,7 +225,7 @@ class JyotiSangamApp(App):
             "A simple place to understand how JyotiSangam currently works.",
             [("Language","Report languages: English, বাংলা and हिन्दी. The interface is being progressively localised."),
              ("Connection","Online-only mode is active during stability testing. A live internet connection is required for place lookup."),
-             ("Privacy","Reports are stored in app-private storage on this device. Avoid sharing sensitive birth details; no app can promise zero security risk.")],
+             ("Privacy","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to overview","home"))
         root.add_widget(self.screen_manager)
         self.status=Label(text="Welcome to JyotiSangam. Enter birth details to begin.",size_hint_y=None,height=dp(32),color=(.80,.86,.96,1),font_size="11sp")
@@ -264,12 +265,8 @@ class JyotiSangamApp(App):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
         self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Saved securely on this device"; self._switch_screen("report")
-        path=os.path.join(self.user_data_dir,"reports.json")
-        try:
-            records=json.load(open(path,encoding="utf-8")) if os.path.exists(path) else []
-            records.insert(0,{"name":data["name"],"date":data["date"],"text":text})
-            with open(path,"w",encoding="utf-8") as f: json.dump(records[:20],f,ensure_ascii=False,indent=2)
-        except Exception: pass
+        self.report_history.insert(0,{"name":data["name"],"date":data["date"],"text":text})
+        del self.report_history[20:]
     def format_report(self,data,place,chart,rep,remedies,lang,lat,lon,include_summary=True):
         headings={
           "en":{"strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO WATCH","systems":"SEVEN-SYSTEM COMPARISON","remedies":"YANTRA & MANTRA REMEDIES","con":"SANGAM CONCORDANCE INDEX","positions":"VEDIC PLANETARY POSITIONS","birth":"Birth","coords":"Coordinates","note":"Note: Interpretations are traditional and reflective, not guaranteed outcomes. Avoid costly or coercive remedies.","approx":"Calculation is approximate; verify important chart details with a precision ephemeris.","karaka":"Chara Karakas"},
@@ -354,10 +351,8 @@ class JyotiSangamApp(App):
         if self.report_text: Clipboard.copy(self.report_text); self.status.text="Report copied to clipboard."
         else: self.status.text="Generate a report first."
     def show_history(self,*_):
-        path=os.path.join(self.user_data_dir,"reports.json")
-        try:
-            records=json.load(open(path,encoding="utf-8"))
-            self.history_output.text="\n\n".join("[b]"+r.get("name","")+" • "+r.get("date","")+"[/b]\n"+r.get("text","") for r in records) if records else "No saved reports yet."
-            self._switch_screen("history"); self.status.text=f"Showing {len(records)} saved report(s)."
-        except Exception: self.status.text="No saved reports yet."
+        records=self.report_history
+        self.history_output.text="\\n\\n".join("[b]"+r.get("name","")+" • "+r.get("date","")+"[/b]\\n"+r.get("text","") for r in records) if records else "No reports in this session yet. Generate a report while connected to the internet."
+        self._switch_screen("history")
+        self.status.text=f"Showing {len(records)} session report(s)."
 if __name__=="__main__": JyotiSangamApp().run()
