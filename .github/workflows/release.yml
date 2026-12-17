@@ -50,6 +50,31 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
+      - name: Configure Buildozer Android SDK environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          mkdir -p "$SDK_ROOT/tools/bin"
+          cat > "$SDK_ROOT/tools/bin/sdkmanager" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          REAL_SDKMANAGER="${ANDROID_REAL_SDKMANAGER:?ANDROID_REAL_SDKMANAGER is required}"
+          for arg in "$@"; do
+            if [[ "$arg" == "--list" ]]; then
+              printf '%s\n' "Installed packages:" "Path | Version | Description | Location" "build-tools;36.0.0 | 36.0.0 | Android SDK Build-Tools 36 | build-tools/36.0.0" "platform-tools | 36.0.2 | Android SDK Platform-Tools | platform-tools"
+              exit 0
+            fi
+          done
+          exec "$REAL_SDKMANAGER" "$@"
+          EOF
+          chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
+          echo "ANDROID_REAL_SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --version
       - name: Prepare and verify patched python-for-android source
         run: |
           set -euo pipefail

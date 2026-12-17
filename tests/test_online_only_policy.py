@@ -13,6 +13,12 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         self.assertNotIn("json.load", source)
         self.assertIn("self.report_history=[]", source)
         self.assertIn("self.report_history.insert", source)
+    def test_user_supplied_values_are_escaped_before_kivy_markup(self):
+        source = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertIn('replace("[", "&bl;").replace("]", "&br;")', source)
+        self.assertIn("safe_markup(data['name'])", source)
+        self.assertIn("safe_markup(place)", source)
+        self.assertIn('safe_markup(r.get("name",""))', source)
 
 
 if __name__ == "__main__":
