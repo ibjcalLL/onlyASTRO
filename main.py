@@ -352,7 +352,7 @@ class JyotiSangamApp(App):
         else: self.status.text="Generate a report first."
     def show_history(self,*_):
         records=self.report_history
-        self.history_output.text="\\n\\n".join("[b]"+r.get("name","")+" • "+r.get("date","")+"[/b]\\n"+r.get("text","") for r in records) if records else "No reports in this session yet. Generate a report while connected to the internet."
+        self.history_output.text="\n\n".join("[b]"+r.get("name","")+" • "+r.get("date","")+"[/b]\n"+r.get("text","") for r in records) if records else "No reports in this session yet. Generate a report while connected to the internet."
         self._switch_screen("history")
         self.status.text=f"Showing {len(records)} session report(s)."
 if __name__=="__main__": JyotiSangamApp().run()
