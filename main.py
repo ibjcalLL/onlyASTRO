@@ -75,6 +75,35 @@ class JyotiSangamApp(App):
             card.add_widget(Label(text=description,color=(.86,.90,.97,1),font_size="12sp",
                                   size_hint_y=None,height=dp(72),halign="left",valign="top"))
             card.height=dp(118)
+        if name == "palmistry":
+            from core.comparative_readings import PALM_FEATURES
+            self.palm_fields = {"left": {}, "right": {}}
+            palm_card = self._make_card(content, color=(.065,.105,.19,1))
+            palm_card.add_widget(Label(text="[b][color=F5D88B]GUIDED HAND OBSERVATIONS[/color][/b]",
+                                       markup=True, size_hint_y=None, height=dp(30), halign="left"))
+            palm_card.add_widget(Label(text="Optional: choose only features you can clearly observe. Leave a hand as not_observed to skip it. No photo analysis is performed.",
+                                       color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None, height=dp(48),
+                                       halign="left", valign="middle"))
+            for hand, heading in (("left", "LEFT HAND"), ("right", "RIGHT HAND")):
+                palm_card.add_widget(Label(text="[b][color=F5D88B]"+heading+"[/color][/b]",
+                                           markup=True, size_hint_y=None, height=dp(26), halign="left"))
+                hand_grid = GridLayout(cols=2, spacing=dp(5), size_hint_y=None,
+                                       row_default_height=dp(40), row_force_default=True)
+                hand_grid.bind(minimum_height=hand_grid.setter("height"))
+                for feature in ("hand_shape", "life_line", "head_line", "heart_line",
+                                "fate_line", "thumb", "fingers"):
+                    hand_grid.add_widget(Label(text=feature.replace("_", " ").title(),
+                                               color=(.88,.91,.98,1), font_size="11sp",
+                                               halign="left", valign="middle"))
+                    choices = PALM_FEATURES[feature]
+                    selector = Spinner(text="not_observed", values=choices, size_hint_y=None,
+                                       height=dp(40), font_size="11sp",
+                                       background_normal="", background_color=(.13,.19,.30,1),
+                                       color=(1,1,1,1))
+                    self.palm_fields[hand][feature] = selector
+                    hand_grid.add_widget(selector)
+                palm_card.add_widget(hand_grid)
+            palm_card.height = dp(680)
         if action:
             button=Button(text=action[0],size_hint_y=None,height=dp(48),background_normal="",
                           background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True)
@@ -211,6 +240,9 @@ class JyotiSangamApp(App):
         try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
+        if hasattr(self, "palm_fields"):
+            for hand in ("left", "right"):
+                data[hand+"_palm"] = {key: widget.text for key, widget in self.palm_fields[hand].items()}
         self.generate_btn.disabled=True; self.status.text="Resolving place and calculating report…"
         threading.Thread(target=self._calculate,args=(data,self.selected_lang()),daemon=True).start()
     def _calculate(self,data,lang):
@@ -218,7 +250,7 @@ class JyotiSangamApp(App):
             lat,lon,place_label=geocode(data["place"])
             utc=local_to_utc(data["date"],data["time"],lat,lon,place_label)
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
-            numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"])
+            numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"], data.get("left_palm"), data.get("right_palm"))
             unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, lang)
             text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon)
             text=unified+"\n\n"+text

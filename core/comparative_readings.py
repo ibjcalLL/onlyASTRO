@@ -84,7 +84,7 @@ def calculate_numerology(name, birth_date):
     }
 
 PALM_FEATURES = {
-    "hand_shape": ("Earth","Air","Fire","Water"),
+    "hand_shape": ("Earth","Air","Fire","Water","not_observed"),
     "life_line": ("deep","light","curved","straight","unclear","not_observed"),
     "head_line": ("straight","sloping","long","short","joined_at_start","unclear","not_observed"),
     "heart_line": ("curved","straight","high","low","unclear","not_observed"),

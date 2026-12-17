@@ -36,5 +36,24 @@ class UnifiedReadingTests(unittest.TestCase):
         self.assertIn("तीनों प्रणालियों का संयुक्त आकलन", text)
         self.assertIn("यंत्र और मंत्र उपाय", text)
 
+    def test_bilateral_observations_are_passed_into_report(self):
+        left = {"hand_shape": "Earth", "life_line": "deep"}
+        right = {"hand_shape": "Air", "heart_line": "curved"}
+        numerology, palms = calculate_report_inputs("Ada Lovelace", "1990-01-01", left, right)
+        self.assertEqual(palms["left"]["hand_shape"], "Earth")
+        self.assertEqual(palms["right"]["hand_shape"], "Air")
+        text = build_unified_section(self.chart, numerology, palms, self.remedies)
+        self.assertIn("Left hand: hand shape: Earth; life line: deep", text)
+        self.assertIn("Right hand: hand shape: Air; heart line: curved", text)
+        self.assertIn("Both hands have observations", text)
+
+    def test_unobserved_hand_shape_is_valid_for_skip(self):
+        numerology, palms = calculate_report_inputs(
+            "Ada Lovelace", "1990-01-01",
+            {"hand_shape": "not_observed"}, {}
+        )
+        text = build_unified_section(self.chart, numerology, palms, self.remedies)
+        self.assertIn("Palmistry is pending", text)
+
 
 
