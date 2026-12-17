@@ -85,7 +85,7 @@ jobs:
           sudo systemctl stop clamav-freshclam.service 2>/dev/null || true
           sudo freshclam --stdout
           clamscan --infected --no-summary bin/*.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: JyotiSangam-debug-apk
           path: bin/*.apk
