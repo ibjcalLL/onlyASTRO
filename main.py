@@ -18,6 +18,7 @@ from kivy.uix.screenmanager import ScreenManager, Screen
 from core.astro_engine import calculate_chart, synthesize, remedies
 from core.places import geocode, local_to_utc
 from core.localization import t, normalize_language
+from core.unified_reading import calculate_report_inputs, build_unified_section
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -217,7 +218,10 @@ class JyotiSangamApp(App):
             lat,lon,place_label=geocode(data["place"])
             utc=local_to_utc(data["date"],data["time"],lat,lon,place_label)
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
+            numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"])
+            unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, lang)
             text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon)
+            text=unified+"\n\n"+text
             text="Location mode: Online only (internet connection required).\n\n"+text
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
