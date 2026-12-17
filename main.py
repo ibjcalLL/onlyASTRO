@@ -17,7 +17,7 @@ from kivy.uix.spinner import Spinner
 from kivy.uix.screenmanager import ScreenManager, Screen
 from core.astro_engine import calculate_chart, synthesize, remedies
 from core.places import geocode, local_to_utc
-from core.localization import t
+from core.localization import t, normalize_language
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -144,7 +144,7 @@ class JyotiSangamApp(App):
         root.add_widget(self.status)
         return root
     def selected_lang(self):
-        return {"English":"en","বাংলা":"bn","हिन्दी":"hi"}.get(self.lang.text,"en")
+        return normalize_language(self.lang.text)
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
         if not all(data.values()):
