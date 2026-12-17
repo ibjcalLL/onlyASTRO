@@ -130,13 +130,13 @@ jobs:
 
           def attribute_values(name):
               pattern = re.compile(
-                  rf"^\\s*A:\\s+android:{re.escape(name)}(?:\\([^)]*\\))?\\s*=\\s*(.*?)\\s*$",
+                  rf"^\s*A:\s+android:{re.escape(name)}(?:\([^)]*\))?\s*=\s*(.*?)\s*$",
                   re.MULTILINE,
               )
               return [match.group(1).strip() for match in pattern.finditer(manifest)]
 
           def is_true(raw):
-              value = re.sub(r"^\\(type\\s+0x[0-9a-fA-F]+\\)\\s*", "", raw).strip()
+              value = re.sub(r"^\(type\s+0x[0-9a-fA-F]+\)\s*", "", raw).strip()
               if value.lower() == "true":
                   return True
               if value.lower() == "false":
