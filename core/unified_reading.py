@@ -150,7 +150,13 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
 
     lines.extend(["", f"[b]{t['palm']}[/b]"])
     for lens in PALM_LENSES:
-        lines.append("• " + lens + ": " + ("observations recorded" if status["ready"] else "awaiting hand observations"))
+        lines.append("• " + lens + ": " + ("bilateral observations supplied; interpretive catalogue is limited" if status["ready"] else "awaiting hand observations"))
+    if status["left_provided"] or status["right_provided"]:
+        for hand_name, hand_key in (("Left hand", "left"), ("Right hand", "right")):
+            hand_data = (palms or {}).get(hand_key, {})
+            observed = [f"{key.replace('_', ' ')}: {value}" for key, value in hand_data.items()
+                        if value not in ("not_observed", "unclear", None, [], "")]
+            lines.append("• " + hand_name + ": " + ("; ".join(observed) if observed else "skipped / not observed"))
     lines.extend(["", f"[b]{t['remedies']}[/b]", "• Remedy selection currently follows the simplified astrology indicators; numerology- and palmistry-specific remedy matching is not yet implemented."])
     if remedy_list:
         for item in remedy_list:
