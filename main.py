@@ -192,7 +192,7 @@ class JyotiSangamApp(App):
         report_screen.add_widget(report_box)
         history_screen=Screen(name="history")
         history_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
-        history_title=Label(text="[b][color=F5D88B]SAVED REPORTS[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
+        history_title=Label(text="[b][color=F5D88B]SESSION REPORT HISTORY[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
         history_box.add_widget(history_title)
         history_card=self._make_card(history_box,padding=dp(12),color=(.065,.105,.19,1))
         history_card.size_hint_y=1
@@ -264,7 +264,7 @@ class JyotiSangamApp(App):
     def _error(self,message):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
-        self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Saved securely on this device"; self._switch_screen("report")
+        self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self._switch_screen("report")
         self.report_history.insert(0,{"name":data["name"],"date":data["date"],"text":text})
         del self.report_history[20:]
     def format_report(self,data,place,chart,rep,remedies,lang,lat,lon,include_summary=True):
