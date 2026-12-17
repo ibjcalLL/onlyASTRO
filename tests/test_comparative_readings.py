@@ -11,7 +11,7 @@ class ComparativeReadingTests(unittest.TestCase):
 
     def test_native_script_name_keeps_birth_date_methods(self):
         result = calculate_numerology("বাংলা", date(2000, 1, 1))
-        self.assertEqual(result["Pythagorean"]["life_path"], 3)
+        self.assertEqual(result["Pythagorean"]["life_path"], 4)
         self.assertIsNone(result["Pythagorean"]["expression"])
         self.assertIsNone(result["Chaldean"]["name_number"])
         self.assertEqual(len(result), 6)
