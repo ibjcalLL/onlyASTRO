@@ -19,22 +19,22 @@ class UnifiedReadingTests(unittest.TestCase):
     def test_missing_palms_are_disclosed_not_invented(self):
         numerology, palms = calculate_report_inputs("Ada Lovelace", "1990-01-01")
         text = build_unified_section(self.chart, numerology, palms, self.remedies)
-        self.assertIn("Palmistry is pending", text)
-        self.assertIn("not a completed three-system conclusion", text)
+        self.assertIn("Palmistry is incomplete", text)
+        self.assertIn("Partial report:", text)
         self.assertIn("Shani Yantra", text)
         self.assertIn("Om Shanaishcharaya Namah", text)
 
     def test_native_script_name_does_not_break_report(self):
         numerology, palms = calculate_report_inputs("বাংলা নাম", "1990-01-01")
-        self.assertIsNone(numerology)
+        self.assertIsNotNone(numerology)
         text = build_unified_section(self.chart, numerology, palms, self.remedies, "bn")
-        self.assertIn("হস্তরেখা বিশ্লেষণ অপেক্ষমাণ", text)
+        self.assertIn("হস্তরেখার তথ্য অসম্পূর্ণ", text)
 
     def test_localized_hindi_section(self):
         numerology, palms = calculate_report_inputs("Ada Lovelace", "1990-01-01")
         text = build_unified_section(self.chart, numerology, palms, self.remedies, "hi")
         self.assertIn("तीनों प्रणालियों का संयुक्त आकलन", text)
-        self.assertIn("यंत्र और मंत्र उपाय", text)
+        self.assertIn("यंत्र और मंत्र मार्गदर्शन", text)
 
     def test_bilateral_observations_are_passed_into_report(self):
         left = {"hand_shape": "Earth", "life_line": "deep"}
@@ -45,7 +45,7 @@ class UnifiedReadingTests(unittest.TestCase):
         text = build_unified_section(self.chart, numerology, palms, self.remedies)
         self.assertIn("Left hand: hand shape: Earth; life line: deep", text)
         self.assertIn("Right hand: hand shape: Air; heart line: curved", text)
-        self.assertIn("Both hands have observations", text)
+        self.assertIn("Both hands contain user-entered observations", text)
 
     def test_unobserved_hand_shape_is_valid_for_skip(self):
         numerology, palms = calculate_report_inputs(
@@ -53,7 +53,28 @@ class UnifiedReadingTests(unittest.TestCase):
             {"hand_shape": "not_observed"}, {}
         )
         text = build_unified_section(self.chart, numerology, palms, self.remedies)
-        self.assertIn("Palmistry is pending", text)
+        self.assertIn("Palmistry is incomplete", text)
 
 
 
+
+    def test_numerology_adds_only_transparent_number_association(self):
+        from core.unified_reading import build_cross_system_remedies
+        numerology = {
+            "Pythagorean": {"life_path": 8},
+            "Indian Ank Jyotish (birth-number layer)": {"moolank": 8, "bhagyank": 8},
+        }
+        candidates = [
+            {"planet": "Saturn", "yantra": "Shani Yantra"},
+            {"planet": "Jupiter", "yantra": "Guru Yantra"},
+        ]
+        result = build_cross_system_remedies(numerology, {}, candidates)
+        self.assertTrue(result[0]["numerology_association"])
+        self.assertEqual(result[0]["planet"], "Saturn")
+        self.assertFalse(result[1]["numerology_association"])
+
+    def test_native_script_birth_values_are_reported(self):
+        numerology, palms = calculate_report_inputs("বাংলা নাম", "2000-01-01")
+        text = build_unified_section(self.chart, numerology, palms, self.remedies, "bn")
+        self.assertIn("life path=4", text)
+        self.assertIn("নামে লাতিন অক্ষর", text)
