@@ -19,16 +19,16 @@ class UnifiedReadingTests(unittest.TestCase):
     def test_missing_palms_are_disclosed_not_invented(self):
         numerology, palms = calculate_report_inputs("Ada Lovelace", "1990-01-01")
         text = build_unified_section(self.chart, numerology, palms, self.remedies)
-        self.assertIn("Palmistry is pending", text)
-        self.assertIn("not a completed three-system conclusion", text)
+        self.assertIn("Palmistry is incomplete", text)
+        self.assertIn("Partial report:", text)
         self.assertIn("Shani Yantra", text)
         self.assertIn("Om Shanaishcharaya Namah", text)
 
     def test_native_script_name_does_not_break_report(self):
         numerology, palms = calculate_report_inputs("বাংলা নাম", "1990-01-01")
-        self.assertIsNone(numerology)
+        self.assertIsNotNone(numerology)
         text = build_unified_section(self.chart, numerology, palms, self.remedies, "bn")
-        self.assertIn("হস্তরেখা বিশ্লেষণ অপেক্ষমাণ", text)
+        self.assertIn("হস্তরেখার তথ্য অসম্পূর্ণ", text)
 
     def test_localized_hindi_section(self):
         numerology, palms = calculate_report_inputs("Ada Lovelace", "1990-01-01")
@@ -53,7 +53,7 @@ class UnifiedReadingTests(unittest.TestCase):
             {"hand_shape": "not_observed"}, {}
         )
         text = build_unified_section(self.chart, numerology, palms, self.remedies)
-        self.assertIn("Palmistry is pending", text)
+        self.assertIn("Palmistry is incomplete", text)
 
 
 
