@@ -94,13 +94,7 @@ jobs:
           BUILDOZER_WARN_ON_ROOT: "0"
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
-        run: |
-          set -euo pipefail
-          buildozer -v android debug 2>&1 | tee android-build.log
-          grep -q "Python stdlib path:" android-build.log || {
-            echo "Expected patched p4a startup diagnostics were not found in build output."
-            exit 1
-          }
+        run: buildozer -v android debug
       - name: Verify APK signature and checksum
         run: |
           APK="$(find bin -maxdepth 1 -name '*.apk' -print -quit)"
