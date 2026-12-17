@@ -57,3 +57,24 @@ class UnifiedReadingTests(unittest.TestCase):
 
 
 
+
+    def test_numerology_adds_only_transparent_number_association(self):
+        from core.unified_reading import build_cross_system_remedies
+        numerology = {
+            "Pythagorean": {"life_path": 8},
+            "Indian Ank Jyotish (birth-number layer)": {"moolank": 8, "bhagyank": 8},
+        }
+        candidates = [
+            {"planet": "Saturn", "yantra": "Shani Yantra"},
+            {"planet": "Jupiter", "yantra": "Guru Yantra"},
+        ]
+        result = build_cross_system_remedies(numerology, {}, candidates)
+        self.assertTrue(result[0]["numerology_association"])
+        self.assertEqual(result[0]["planet"], "Saturn")
+        self.assertFalse(result[1]["numerology_association"])
+
+    def test_native_script_birth_values_are_reported(self):
+        numerology, palms = calculate_report_inputs("বাংলা নাম", "2000-01-01")
+        text = build_unified_section(self.chart, numerology, palms, self.remedies, "bn")
+        self.assertIn("life path=3", text)
+        self.assertIn("নামে লাতিন অক্ষর", text)
