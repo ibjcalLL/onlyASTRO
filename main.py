@@ -58,13 +58,7 @@ class JyotiSangamApp(App):
     def build(self):
         self.title="JyotiSangam"
         self.report_text=""
-        self.settings_path=os.path.join(self.user_data_dir,"settings.json")
-        try:
-            with open(self.settings_path,encoding="utf-8") as settings_file:
-                saved_mode=json.load(settings_file).get("location_mode","online")
-        except Exception:
-            saved_mode="online"
-        if saved_mode not in ("online","hybrid","offline"): saved_mode="online"
+        # Location lookup is online-only during the stability phase.
         self.nav_buttons={}
         root=BoxLayout(orientation="vertical",padding=[dp(12),dp(10)],spacing=dp(9))
         with root.canvas.before:
@@ -107,18 +101,14 @@ class JyotiSangamApp(App):
             field=TextInput(text=default,multiline=False,write_tab=False,background_normal="",background_active="",background_color=(.13,.19,.30,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
             self.fields[key]=field; form.add_widget(field)
         form_card.add_widget(form)
-        form_card.add_widget(Label(text="[b][color=F5D88B]CONNECTION MODE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
-        mode_labels={"online":"Online • default","hybrid":"Hybrid • cache first","offline":"Offline • no internet"}
-        self.mode=Spinner(text=mode_labels[saved_mode],values=tuple(mode_labels.values()),size_hint_y=None,height=dp(42),background_normal="",background_color=(.14,.28,.43,1),color=(1,1,1,1))
-        self.mode.bind(text=self._save_mode)
-        form_card.add_widget(self.mode)
-        form_card.add_widget(Label(text="[color=C6D5F0]Online: live place lookup. Hybrid: saved places first. Offline: saved places or manual coordinates only.[/color]",markup=True,size_hint_y=None,height=dp(36),font_size="10sp",halign="left"))
+        form_card.add_widget(Label(text="[b][color=F5D88B]LOCATION LOOKUP[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
+        form_card.add_widget(Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(42),font_size="10sp",halign="left"))
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
         self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.32,.13,1),color=(1,1,1,1))
         form_card.add_widget(self.lang)
         self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Online is the default. Hybrid prioritizes saved places. Offline mode makes no network requests.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
+        hint=Label(text="Internet connection is required. If the connection is unavailable, reconnect and try again.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
@@ -152,17 +142,7 @@ class JyotiSangamApp(App):
         self.status=Label(text="Welcome to JyotiSangam. Enter birth details to begin.",size_hint_y=None,height=dp(32),color=(.80,.86,.96,1),font_size="11sp")
         root.add_widget(self.status)
         return root
-    def _selected_mode(self):
-        return {"Online • default":"online","Hybrid • cache first":"hybrid","Offline • no internet":"offline"}.get(self.mode.text,"online")
-    def _save_mode(self,*_):
-        try:
-            os.makedirs(os.path.dirname(self.settings_path),exist_ok=True)
-            temporary=self.settings_path+".tmp"
-            with open(temporary,"w",encoding="utf-8") as handle:
-                json.dump({"location_mode":self._selected_mode()},handle)
-            os.replace(temporary,self.settings_path)
-        except Exception:
-            pass
+    # The location resolver is deliberately online-only while Android stability is tested.
     def selected_lang(self):
         return normalize_language(self.lang.text)
     def generate(self,*_):
@@ -173,17 +153,14 @@ class JyotiSangamApp(App):
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
         self.generate_btn.disabled=True; self.status.text="Resolving place and calculating report…"
-        mode=self._selected_mode()
-        threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode),daemon=True).start()
-    def _calculate(self,data,lang,mode="online"):
+        threading.Thread(target=self._calculate,args=(data,self.selected_lang()),daemon=True).start()
+    def _calculate(self,data,lang):
         try:
-            cache_path=os.path.join(self.user_data_dir,"location_cache.json")
-            lat,lon,place_label=geocode(data["place"],mode=mode,cache_path=cache_path)
+            lat,lon,place_label=geocode(data["place"])
             utc=local_to_utc(data["date"],data["time"],lat,lon,place_label)
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
             text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon)
-            source_note={"online":"Location mode: Online (automatically falls back to saved coordinates if the network fails).","hybrid":"Location mode: Hybrid (saved place cache preferred; online lookup used when needed).","offline":"Location mode: Offline (saved place or manual coordinates; no network request)."}[mode]
-            text=source_note+"\n\n"+text
+            text="Location mode: Online only (internet connection required).\n\n"+text
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
             message=str(exc)
