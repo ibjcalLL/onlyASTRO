@@ -39,16 +39,49 @@ def export_pdf(report_text, metadata, output_path, language="en"):
         raise RuntimeError("PDF export library is not available in this build.") from exc
 
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    font_file = None
-    if language == "bn":
-        font_file = os.path.join(base_dir, "assets", "fonts", "NotoSansBengali.ttf")
-    elif language == "hi":
-        font_file = os.path.join(base_dir, "assets", "fonts", "NotoSansDevanagari.ttf")
+    font_paths = {
+        "JyotiBengali": os.path.join(base_dir, "assets", "fonts", "NotoSansBengali.ttf"),
+        "JyotiDevanagari": os.path.join(base_dir, "assets", "fonts", "NotoSansDevanagari.ttf"),
+    }
+    registered = set(pdfmetrics.getRegisteredFontNames())
+    for font_name, font_path in font_paths.items():
+        if os.path.isfile(font_path) and font_name not in registered:
+            pdfmetrics.registerFont(TTFont(font_name, font_path))
     font_name = "Helvetica"
-    if font_file and os.path.isfile(font_file):
-        font_name = "JyotiUnicode"
-        if font_name not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont(font_name, font_file))
+    if language == "bn" and "JyotiBengali" in pdfmetrics.getRegisteredFontNames():
+        font_name = "JyotiBengali"
+    elif language == "hi" and "JyotiDevanagari" in pdfmetrics.getRegisteredFontNames():
+        font_name = "JyotiDevanagari"
+
+    def script_markup(value):
+        out = []
+        current = None
+        chunk = []
+        def flush():
+            if not chunk:
+                return
+            raw = "".join(chunk).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            if current:
+                out.append('<font name="' + current + '">' + raw + "</font>")
+            else:
+                out.append(raw)
+            chunk.clear()
+        for char in value:
+            code = ord(char)
+            names = pdfmetrics.getRegisteredFontNames()
+            if 0x0980 <= code <= 0x09FF and "JyotiBengali" in names:
+                target = "JyotiBengali"
+            elif 0x0900 <= code <= 0x097F and "JyotiDevanagari" in names:
+                target = "JyotiDevanagari"
+            else:
+                target = None
+            if target != current:
+                flush()
+                current = target
+            chunk.append(char)
+        flush()
+        return "".join(out)
+
     styles = getSampleStyleSheet()
     body = ParagraphStyle(
         "JyotiBody", parent=styles["BodyText"], fontName=font_name,
@@ -61,7 +94,7 @@ def export_pdf(report_text, metadata, output_path, language="en"):
     story.append(Spacer(1, 5 * mm))
     text = re.sub(r"\[/?(?:b|i|u|font)(?:=[^\]]+)?\]|\[color=[^\]]+\]", "", str(report_text or ""))
     for line in text.splitlines():
-        escaped = (line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") or " ")
+        escaped = script_markup(line) or " "
         story.append(Paragraph(escaped, body))
         story.append(Spacer(1, 1.2 * mm))
     doc = SimpleDocTemplate(output_path, pagesize=A4, rightMargin=17*mm, leftMargin=17*mm, topMargin=16*mm, bottomMargin=16*mm)
