@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch pinned python-for-android for deterministic Python 3.12 startup."""
+"""Patch pinned python-for-android for deterministic Python 3.11 startup."""
 from pathlib import Path
 import sys
 
@@ -69,6 +69,8 @@ new_program = """      /* PythonActivity exports PYTHONHOME/PYTHONPATH for legac
            getenv("PYTHONPATH") ? getenv("PYTHONPATH") : "(unset)");
       config.use_environment = 0;
       config.user_site_directory = 0;
+      /* Android filesystem paths and stdlib are UTF-8. */
+      config.utf8_mode = 1;
       PyStatus program_status = PyConfig_SetString(
           &config, &config.program_name, L"android_python");
       if (PyStatus_Exception(program_status)) {
