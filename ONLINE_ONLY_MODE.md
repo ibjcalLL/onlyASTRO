@@ -1,16 +1,30 @@
-# Online-only application mode
+# Online and offline location modes
 
-JyotiSangam has one permanent supported operating mode: **online-only**. There is no runtime selector or alternate offline/hybrid implementation.
+JyotiSangam opens and remains usable without an internet connection. The Home screen provides a location-mode selector with **Online** as the default and **Offline** as an optional user choice.
 
-- The entire app requires a validated active internet connection before dashboards or features can be used.
-- Android checks both INTERNET and VALIDATED network capabilities; merely enabling Wi-Fi/mobile data or joining a captive portal is insufficient.
-- Connectivity is checked at startup, when the app resumes, and every three seconds while running. A non-dismissible connection gate blocks use until connectivity returns.
-- Report generation rechecks connectivity before work, after place lookup, and before publishing a report.
-- Report generation requires a live HTTPS place lookup.
-- Every birthplace query is resolved live; there is no saved-place cache, offline lookup, hybrid/cache-first mode, or manual-coordinate bypass.
-- If the phone has no internet connection or the place service is unavailable, report generation stops with a clear error and asks the user to reconnect and retry.
-- The app does not silently substitute stale or approximate cached coordinates.
-- Report history is held in memory for the current app session only. It is not written to local files and is cleared when the app closes.
-- Only the birthplace query is sent to the place-lookup service; name, birth date, birth time, palm observations, and generated report are not sent to that service.
+## Online mode (default)
 
-This policy is enforced by automated tests and requires Android ACCESS_NETWORK_STATE permission in addition to INTERNET. A validated network does not guarantee the remote place service is healthy; service errors remain explicit. It does not solve native Android/Python startup crashes; physical-device testing remains required.
+- Astrology, Integrated and Overall reports resolve the birthplace through OpenStreetMap Nominatim over HTTPS.
+- An internet connection is required for that lookup only; it is not required to open the app, navigate screens, view session history, copy reports, or export XML.
+- The birthplace query is the only personal input sent to the place-lookup service.
+- If the service is unavailable, the app shows the lookup error and the user may select Offline mode.
+
+## Offline mode
+
+- Uses a bundled offline gazetteer of common Indian and international cities.
+- Also accepts manual coordinates as `latitude, longitude`, or `latitude, longitude, UTC offset`; for example, `22.57, 88.36, 5.5`.
+- Offline lookup and chart calculation are performed locally. No birthplace query is sent over the network.
+- The city list is finite. Fixed UTC offsets do not model historical daylight-saving transitions; the user should use Online mode when exact historical time-zone handling is important.
+- Unknown city names return an actionable message instead of silently substituting a different location.
+
+## Report input requirements
+
+- Overall prediction, Integrated reading and Astrology require name, birth date, birth time and birthplace.
+- Detailed Numerology requires name and birth date; time and place are not required.
+- Detailed Palmistry can be generated from the guided observations; birth time, birthplace and palm photographs are not mandatory.
+- Palm photographs are optional report references. The app does not claim automatic palm-photo recognition.
+- Session report history is kept in memory and cleared when the app closes.
+
+## Permissions
+
+The Android build retains INTERNET and ACCESS_NETWORK_STATE so the user can use the default Online lookup. Offline mode does not need a network connection.
