@@ -3,7 +3,7 @@ title = JyotiSangam
 package.name = jyotisangam
 package.domain = org.jyotisangam
 source.dir = .
-source.include_exts = py,kv,png,jpg,svg,json,txt
+source.include_exts = py,kv,png,jpg,jpeg,svg,json,txt,ttf,otf
 version = 0.1.0
 icon.filename = assets/jyotisangam_logo.png
 requirements = python3==3.12.10,hostpython3==3.12.10,kivy==2.3.1
