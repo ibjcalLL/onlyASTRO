@@ -3,7 +3,6 @@ import os
 import re
 import xml.etree.ElementTree as ET
 from html import escape as html_escape
-from xml.dom import minidom
 
 
 def plain_report(text):
@@ -21,7 +20,8 @@ def export_xml(report_text, metadata, output_path):
         node.text = str(value)
     body = ET.SubElement(root, "ReportText")
     body.text = re.sub(r"\[/?(?:b|i|u|font)(?:=[^\]]+)?\]|\[color=[^\]]+\]", "", str(report_text or ""))
-    xml = minidom.parseString(ET.tostring(root, encoding="utf-8")).toprettyxml(indent="  ", encoding="utf-8")
+    ET.indent(root, space="  ")
+    xml = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     with open(output_path, "wb") as handle:
         handle.write(xml)
     return output_path
