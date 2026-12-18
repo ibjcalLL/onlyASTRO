@@ -33,7 +33,7 @@ class ConnectivityModePolicyTests(unittest.TestCase):
     def test_numerology_and_palmistry_do_not_need_place_lookup(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         calculation = app.split("    def _calculate(self,data,lang,mode=", 1)[1].split("    def _error(self,message):", 1)[0]
-        self.assertIn('reading_type in ("Integrated reading", "Astrology")', calculation)
+        self.assertIn('reading_type in ("Integrated reading", "Astrology", "Comparative Integrated Predictions")', calculation)
         self.assertIn('elif reading_type == "Numerology":', calculation)
         self.assertIn("build_numerology_report(numerology, code)", calculation)
         self.assertIn("build_palmistry_report(palm_inputs, code)", calculation)
