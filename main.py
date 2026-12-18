@@ -50,6 +50,7 @@ PALETTE = {
 }
 FONT_BENGALI = "assets/fonts/NotoSansBengali.ttf"
 FONT_DEVANAGARI = "assets/fonts/NotoSansDevanagari.ttf"
+FONT_LATIN = "assets/fonts/NotoSans.ttf"
 
 def register_ui_fonts():
     if os.path.isfile(FONT_BENGALI):
@@ -60,6 +61,10 @@ def register_ui_fonts():
         LabelBase.register(name="JyotiDevanagari", fn_regular=FONT_DEVANAGARI)
     else:
         print("JYOTISANGAM_FONT_MISSING Devanagari: " + FONT_DEVANAGARI, flush=True)
+    if os.path.isfile(FONT_LATIN):
+        LabelBase.register(name="JyotiLatin", fn_regular=FONT_LATIN)
+    else:
+        print("JYOTISANGAM_FONT_MISSING Latin: " + FONT_LATIN, flush=True)
 
 
 class ScriptSpinnerOption(SpinnerOption):
@@ -530,7 +535,7 @@ class JyotiSangamApp(App):
     # Astrology-based reports resolve birthplace online or from the offline gazetteer.
     def _update_language_spinner_font(self, spinner, value):
         code = normalize_language(value)
-        spinner.font_name = "JyotiBengali" if code == "bn" else "JyotiDevanagari" if code == "hi" else "Roboto"
+        spinner.font_name = "JyotiBengali" if code == "bn" else "JyotiDevanagari" if code == "hi" else "JyotiLatin"
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
@@ -870,9 +875,9 @@ class JyotiSangamApp(App):
             if attached:
                 hands = " and ".join(attached)
                 photo_note = {
-                    "en": "Required palm photo references attached: " + hands + ". Photos are not automatically interpreted.",
-                    "bn": "প্রয়োজনীয় হাতের ছবির রেফারেন্স সংযুক্ত: " + hands + "। ছবির স্বয়ংক্রিয় ব্যাখ্যা করা হয় না।",
-                    "hi": "आवश्यक हथेली फोटो संदर्भ संलग्न: " + hands + "। तस्वीरों का स्वचालित विश्लेषण नहीं होता।",
+                    "en": "Optional palm photo references attached: " + hands + ". Photos are not automatically interpreted.",
+                    "bn": "ঐচ্ছিক হাতের ছবির রেফারেন্স সংযুক্ত: " + hands + "। ছবির স্বয়ংক্রিয় ব্যাখ্যা করা হয় না।",
+                    "hi": "वैकल्पिक हथेली फोटो संदर्भ संलग्न: " + hands + "। तस्वीरों का स्वचालित विश्लेषण नहीं होता।",
                 }[code]
             else:
                 photo_note = {
