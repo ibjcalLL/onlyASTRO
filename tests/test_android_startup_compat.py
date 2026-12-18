@@ -25,3 +25,12 @@ def test_report_reading_choices_remain_available_after_spinner_fix():
         "Comparative Integrated Predictions",
     ):
         assert choice in source
+
+
+def test_gender_optional_palms_and_forecast_controls_exist():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    for choice in ("Male", "Female", "3rd Gender", "Transgender", "Kundali Reading", "Yearly Forecast", "Monthly Forecast", "All 5-Year Forecast Prediction"):
+        assert choice in source
+    assert "Add palm photographs (optional)" in source
+    assert "self.palm_photo_enabled" in source
+    assert "সব একসাথে" in source and "सब एक साथ" in source
