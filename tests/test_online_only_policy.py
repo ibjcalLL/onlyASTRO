@@ -182,3 +182,17 @@ class MultilingualScriptRenderingTests(unittest.TestCase):
         self.assertIn('languages = ("en", "bn", "hi") if lang == "multi" else (lang,)', app)
         self.assertIn("localized_report = self.format_report(", app)
         self.assertIn("build_unified_section(chart, numerology, palm_inputs, remedy_list, code)", app)
+
+
+class MobileLayoutAndReportFlowTests(unittest.TestCase):
+    def test_home_form_uses_responsive_single_column_on_phone(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertIn('compact_layout = Window.width < dp(520)', app)
+        self.assertIn('cols=1 if compact_layout else 2', app)
+        self.assertIn('form_card.bind(minimum_height=form_card.setter("height"))', app)
+
+    def test_report_is_not_blocked_by_ui_thread_network_probe(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        method = app.split("    def _show_report(", 1)[1].split("    def format_report(", 1)[0]
+        self.assertNotIn("_require_internet()", method)
+        self.assertIn("self.screen_manager.current=\"report\"", method)
