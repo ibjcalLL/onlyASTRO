@@ -28,7 +28,6 @@ from core.script_fonts import apply_script_fonts
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
 from core.forecast_engine import build_future_forecast
-from core.comparative_readings import palm_input_status
 from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report
 from core.output_localization import localize_report_output
 from core.report_export import export_xml, export_pdf
@@ -169,142 +168,6 @@ class JyotiSangamApp(App):
         event = getattr(self, "_connectivity_event", None)
         if event is not None:
             event.cancel()
-
-    def _internet_available(self):
-        try:
-            return internet_is_available() is True
-        except Exception:
-            return False
-
-    def _format_connectivity_diagnostics(self, diagnostics):
-        if not diagnostics:
-            return "Diagnostics are not available yet."
-        lines = [
-            "Android detected: " + ("YES" if diagnostics.get("android_detected") else "NO"),
-            "Android network: " + str(diagnostics.get("android_validation", "not checked")),
-            "HTTPS probe: " + ("reachable" if diagnostics.get("https_reachable") else "failed"),
-        ]
-        if diagnostics.get("https_status") is not None:
-            lines.append("HTTPS status: " + str(diagnostics["https_status"]))
-        if diagnostics.get("android_error"):
-            lines.append("Android API error: " + diagnostics["android_error"][:220])
-        if diagnostics.get("https_error"):
-            lines.append("HTTPS error: " + diagnostics["https_error"][:220])
-        return "\n".join(lines)
-
-    def _copy_connectivity_diagnostics(self, *_):
-        text = self._format_connectivity_diagnostics(getattr(self, "_last_connectivity_diagnostics", None))
-        Clipboard.copy("JyotiSangam connectivity diagnostics\n" + text)
-        self._connection_label.text = "Diagnostics copied. Share this text for troubleshooting.\n\n" + text
-
-    def _show_connection_gate(self, message):
-        popup = getattr(self, "_connection_popup", None)
-        display = message
-        diagnostics = getattr(self, "_last_connectivity_diagnostics", None)
-        if diagnostics and not diagnostics.get("connected"):
-            display += "\n\n" + self._format_connectivity_diagnostics(diagnostics)
-        if popup is not None and getattr(self, "_connection_popup_open", False):
-            if getattr(self, "_connection_message", None) != display:
-                self._connection_message = display
-                self._connection_label.text = display
-            return
-        if getattr(self, "root", None) is None:
-            return
-        content = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(14))
-        self._connection_label = Label(
-            text=display, halign="center", valign="middle", font_size="12sp",
-            color=(.12,.16,.23,1),
-        )
-        content.add_widget(self._connection_label)
-        retry = Button(text="Retry connection", size_hint_y=None, height=dp(44))
-        copy_button = Button(text="Copy diagnostics", size_hint_y=None, height=dp(40))
-        content.add_widget(retry)
-        content.add_widget(copy_button)
-        popup = Popup(
-            title="Internet connection required", content=content,
-            size_hint=(.94,.68), auto_dismiss=False,
-        )
-        retry.bind(on_release=lambda *_: self._refresh_connectivity())
-        copy_button.bind(on_release=self._copy_connectivity_diagnostics)
-        popup.bind(
-            on_open=lambda *_: setattr(self, "_connection_popup_open", True),
-            on_dismiss=lambda *_: setattr(self, "_connection_popup_open", False),
-        )
-        self._connection_popup = popup
-        self._connection_message = display
-        popup.open()
-
-    def _apply_connectivity_result(self, connected, generation=None, diagnostics=None):
-        if diagnostics is not None:
-            self._last_connectivity_diagnostics = diagnostics
-        if generation is not None:
-            if generation != self._connectivity_generation:
-                return
-            self._connectivity_check_running = False
-        popup = getattr(self, "_connection_popup", None)
-        if connected:
-            if popup is not None and getattr(self, "_connection_popup_open", False):
-                popup.dismiss()
-            self._connection_popup = None
-            self._connection_popup_open = False
-            self._connection_message = None
-            if hasattr(self, "status") and self.status.text.startswith("Internet connection required"):
-                self.status.text = "Internet connected. JyotiSangam is ready."
-            if not getattr(self, "_welcome_shown", False) and hasattr(self, "outer_manager"):
-                self._welcome_shown = True
-                Clock.schedule_once(lambda dt: self._begin_welcome(), .15)
-            return
-        self._show_connection_gate(
-            "JyotiSangam requires an active, validated internet connection. "
-            "Turn on Wi-Fi or mobile data, then tap Retry."
-        )
-        if hasattr(self, "status"):
-            self.status.text = "Internet connection required • Connect and retry."
-
-    def _refresh_connectivity(self, *_):
-        # Never run a desktop HTTPS probe on Kivy's UI thread or overlap probes.
-        if getattr(self, "_connectivity_check_running", False):
-            return
-        self._connectivity_generation += 1
-        generation = self._connectivity_generation
-        self._connectivity_check_running = True
-
-        def check():
-            try:
-                diagnostics = internet_diagnostics()
-                connected = diagnostics.get("connected") is True
-            except Exception as exc:
-                diagnostics = {
-                    "connected": False, "android_detected": False,
-                    "android_validation": "diagnostic check failed",
-                    "android_error": type(exc).__name__ + ": " + str(exc),
-                    "https_reachable": False, "https_status": None,
-                    "https_error": "",
-                }
-                connected = False
-            print("JYOTISANGAM_CONNECTIVITY " + repr(diagnostics), flush=True)
-            Clock.schedule_once(
-                lambda dt: self._apply_connectivity_result(connected, generation, diagnostics), 0
-            )
-
-        threading.Thread(target=check, daemon=True).start()
-
-    def _require_internet(self):
-        if self._internet_available():
-            # Invalidate any slower, older background result.
-            self._connectivity_generation += 1
-            self._connectivity_check_running = False
-            self._apply_connectivity_result(True)
-            return True
-        # A failed direct check supersedes any earlier in-flight success.
-        self._connectivity_generation += 1
-        self._connectivity_check_running = False
-        self._show_connection_gate(
-            "JyotiSangam requires an active, validated internet connection. "
-            "Turn on Wi-Fi or mobile data, then tap Retry."
-        )
-        self._refresh_connectivity()
-        return False
 
     def _begin_welcome(self):
         if hasattr(self, "outer_manager"):
@@ -586,11 +449,11 @@ class JyotiSangamApp(App):
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A compact control centre for language, connectivity and privacy.",
             [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
-             ("ONLINE-ONLY EXPERIENCE","An active validated internet connection is required for app access, place lookup and report generation."),
+             ("ONLINE & OFFLINE EXPERIENCE","Online place lookup is the default. Offline mode uses the bundled city gazetteer or manually entered coordinates; offline time-zone handling is approximate."),
              ("PRIVACY & REPORT HISTORY","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to Home","home"))
         root.add_widget(self.screen_manager)
-        self.status=Label(text="Checking internet connection…",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
+        self.status=Label(text="Ready • Online mode is default; Offline mode is available.",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
         self.status.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         root.add_widget(self.status)
         self.outer_manager = ScreenManager(transition=NoTransition())
@@ -1024,13 +887,18 @@ class JyotiSangamApp(App):
             self.status.text = "Unsupported report format."
 
     def copy_report(self,*_):
-        if not self._require_internet(): return
-        if self.report_text: Clipboard.copy(self.report_text); self.status.text="Report copied to clipboard."
-        else: self.status.text="Generate a report first."
+        if self.report_text:
+            Clipboard.copy(self.report_text)
+            self.status.text="Report copied to clipboard."
+        else:
+            self.status.text="Generate a report first."
+
     def show_history(self,*_):
-        if not self._require_internet(): return
         records=self.report_history
-        self.history_output.text="\n\n".join("[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\n"+r.get("text","") for r in records) if records else "No reports in this session yet. Generate a report while connected to the internet."
+        self.history_output.text="\\n\\n".join(
+            "[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\\n"+r.get("text","")
+            for r in records
+        ) if records else "No reports in this session yet."
         self._switch_screen("history")
         self.status.text=f"Showing {len(records)} session report(s)."
 if __name__=="__main__": JyotiSangamApp().run()
