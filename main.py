@@ -312,7 +312,7 @@ class JyotiSangamApp(App):
             "• Annual/monthly and long-range forecasts with practical action guidance.\n"
             "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
         )
-        spec_body=Label(text=spec_text,color=(.84,.89,.97,1),font_size="11sp",
+        spec_body=Label(text=apply_script_fonts(spec_text),color=(.84,.89,.97,1),font_size="11sp",
                         size_hint_y=None,height=dp(200),halign="left",valign="top")
         spec_body.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         spec_card.add_widget(spec_body)
