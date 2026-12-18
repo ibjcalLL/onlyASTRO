@@ -569,7 +569,9 @@ class JyotiSangamApp(App):
             self.status.text="Use YYYY-MM-DD for date and HH:MM:SS (24-hour) for time."; return
         mode = self.report_mode.text
         reading_type = "Integrated reading" if mode == "Overall prediction" else self.reading_type.text
-        if reading_type in ("Integrated reading", "Palmistry"):
+        # Overall Prediction must be available from the four birth details alone.
+        # Palm observations enrich that report when entered, but must never block it.
+        if reading_type in ("Integrated reading", "Palmistry") and mode != "Overall prediction":
             if not hasattr(self, "palm_fields"):
                 self.status.text="Palmistry input is unavailable. Open Integrated Insights and try again."; return
             for hand in ("left", "right"):
@@ -580,6 +582,14 @@ class JyotiSangamApp(App):
                 if not palm_status["left_provided"]: missing.append("Left Palm")
                 if not palm_status["right_provided"]: missing.append("Right Palm")
                 self.status.text="Required palm observations missing: " + " and ".join(missing) + ". Complete both hands first."; return
+        elif reading_type in ("Integrated reading", "Palmistry") and mode == "Overall prediction":
+            # Preserve any observations already supplied; otherwise mark them unknown.
+            data["left_palm"] = {
+                key: widget.text for key, widget in self.palm_fields["left"].items()
+            } if hasattr(self, "palm_fields") else {}
+            data["right_palm"] = {
+                key: widget.text for key, widget in self.palm_fields["right"].items()
+            } if hasattr(self, "palm_fields") else {}
         else:
             data["left_palm"] = {}
             data["right_palm"] = {}
