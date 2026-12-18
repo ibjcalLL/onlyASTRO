@@ -45,7 +45,7 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertIn("palm_photo_card = self._make_card(form_card", app)
         self.assertIn("Both photos are required for every report", app)
         self.assertIn("Both palm photographs are required for every report", app)
-        self.assertIn("Please attach BOTH palm photographs", app)
+        self.assertIn("Required: select a valid photo of BOTH the left and right palms", app)
         validation = app.split("# Both palm photographs are required for every report.", 1)[1].split('data["location_mode"]', 1)[0]
         self.assertIn('for hand in ("left", "right"):', validation)
         self.assertIn("os.path.isfile(photo_path)", validation)
