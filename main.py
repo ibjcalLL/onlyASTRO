@@ -847,7 +847,7 @@ class JyotiSangamApp(App):
             export_xml(self.report_text, self.last_report_metadata, xml_path)
             with open(xml_path, "r", encoding="utf-8") as handle:
                 xml_text = handle.read()
-            self.output.text = xml_text
+            self.output.text = apply_script_fonts(xml_text)
             self.screen_manager.current = "report"
             for key, button in self.nav_buttons.items():
                 button.background_color = (.88, .70, .39, 1) if key == "report" else (.16, .17, .32, 1)
@@ -871,7 +871,7 @@ class JyotiSangamApp(App):
             try:
                 export_xml(self.report_text, self.last_report_metadata, path)
                 with open(path, "r", encoding="utf-8") as handle:
-                    self.output.text = handle.read()
+                    self.output.text = apply_script_fonts(handle.read())
                 self.screen_manager.current = "report"
                 self.status.text = "XML report saved and displayed: " + path
             except Exception as exc:
