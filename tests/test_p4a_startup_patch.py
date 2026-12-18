@@ -45,6 +45,7 @@ class P4AStartupPatchTests(unittest.TestCase):
 
             self.assertIn("config.use_environment = 0;", patched)
             self.assertIn("config.user_site_directory = 0;", patched)
+            self.assertIn("config.utf8_mode = 1;", patched)
             self.assertIn("Py_DecodeLocale(zip_path, NULL)", patched)
             self.assertIn("config.module_search_paths_set = 1;", patched)
             self.assertIn("Python stdlib path:", patched)
