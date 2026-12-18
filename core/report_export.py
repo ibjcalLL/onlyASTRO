@@ -2,6 +2,7 @@
 import os
 import re
 import xml.etree.ElementTree as ET
+from html import escape as html_escape
 from xml.dom import minidom
 
 
@@ -90,7 +91,7 @@ def export_pdf(report_text, metadata, output_path, language="en"):
     title = ParagraphStyle("JyotiTitle", parent=body, fontSize=15, leading=19, spaceAfter=8)
     story = [Paragraph("JyotiSangam • Personal Forecast Report", title)]
     for key, value in sorted((metadata or {}).items()):
-        story.append(Paragraph(f"<b>{key}:</b> {str(value)}", body))
+        story.append(Paragraph(f"<b>{html_escape(str(key))}:</b> {html_escape(str(value))}", body))
     story.append(Spacer(1, 5 * mm))
     text = re.sub(r"\[/?(?:b|i|u|font)(?:=[^\]]+)?\]|\[color=[^\]]+\]", "", str(report_text or ""))
     for line in text.splitlines():
