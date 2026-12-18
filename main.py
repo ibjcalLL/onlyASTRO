@@ -305,11 +305,11 @@ class JyotiSangamApp(App):
             markup=True, size_hint_y=None, height=dp(28), halign="left"))
         spec_text = (
             "• Comparative astrology: Vedic, Western, KP-inspired, Jaimini-inspired, "
-            "Vimshottari, D9, aspects, dignity and annual profection.\\n"
-            "• Multi-method numerology with name numbers, life cycles and Lo Shu.\\n"
-            "• Bilateral guided palmistry; palm photos are optional references, not AI readings.\\n"
-            "• Unified comparison tables, evidence coverage, transparent limitations and remedies.\\n"
-            "• Annual/monthly and long-range forecasts with practical action guidance.\\n"
+            "Vimshottari, D9, aspects, dignity and annual profection.\n"
+            "• Multi-method numerology with name numbers, life cycles and Lo Shu.\n"
+            "• Bilateral guided palmistry; palm photos are optional references, not AI readings.\n"
+            "• Unified comparison tables, evidence coverage, transparent limitations and remedies.\n"
+            "• Annual/monthly and long-range forecasts with practical action guidance.\n"
             "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
         )
         spec_body=Label(text=spec_text,color=(.84,.89,.97,1),font_size="11sp",
@@ -670,7 +670,7 @@ class JyotiSangamApp(App):
             stage = "building selected report"
             if mode == "Overall prediction":
                 section = build_overall_prediction(chart, numerology, palm_inputs, remedy_list, code)
-                section += "\\n\\n" + build_future_forecast(
+                section += "\n\n" + build_future_forecast(
                     chart, data["date"], numerology, palm_inputs, remedy_list, code
                 )
             elif reading_type == "Integrated reading":
@@ -682,13 +682,13 @@ class JyotiSangamApp(App):
                 future = build_future_forecast(
                     chart, data["date"], numerology, palm_inputs, remedy_list, code
                 )
-                section = unified + "\\n\\n" + localized_report + "\\n\\n" + future
+                section = unified + "\n\n" + localized_report + "\n\n" + future
             elif reading_type == "Astrology":
                 section = self.format_report(
                     data, place_label, chart, report, remedy_list, code, lat, lon,
                     include_summary=True,
                 )
-                section += "\\n\\n" + build_future_forecast(
+                section += "\n\n" + build_future_forecast(
                     chart, data["date"], numerology, palm_inputs, remedy_list, code
                 )
             elif reading_type == "Numerology":
@@ -699,7 +699,7 @@ class JyotiSangamApp(App):
             special_comparison = build_special_comparative_report(
                 chart, numerology, palm_inputs, remedy_list, code
             )
-            section += "\\n\\n" + special_comparison
+            section += "\n\n" + special_comparison
             section = localize_report_output(section, code)
 
             if not astrology_required:
@@ -738,7 +738,7 @@ class JyotiSangamApp(App):
                     "bn": "কোনো হাতের ছবি সংযুক্ত নেই। ছবি ঐচ্ছিক; ব্যবহারকারীর দেওয়া হস্তরেখার পর্যবেক্ষণ থাকলে তা ব্যবহার করা হয়।",
                     "hi": "हथेली की कोई फोटो संलग्न नहीं है। फोटो वैकल्पिक हैं; दिए गए मैन्युअल अवलोकन उपयोग किए जाते हैं।",
                 }[code]
-            text = apply_script_fonts(location_heading + "\\n\\n" + photo_note + "\\n\\n" + section)
+            text = apply_script_fonts(location_heading + "\n\n" + photo_note + "\n\n" + section)
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
             import traceback
@@ -748,8 +748,7 @@ class JyotiSangamApp(App):
     def _error(self,message):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
-        # The worker has already verified connectivity immediately before scheduling
-        # this callback. Never perform a blocking network request on the UI thread.
+        # Calculation runs off the UI thread; only report display is scheduled here.
         self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self.screen_manager.current="report"
         self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("location_mode", "Not required"), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
@@ -895,8 +894,8 @@ class JyotiSangamApp(App):
 
     def show_history(self,*_):
         records=self.report_history
-        self.history_output.text="\\n\\n".join(
-            "[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\\n"+r.get("text","")
+        self.history_output.text="\n\n".join(
+            "[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\n"+r.get("text","")
             for r in records
         ) if records else "No reports in this session yet."
         self._switch_screen("history")
