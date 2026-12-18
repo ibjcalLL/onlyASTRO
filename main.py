@@ -637,15 +637,20 @@ class JyotiSangamApp(App):
             out.append(f"{con} ({rep['concordance']}/3) — "+{"en":"thematic agreement, not a probability.","bn":"এটি বিষয়গত মিল, কোনো সম্ভাব্যতার হার নয়।","hi":"यह विषयगत समानता है, कोई संभावना प्रतिशत नहीं।"}[lang])
         out.append(""); out.append(f"[b][color=F4D27A]{h['systems']}[/color][/b]")
         for idx,(name,info) in enumerate(chart["systems"].items()):
-            out.append(f"• [b]{system_names[lang][idx]}[/b]")
+            display_name = system_names[lang][idx] if idx < len(system_names[lang]) else name
+            out.append(f"• [b]{display_name}[/b]")
             for k,v in info.items():
                 if k in ("positions","strengths","chara_karakas","note"): continue
                 value=v
                 if isinstance(v,list):
                     if k=="sequence" and lang!="en":
                         value=", ".join((planets_bn if lang=="bn" else planets_hi).get(x,x) for x in v)
+                    elif v and isinstance(v[0], dict):
+                        value="; ".join(", ".join(f"{key}={item}" for key,item in row.items()) for row in v)
                     else:
-                        value=", ".join(v)
+                        value=", ".join(str(item) for item in v)
+                elif isinstance(v,dict):
+                    value=", ".join(f"{key}={item}" for key,item in v.items())
                 if k=="birth_mahadasha" and lang!="en": value=(planets_bn if lang=="bn" else planets_hi).get(v,v)
                 if k in ("ascendant","moon_sign","sun_sign") and lang!="en" and v in SIGNS:
                     value=(signs_bn if lang=="bn" else signs_hi)[SIGNS.index(v)]
