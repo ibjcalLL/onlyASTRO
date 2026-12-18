@@ -1,0 +1,78 @@
+# JyotiSangam comparative method implementation status
+
+This document distinguishes implemented calculation logic from method names and
+interpretive traditions. The app must not label a method complete merely because
+it appears in a dashboard.
+
+## Astrology
+
+The current engine exposes these calculation layers:
+
+1. Vedic sidereal natal positions and whole-sign house placement.
+2. Western tropical natal positions.
+3. KP-inspired Moon nakshatra star/sub-lord approximation (not a full KP cusp chart).
+4. Jaimini-inspired seven Chara Karaka ranking (not full Jaimini astrology).
+5. Vimshottari birth Mahadasha balance and sequence (not a full dated antardasha/pratyantardasha engine).
+6. Vedic Navamsa (D9) sign division.
+7. Western major planetary aspects with explicit angular orbs.
+8. Parashari planetary aspects (graha drishti).
+9. Basic planetary dignity: domicile, exaltation and fall.
+10. Annual profection house count (calendar-year age approximation).
+11. Numerology values included in the original chart payload.
+12. Chinese zodiac year animal/element approximation.
+
+The planetary ephemeris remains a low-precision educational approximation.
+Precision-grade ephemerides, complete KP cusps and ruling planets, full Jaimini
+Dasha systems, Shadbala, Ashtakavarga, divisional-chart families beyond D9,
+Tajika annual charts, and full dated Vimshottari sub-periods are not yet
+implemented. The new layers do not remove this limitation.
+
+## Numerology
+
+The engine exposes eight separately labelled lenses:
+
+1. Pythagorean core (life path and expression).
+2. Chaldean letter values and compound name total.
+3. Indian Ank Jyotish (Moolank/Bhagyank layer).
+4. Chinese Lo Shu date grid.
+5. Hebrew Gematria (Latin-letter proxy only).
+6. Greek Isopsephy (Latin-letter proxy only).
+7. Extended Pythagorean values: soul urge, personality, birthday, attitude,
+   maturity, pinnacles, challenges, personal year/month/day.
+8. Birth weekday and traditional planetary weekday correspondence.
+
+Latin-letter methods do not become native Bengali, Devanagari, Sanskrit,
+Hebrew, or Greek calculations through transliteration by guesswork. Reviewed
+script-specific transliteration and native alphabet systems remain future work.
+Personal-cycle values record the reference date used.
+
+## Palmistry
+
+Six descriptive/traditional lenses are currently exposed. Inputs are manually
+selected observations for each hand. The app requires at least one observed
+feature for both hands before generating the integrated report.
+
+These six lenses are not six independently validated image-analysis engines.
+The current UI does not perform palm-photo recognition. Additional line
+qualities, mount gradations, hand proportions, finger ratios, fingerprint
+classification, and school-specific interpretive rule sets remain future work.
+No medical, lifespan, criminality, or guaranteed-event inference is permitted.
+
+## Comparative integration
+
+Each domain contributes at most one vote for a shared theme. Multiple methods
+inside one domain do not inflate cross-domain agreement. Agreement counts are
+descriptive and are not probabilities, scientific confidence, or guarantees.
+Missing or unsupported evidence must remain explicitly unknown.
+
+## Required input contract
+
+- Name: required.
+- Date of birth: required, YYYY-MM-DD.
+- Place of birth: required, city and country, used for online geocoding.
+- Time of birth: required, 24-hour HH:MM.
+- Left palm: required, at least one manually observed feature.
+- Right palm: required, at least one manually observed feature.
+
+Palm observations are not a substitute for a photograph or automated image
+analysis. The user must only select features they can clearly observe.

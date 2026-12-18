@@ -37,7 +37,7 @@ def _sum_name(name, table):
 def _lo_shu_digits(birth_date):
     return [int(ch) for ch in birth_date.strftime("%Y%m%d") if ch != "0"]
 
-def calculate_numerology(name, birth_date):
+def calculate_numerology(name, birth_date, reference_date=None):
     """Return six distinct tradition-labelled calculations and their inputs."""
     if isinstance(birth_date, str):
         birth_date = date.fromisoformat(birth_date)
@@ -53,6 +53,27 @@ def calculate_numerology(name, birth_date):
     hebrew_total = _sum_name(letters, HEBREW_VALUES) if letters else None
     counts = Counter(digits)
     grid = {str(n): counts[n] for n in range(1, 10)}
+    # Extended Pythagorean name numbers: vowels (soul urge), consonants
+    # (personality), birthday, attitude, and maturity.
+    vowels = sum(PYTHAGOREAN.get(ch, 0) for ch in letters if ch in "AEIOU")
+    consonants = sum(PYTHAGOREAN.get(ch, 0) for ch in letters if ch not in "AEIOU")
+    month_root = _reduce(birth_date.month, False)
+    day_root = _reduce(birth_date.day, False)
+    year_root = _reduce(sum(int(ch) for ch in str(birth_date.year)))
+    pinnacle_1 = _reduce(month_root + day_root)
+    pinnacle_2 = _reduce(day_root + year_root)
+    pinnacle_3 = _reduce(pinnacle_1 + pinnacle_2)
+    pinnacle_4 = _reduce(month_root + year_root)
+    challenge_1 = abs(month_root - day_root)
+    challenge_2 = abs(day_root - year_root)
+    challenge_3 = abs(challenge_1 - challenge_2)
+    challenge_4 = abs(month_root - year_root)
+    reference_date = reference_date or date.today()
+    personal_year = _reduce(month_root + day_root + _reduce(sum(int(ch) for ch in str(reference_date.year))))
+    personal_month = _reduce(personal_year + reference_date.month)
+    personal_day = _reduce(personal_month + reference_date.day)
+    weekday_lords = ("Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Sun")
+    weekday = birth_date.strftime("%A")
     return {
         "Pythagorean": {
             "life_path": _reduce(life_total), "expression": _reduce(pyth_name) if pyth_name is not None else None,
@@ -60,7 +81,27 @@ def calculate_numerology(name, birth_date):
         },
         "Chaldean": {
             "name_number": _reduce(chal_name, False) if chal_name is not None else None,
+            "compound_name_total": chal_name,
             "method": "Traditional 1–8 letter grouping; 9 is not assigned to letters."
+        },
+        "Pythagorean Extended": {
+            "soul_urge": _reduce(vowels) if letters else None,
+            "personality": _reduce(consonants) if letters else None,
+            "birthday_number": _reduce(birth_date.day, False),
+            "attitude_number": _reduce(birth_date.month + birth_date.day),
+            "maturity_number": _reduce(_reduce(life_total) + (_reduce(pyth_name) if pyth_name is not None else 0)),
+            "pinnacles": [pinnacle_1, pinnacle_2, pinnacle_3, pinnacle_4],
+            "challenges": [challenge_1, challenge_2, challenge_3, challenge_4],
+            "personal_year": personal_year,
+            "personal_month": personal_month,
+            "personal_day": personal_day,
+            "reference_date": reference_date.isoformat(),
+            "method": "Extended Pythagorean cycles; Y is treated as a consonant, and cycle interpretations remain traditional."
+        },
+        "Birth Weekday Numerology": {
+            "weekday": weekday,
+            "weekday_lord": weekday_lords[birth_date.weekday()],
+            "method": "Seven-day planetary weekday correspondence; cultural tradition, not a validated personality measure."
         },
         "Indian Ank Jyotish (birth-number layer)": {
             "moolank": _reduce(birth_total, False),

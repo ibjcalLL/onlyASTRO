@@ -4,7 +4,16 @@ from core.astro_engine import calculate_chart,synthesize,remedies,julian_day,nak
 class EngineTests(unittest.TestCase):
  def setUp(self): self.chart=calculate_chart(datetime(1990,1,1,12,tzinfo=timezone.utc),22.5726,88.3639)
  def test_julian_day(self): self.assertAlmostEqual(julian_day(datetime(2000,1,1,12,tzinfo=timezone.utc)),2451545.0,places=4)
- def test_six_systems(self): self.assertGreaterEqual(len(self.chart["systems"]),7)
+ def test_expanded_astrology_methods(self):
+  systems=self.chart["systems"]
+  self.assertGreaterEqual(len(systems),12)
+  self.assertIn("Vedic Navamsa (D9)",systems)
+  self.assertIn("Western Planetary Aspects",systems)
+  self.assertIn("Parashari Graha Drishti",systems)
+  self.assertIn("Planetary Dignity",systems)
+  self.assertIn("Annual Profection",systems)
+  self.assertEqual(set(systems["Vedic Navamsa (D9)"]["planetary_signs"]),set(self.chart["positions"]))
+  self.assertIsNotNone(systems["Western Planetary Aspects"]["aspects"])
  def test_longitudes(self):
   for x in self.chart["positions"].values(): self.assertTrue(0<=x<360)
  def test_nakshatra(self): self.assertEqual(nak_info(0)[0],"Ashwini")
