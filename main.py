@@ -23,6 +23,7 @@ from core.connectivity import internet_is_available
 from core.places import geocode, local_to_utc
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
+from core.forecast_engine import build_future_forecast
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -486,7 +487,8 @@ class JyotiSangamApp(App):
             remedy_list = build_cross_system_remedies(numerology, palm_inputs, remedy_list)
             unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, lang)
             text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon, include_summary=False)
-            text=unified+"\n\n"+text
+            future=build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, lang)
+            text=unified+"\n\n"+text+"\n\n"+future
             text="Location mode: Online only (internet connection required).\n\n"+text
             if not self._internet_available():
                 raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
