@@ -23,7 +23,6 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         self.assertIn("NET_CAPABILITY_INTERNET = 12", connectivity)
         self.assertIn("NET_CAPABILITY_VALIDATED = 16", connectivity)
         self.assertIn("threading.Thread(target=check, daemon=True).start()", app)
-        self.assertIn("popup.is_open", app)
 
     def test_runtime_connectivity_fails_closed(self):
         from unittest.mock import patch
@@ -42,7 +41,11 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
 
     def test_connection_gate_reopens_if_dismissed_and_monitor_is_nonblocking(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
-        self.assertIn("if popup is not None and popup.is_open:", app)
+        self.assertNotIn("popup.is_open", app)
+        self.assertIn("self._connection_popup_open = False", app)
+        self.assertIn("on_open=lambda *_: setattr(self, \"_connection_popup_open\", True)", app)
+        self.assertIn("on_dismiss=lambda *_: setattr(self, \"_connection_popup_open\", False)", app)
+        self.assertIn("getattr(self, \"_connection_popup_open\", False)", app)
         self.assertIn("threading.Thread(target=check, daemon=True).start()", app)
         self.assertIn("Clock.schedule_once(", app)
 
