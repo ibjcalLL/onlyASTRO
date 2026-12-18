@@ -121,6 +121,30 @@ jobs:
               '                # Optional legacy Type 1 font archive intentionally omitted.',
               1,
           )
+          # The pinned recipe carries a 2015 patch that no longer applies to
+          # ReportLab 4.4.4. Use ReportLab's supported local-setup.cfg options
+          # instead: disable optional legacy downloads and point FreeType at
+          # the paths supplied by python-for-android.
+          old_patch_call = "            self.apply_patch('patches/fix-setup.patch', arch.arch)"
+          if old_patch_call not in source:
+              raise SystemExit("Pinned ReportLab recipe changed; expected legacy patch call was not found.")
+          source = source.replace(
+              old_patch_call,
+              "            # Replaced by local-setup.cfg generated below.",
+              1,
+          )
+          recipe.write_text(source, encoding="utf-8")
+          recipe_dir = recipe.parent
+          local_setup = recipe_dir / "local-setup.cfg"
+          # These values are resolved by the recipe at build time, so keep the
+          # paths dynamic rather than hard-coding runner or NDK directories.
+          source = recipe.read_text(encoding="utf-8")
+          source = source.replace(
+              "            # Replaced by local-setup.cfg generated below.",
+              "            # Replaced by local-setup.cfg generated below.\\n            local_setup = os.path.join(recipe_dir, 'local-setup.cfg')\\n            with open(local_setup, 'w', encoding='utf-8') as config:\\n                config.write('[OPTIONS]\\\\nno-download-t1-files=yes\\\\nignore-system-libart=yes\\\\n\\\\n[FREETYPE_PATHS]\\\\ninc=%s\\\\nlib=%s\\\\n' % (ft_inc_dir, ft_lib_dir))",
+              1,
+          )
+          recipe.write_text(source, encoding="utf-8")
           if "hg.reportlab.com" in source or "www.reportlab.com/ftp" in source:
               raise SystemExit("Obsolete ReportLab download endpoint remains in the recipe.")
           if "sha256sum = 'cb2f658b7f4a15be2cc68f7203aa67faef67213edd4f2d4bdd3eb20dab75a80d'" not in source:
