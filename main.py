@@ -474,8 +474,8 @@ class JyotiSangamApp(App):
 
     def _update_location_mode(self, spinner, value):
         if value == "Offline":
-            note = ("Offline mode: use a supported city name or latitude, longitude. "
-                    "No internet is used; city coverage and time-zone handling are approximate.")
+            note = ("Offline mode: use a supported city or latitude, longitude, UTC offset "
+                    "(example: 22.57, 88.36, 5.5). No internet is used; coverage and time zones are approximate.")
         else:
             note = ("Online mode (default): resolves the birthplace using the online place service. "
                     "Internet is needed only for online place lookup.")
