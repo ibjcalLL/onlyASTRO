@@ -349,7 +349,7 @@ class JyotiSangamApp(App):
             card.add_widget(Label(text=description,color=(.86,.90,.97,1),font_size="12sp",
                                   size_hint_y=None,height=dp(72),halign="left",valign="top"))
             card.height=dp(118)
-        if name == "palmistry":
+        if name in ("palmistry", "insights"):
             from core.comparative_readings import PALM_FEATURES
             self.palm_fields = {"left": {}, "right": {}}
             palm_card = self._make_card(content, color=(.10,.09,.21,1))
@@ -403,16 +403,15 @@ class JyotiSangamApp(App):
         logo=Image(source="assets/jyotisangam_logo.png",size_hint=(None,1),width=dp(68),allow_stretch=True,keep_ratio=True)
         brand=BoxLayout(orientation="vertical",spacing=dp(1))
         brand.add_widget(Label(text="[b][color=F5D88B]JYOTISANGAM[/color][/b]",markup=True,font_size="22sp",halign="left",valign="middle"))
-        brand.add_widget(Label(text="[color=C6D5F0]Ancient wisdom • A clearer perspective[/color]",markup=True,font_size="11sp",halign="left",valign="middle"))
+        brand.add_widget(Label(text="[color=C6D5F0]Three traditions. One integrated perspective.[/color]",markup=True,font_size="11sp",halign="left",valign="middle"))
         header.add_widget(logo); header.add_widget(brand); root.add_widget(header)
         nav_scroll=ScrollView(size_hint_y=None,height=dp(45),do_scroll_x=True,do_scroll_y=False,bar_width=0,scroll_type=["bars","content"])
         nav=BoxLayout(size_hint=(None,None),height=dp(43),spacing=dp(6),padding=[0,0,dp(4),0])
         nav.bind(minimum_width=nav.setter("width"))
         self.screen_manager=ScreenManager()
-        nav_items=(("home","Overview"),("astrology","Astrology"),("numerology","Numerology"),
-                   ("palmistry","Palmistry"),("report","Reports"),("history","History"),("settings","Settings"))
+        nav_items=(("home","Home"),("insights","Insights"),("report","Reports"),("history","History"),("settings","Settings"))
         for name,label in nav_items:
-            b=Button(text=label,size_hint=(None,None),size=(dp(126),dp(43)),font_size="11sp",bold=True,
+            b=Button(text=label,size_hint=(None,None),size=(dp(104),dp(43)),font_size="11sp",bold=True,
                      background_normal="",background_color=(.88,.70,.39,1) if name=="home" else (.16,.17,.32,1),color=(1,1,1,1))
             if name=="history": b.bind(on_press=self.show_history)
             else: b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
@@ -426,10 +425,10 @@ class JyotiSangamApp(App):
         home_content=BoxLayout(orientation="vertical",spacing=dp(12),size_hint_y=None)
         home_content.bind(minimum_height=home_content.setter("height"))
         intro=self._make_card(home_content,color=(.16,.12,.30,1))
-        intro_title=Label(text="[b][color=F5D88B]Your cosmic overview starts here[/color][/b]",markup=True,font_size="17sp",size_hint_y=None,height=dp(34),halign="center",valign="middle")
+        intro_title=Label(text="[b][color=F5D88B]Your life, viewed as one connected picture[/color][/b]",markup=True,font_size="17sp",size_hint_y=None,height=dp(34),halign="center",valign="middle")
         intro_title.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         intro.add_widget(intro_title)
-        intro_desc=Label(text="A thoughtful comparison of Indian and international astrology traditions, in one elegant space.",color=(.82,.87,.96,1),font_size="12sp",size_hint_y=None,height=dp(48),halign="center",valign="middle")
+        intro_desc=Label(text="Astrology • Numerology • Palmistry — connected insights, clear forecasts and practical guidance in one premium experience.",color=(.82,.87,.96,1),font_size="12sp",size_hint_y=None,height=dp(48),halign="center",valign="middle")
         intro_desc.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         intro.add_widget(intro_desc)
         intro.height=dp(110)
@@ -494,30 +493,20 @@ class JyotiSangamApp(App):
         history_scroll.add_widget(self.history_output); history_card.add_widget(history_scroll)
         history_screen.add_widget(history_box)
         self.screen_manager.add_widget(home); self.screen_manager.add_widget(report_screen); self.screen_manager.add_widget(history_screen)
-        self._build_info_dashboard("astrology","ASTROLOGY DASHBOARD",
-            "Explore Indian and international chart traditions in one place.",
-            [("Vedic • Sidereal","Traditional Indian chart framework. Current chart calculations are approximate; verify important placements with a precision ephemeris."),
-             ("Western • Tropical","A complementary tropical-zodiac perspective for cross-cultural comparison."),
-             ("KP-inspired • Jaimini-inspired • Vimshottari","Specialised interpretive lenses. These are clearly labelled as inspired or simplified where full traditional rules are not implemented.")],
-            ("Open birth details","home"))
-        self._build_info_dashboard("numerology","NUMEROLOGY DASHBOARD",
-            "Eight calculation traditions/lenses plus extended name, cycle and weekday calculations, with method limitations shown transparently.",
-            [("Pythagorean • Chaldean","Core name and birth-date values, plus extended soul-urge, personality, pinnacle, challenge and personal-cycle calculations."),
-             ("Indian Ank Jyotish • Chinese Lo Shu • Weekday Numerology","Birth-number, date-grid and seven-day planetary correspondences; each is separately labelled."),
-             ("Hebrew Gematria • Greek Isopsephy","Current implementation uses Latin-letter proxies only. It is not authentic Hebrew or Greek language calculation. Native-script transliteration remains a limitation.")],
-            ("Open birth details","home"))
-        self._build_info_dashboard("palmistry","BILATERAL PALMISTRY DASHBOARD",
-            "Left and right hands are kept separate in the planned guided reading flow.",
-            [("LEFT HAND","Required left-hand observations. Select at least one feature you can clearly observe."),
-             ("RIGHT HAND","Required right-hand observations. Select at least one feature you can clearly observe."),
-             ("Transparent status","Both hands must have at least one manual observation before report generation. No photo recognition is claimed.")],
-            ("View reports","report"))
+        self._build_info_dashboard("insights","INTEGRATED INSIGHTS",
+            "A single destination for the complete comparative reading. Detailed methods stay available here without crowding the home screen.",
+            [("ASTROLOGY • INDIAN & INTERNATIONAL","Vedic sidereal, Western tropical, KP-inspired, Jaimini-inspired, Vimshottari, Navamsa D9, planetary aspects, dignity and annual profection lenses. Approximation and partial methods remain clearly labelled."),
+             ("NUMEROLOGY • MULTI-METHOD","Pythagorean, Chaldean, Indian Ank Jyotish, Chinese Lo Shu, weekday correspondences, name numbers, life cycles, pinnacles and challenges. Hebrew/Greek calculations remain Latin-letter proxies."),
+             ("PALMISTRY • LEFT + RIGHT HAND","Guided observations for both hands, covering shape, major lines, thumb and fingers. Descriptive manual input only; automatic palm-photo recognition is not claimed."),
+             ("COMBINED SANGAM ANALYSIS","One integrated summary of strengths, growth areas, practical concerns, cross-system themes, evidence coverage and transparent disagreements. No false probability score."),
+             ("PREMIUM REPORT EXPERIENCE","Generate multilingual reports with detailed charts, annual and monthly forecasts, five-year outlook, remedies and practical action plans.")],
+            ("Return to Home","home"))
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
-            "A simple place to understand how JyotiSangam currently works.",
-            [("Language","Report languages: English, বাংলা and हिन्दी. The interface is being progressively localised."),
-             ("Connection","Online-only mode is permanent. A live internet connection is required for every place lookup and report."),
-             ("Privacy","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
-            ("Back to overview","home"))
+            "A compact control centre for language, connectivity and privacy.",
+            [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
+             ("ONLINE-ONLY EXPERIENCE","An active validated internet connection is required for app access, place lookup and report generation."),
+             ("PRIVACY & REPORT HISTORY","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
+            ("Back to Home","home"))
         root.add_widget(self.screen_manager)
         self.status=Label(text="Checking internet connection…",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
         self.status.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))

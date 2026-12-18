@@ -29,6 +29,9 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - No offline or hybrid location mode, saved-place cache, or manual-coordinate bypass
 - Session-only report history; reports are not persisted to local storage
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
+- Premium five-tab navigation: Home, Integrated Insights, Reports, History and Settings
+- Unified Insights hub combines astrology, numerology and bilateral palmistry without duplicate top-level dashboards
+- Combined Sangam analysis, detailed traditional method views, and integrated forecast/remedy report
 - OpenStreetMap Nominatim place lookup
 
 ## Run on desktop
