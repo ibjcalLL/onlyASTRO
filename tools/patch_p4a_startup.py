@@ -61,16 +61,25 @@ new_paths = """            char zip_path[512];
             LOGP("Python stdlib path: %s", zip_path);
             LOGP("Python native modules path: %s", modules_path);"""
 
-old_program = '      config.program_name = L"android_python";'
-new_program = """      /* PythonActivity exports PYTHONHOME/PYTHONPATH for legacy startup.
-       * Ignore those inherited values: the embedded bundle paths are explicit. */
-      LOGP("Inherited Python paths: PYTHONHOME=%s PYTHONPATH=%s",
-           getenv("PYTHONHOME") ? getenv("PYTHONHOME") : "(unset)",
-           getenv("PYTHONPATH") ? getenv("PYTHONPATH") : "(unset)");
+old_program = """      PyConfig config;
+      PyConfig_InitPythonConfig(&config);
+      config.program_name = L"android_python";"""
+new_program = """      /* CPython 3.11 keeps UTF-8 mode in PyPreConfig, not PyConfig. */
+      PyPreConfig preconfig;
+      PyPreConfig_InitIsolatedConfig(&preconfig);
+      preconfig.utf8_mode = 1;
+      PyStatus preinit_status = Py_PreInitialize(&preconfig);
+      if (PyStatus_Exception(preinit_status)) {
+          LOGP("Python pre-initialization failed: %s",
+               preinit_status.err_msg ? preinit_status.err_msg : "unknown error");
+          return -1;
+      }
+
+      PyConfig config;
+      PyConfig_InitIsolatedConfig(&config);
+      /* Ignore inherited PYTHONHOME/PYTHONPATH and user-site settings. */
       config.use_environment = 0;
       config.user_site_directory = 0;
-      /* Android filesystem paths and stdlib are UTF-8. */
-      config.utf8_mode = 1;
       PyStatus program_status = PyConfig_SetString(
           &config, &config.program_name, L"android_python");
       if (PyStatus_Exception(program_status)) {
