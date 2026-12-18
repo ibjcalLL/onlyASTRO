@@ -21,8 +21,7 @@ from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
 from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
-from core.places import geocode, local_to_utc
-from core.offline_places import offline_geocode
+from core.places import local_to_utc, resolve_birthplace
 from core.report_policy import missing_report_fields
 from core.script_fonts import apply_script_fonts
 from core.localization import t, normalize_language
@@ -307,7 +306,7 @@ class JyotiSangamApp(App):
             "• Comparative astrology: Vedic, Western, KP-inspired, Jaimini-inspired, "
             "Vimshottari, D9, aspects, dignity and annual profection.\n"
             "• Multi-method numerology with name numbers, life cycles and Lo Shu.\n"
-            "• Bilateral guided palmistry; palm photos are optional references, not AI readings.\n"
+            "• Mandatory left- and right-hand photo references plus guided observations; photos are not automatically interpreted.\n"
             "• Unified comparison tables, evidence coverage, transparent limitations and remedies.\n"
             "• Annual/monthly and long-range forecasts with practical action guidance.\n"
             "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
@@ -353,14 +352,14 @@ class JyotiSangamApp(App):
                 form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
 
-        # Palm photographs are optional and appear immediately below birth details.
+        # Required left/right palm photographs appear directly under the birth details.
         self.palm_photo_paths = {"left": None, "right": None}
         palm_photo_card = self._make_card(form_card, color=(.10,.09,.21,1))
         palm_photo_card.add_widget(Label(
-            text="[b][color=F5D88B]OPTIONAL PALM PHOTOGRAPHS[/color][/b]",
+            text="[b][color=F5D88B]REQUIRED PALM PHOTOGRAPHS • BOTH HANDS[/color][/b]",
             markup=True, size_hint_y=None, height=dp(30), halign="center"))
         palm_photo_card.add_widget(Label(
-            text="You may attach clear left- and right-hand photos as report references. Photos are optional; automatic palm-line recognition is not performed.",
+            text="Select clear photographs of BOTH palms. Both photos are required for every report and are attached as references; automatic palm-line recognition is not performed.",
             color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
             height=dp(48), halign="center", valign="middle"))
         photo_row = BoxLayout(orientation="horizontal", spacing=dp(8),
@@ -375,7 +374,7 @@ class JyotiSangamApp(App):
                             allow_stretch=True, keep_ratio=True)
             self.palm_photo_preview[hand] = preview
             photo_col.add_widget(preview)
-            status_label = Label(text="Not selected", color=(.78,.84,.94,1),
+            status_label = Label(text="Required • not selected", color=(.78,.84,.94,1),
                                  size_hint_y=None, height=dp(20), font_size="10sp")
             self.palm_photo_status[hand] = status_label
             photo_col.add_widget(status_label)
@@ -402,7 +401,8 @@ class JyotiSangamApp(App):
         form_card.add_widget(self.report_type_panel)
         self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Birth time and place are needed for Astrology, Integrated and Overall reports. Numerology needs name and date. Palmistry observations and photos are optional.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(48),halign="left",valign="middle")
+        hint=Label(text="Both palm photographs are required for every report. Birth time and place are needed for Astrology, Integrated and Overall reports; Numerology needs name and date.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(58),halign="left",valign="middle")
+        hint.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
@@ -411,9 +411,9 @@ class JyotiSangamApp(App):
         report_actions=BoxLayout(size_hint_y=None,height=dp(42),spacing=dp(8))
         copy=Button(text="Copy report",background_normal="",background_color=(.14,.28,.43,1))
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
-        xml_button=Button(text="Export XML",background_normal="",background_color=(.14,.28,.43,1))
+        xml_button=Button(text="Save XML", background_normal="",background_color=(.14,.28,.43,1))
         xml_button.bind(on_press=lambda *_:self.export_report("xml")); report_actions.add_widget(xml_button)
-        pdf_button=Button(text="Export PDF",background_normal="",background_color=(.14,.28,.43,1))
+        pdf_button=Button(text="Save PDF (optional)",background_normal="",background_color=(.14,.28,.43,1))
         pdf_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(pdf_button)
         report_box.add_widget(report_actions)
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
@@ -613,23 +613,21 @@ class JyotiSangamApp(App):
             self.status.text = "Check birth details: " + str(exc)[:150]
             return
 
-        # Palm photographs are optional references. Invalid optional files are skipped,
-        # never used as a gate that can prevent any report from being generated.
+        # Both palm photographs are required for every report. Validate them before starting
+        # the worker so missing/invalid images produce a clear, actionable message.
         for hand in ("left", "right"):
             photo_path = (getattr(self, "palm_photo_paths", {}) or {}).get(hand)
-            if photo_path:
-                try:
-                    valid_photo = os.path.isfile(photo_path) and (
-                        0 < os.path.getsize(photo_path) <= 12 * 1024 * 1024
-                    )
-                except OSError:
-                    valid_photo = False
-                if valid_photo:
-                    data[hand + "_palm_photo"] = photo_path
-                else:
-                    self.palm_photo_paths[hand] = None
-                    if hasattr(self, "palm_photo_status"):
-                        self.palm_photo_status[hand].text = "Skipped (optional)"
+            try:
+                valid_photo = bool(photo_path and os.path.isfile(photo_path) and
+                                   0 < os.path.getsize(photo_path) <= 12 * 1024 * 1024)
+            except OSError:
+                valid_photo = False
+            if not valid_photo:
+                if hasattr(self, "palm_photo_status"):
+                    self.palm_photo_status[hand].text = "Required • choose a valid photo"
+                self.status.text = "Required: select a valid photo of BOTH the left and right palms (maximum 12 MB each)."
+                return
+            data[hand + "_palm_photo"] = photo_path
 
         data["location_mode"] = self.location_mode.text if hasattr(self, "location_mode") else "Online"
         data["left_palm"] = {
@@ -662,15 +660,16 @@ class JyotiSangamApp(App):
             )
             if astrology_required:
                 stage = "resolving birthplace"
-                if data.get("location_mode", "Online") == "Offline":
-                    lat, lon, place_label, utc_offset = offline_geocode(data.get("place", ""))
-                    utc = local_to_utc(
-                        data["date"], data["time"], lat, lon, place_label,
-                        utc_offset_hours=utc_offset,
-                    )
-                else:
-                    lat, lon, place_label = geocode(data.get("place", ""))
-                    utc = local_to_utc(data["date"], data["time"], lat, lon, place_label)
+                lat, lon, place_label, utc_offset, resolved_mode, fallback_reason = resolve_birthplace(
+                    data.get("place", ""), data.get("location_mode", "Online")
+                )
+                utc = local_to_utc(
+                    data["date"], data["time"], lat, lon, place_label,
+                    utc_offset_hours=utc_offset,
+                )
+                data["resolved_location_mode"] = resolved_mode
+                if fallback_reason:
+                    data["online_fallback_reason"] = fallback_reason
 
                 stage = "calculating astrology"
                 chart = calculate_chart(utc, lat, lon)
@@ -719,11 +718,11 @@ class JyotiSangamApp(App):
                     "bn": "এই পাঠের জন্য জন্মস্থানের অনলাইন অনুসন্ধান প্রয়োজন নেই।",
                     "hi": "इस रीडिंग के लिए जन्मस्थान की खोज आवश्यक नहीं है।",
                 }[code]
-            elif data.get("location_mode", "Online") == "Offline":
+            elif data.get("resolved_location_mode", data.get("location_mode", "Online")) != "Online":
                 location_heading = {
-                    "en": "Location mode: Offline bundled city/coordinate lookup (time-zone estimate may be approximate).",
-                    "bn": "অবস্থান মোড: অফলাইন শহর/স্থানাঙ্ক তালিকা (সময়-অঞ্চলের হিসাব আনুমানিক হতে পারে)।",
-                    "hi": "स्थान मोड: ऑफलाइन शहर/निर्देशांक सूची (समय-क्षेत्र का अनुमान लगभग हो सकता है)।",
+                    "en": "Location mode: " + data.get("resolved_location_mode", "Offline") + " bundled city/coordinate lookup (time-zone estimate may be approximate).",
+                    "bn": "অবস্থান মোড: " + data.get("resolved_location_mode", "Offline") + " শহর/স্থানাঙ্ক তালিকা (সময়-অঞ্চলের হিসাব আনুমানিক হতে পারে)।",
+                    "hi": "स्थान मोड: " + data.get("resolved_location_mode", "Offline") + " शहर/निर्देशांक सूची (समय-क्षेत्र का अनुमान लगभग हो सकता है)।",
                 }[code]
             else:
                 location_heading = {
@@ -739,15 +738,18 @@ class JyotiSangamApp(App):
             if attached:
                 hands = " and ".join(attached)
                 photo_note = {
-                    "en": "Optional palm photo reference(s) attached: " + hands + ". Photos are not automatically interpreted.",
-                    "bn": "ঐচ্ছিক হাতের ছবির রেফারেন্স সংযুক্ত: " + hands + "। ছবির স্বয়ংক্রিয় ব্যাখ্যা করা হয় না।",
-                    "hi": "वैकल्पिक हथेली फोटो संदर्भ संलग्न: " + hands + "। तस्वीरों का स्वचालित विश्लेषण नहीं होता।",
+                    "en": "Required palm photo references attached: " + hands + ". Photos are not automatically interpreted.",
+                    "bn": "প্রয়োজনীয় হাতের ছবির রেফারেন্স সংযুক্ত: " + hands + "। ছবির স্বয়ংক্রিয় ব্যাখ্যা করা হয় না।",
+                    "hi": "आवश्यक हथेली फोटो संदर्भ संलग्न: " + hands + "। तस्वीरों का स्वचालित विश्लेषण नहीं होता।",
                 }[code]
             else:
                 photo_note = {
-                    "en": "No palm photos attached. Photos are optional; manual palm observations are used when supplied.",
-                    "bn": "কোনো হাতের ছবি সংযুক্ত নেই। ছবি ঐচ্ছিক; ব্যবহারকারীর দেওয়া হস্তরেখার পর্যবেক্ষণ থাকলে তা ব্যবহার করা হয়।",
-                    "hi": "हथेली की कोई फोटो संलग्न नहीं है। फोटो वैकल्पिक हैं; दिए गए मैन्युअल अवलोकन उपयोग किए जाते हैं।",
+                    "en": "No palm photos attached (unexpected validation state).",
+
+                    "bn": "কোনো হাতের ছবি সংযুক্ত নেই (অপ্রত্যাশিত যাচাইকরণ অবস্থা)।",
+
+                    "hi": "हथेली की कोई फोटो संलग्न नहीं है (अप्रत्याशित सत्यापन स्थिति)।",
+
                 }[code]
             text = apply_script_fonts(location_heading + "\n\n" + photo_note + "\n\n" + section)
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
@@ -760,8 +762,21 @@ class JyotiSangamApp(App):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
         # Calculation runs off the UI thread; only report display is scheduled here.
-        self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self.screen_manager.current="report"
-        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("location_mode", "Not required"), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
+        self.generate_btn.disabled=False; self.report_text=text
+        # XML is the default report presentation and is also saved as the primary output.
+        try:
+            folder=os.path.join(self.user_data_dir,"reports"); os.makedirs(folder,exist_ok=True)
+            stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
+            safe_name="".join(ch for ch in data.get("name","report") if ch.isalnum() or ch in "-_")[:40] or "report"
+            xml_path=os.path.join(folder,"JyotiSangam_"+safe_name+"_"+stamp+".xml")
+            metadata={"name":data.get("name",""),"birth_date":data.get("date",""),"birth_time":data.get("time",""),"language":lang,"place":data.get("place",""),"location_mode":data.get("resolved_location_mode",data.get("location_mode","Not required")),"left_palm_photo":"attached","right_palm_photo":"attached"}
+            export_xml(text,metadata,xml_path)
+            with open(xml_path,"r",encoding="utf-8") as handle: self.output.text=apply_script_fonts(handle.read())
+            self.status.text="Report ready • XML displayed and saved. PDF is optional from the report screen."
+        except Exception as exc:
+            self.output.text=text; self.status.text="Report ready, but XML display/save failed: "+str(exc)[:120]
+        self.screen_manager.current="report"
+        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("resolved_location_mode", data.get("location_mode", "Not required")), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})

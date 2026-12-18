@@ -87,3 +87,28 @@ def local_to_utc(date_text, time_text, lat, lon, place, utc_offset_hours=None):
     if any(x in place.lower() for x in ("india", "kolkata", "mumbai", "delhi", "chennai", "bengaluru", "hyderabad")):
         return (local - timedelta(hours=5, minutes=30)).replace(tzinfo=timezone.utc)
     return (local - timedelta(hours=max(-12, min(14, round(lon / 15))))).replace(tzinfo=timezone.utc)
+
+
+def resolve_birthplace(place, mode="Online"):
+    """Resolve a birthplace online by default, with transparent offline fallback.
+
+    Returns (latitude, longitude, display_name, utc_offset_hours, resolved_mode,
+    fallback_reason). The UTC offset is None for a successful online lookup.
+    """
+    from core.offline_places import offline_geocode
+    if mode == "Offline":
+        lat, lon, label, offset = offline_geocode(place)
+        return lat, lon, label, offset, "Offline", None
+    try:
+        lat, lon, label = geocode(place)
+        return lat, lon, label, None, "Online", None
+    except Exception as online_error:
+        try:
+            lat, lon, label, offset = offline_geocode(place)
+            return lat, lon, label, offset, "Offline (automatic fallback)", str(online_error)[:160]
+        except Exception as offline_error:
+            raise ValueError(
+                "Online lookup failed and offline fallback could not resolve this place. "
+                "Select Offline mode and enter a supported city or coordinates. "
+                f"Online: {online_error}; Offline: {offline_error}"
+            ) from offline_error
