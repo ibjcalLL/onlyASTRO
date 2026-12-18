@@ -30,8 +30,22 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         with patch.object(connectivity.sys, "platform", "android"):
             with patch.object(connectivity, "_android_internet_validated", return_value=True):
                 self.assertTrue(connectivity.internet_is_available())
-            with patch.object(connectivity, "_android_internet_validated", side_effect=RuntimeError("denied")):
-                self.assertFalse(connectivity.internet_is_available())
+
+        # Android Python builds may report sys.platform == "linux". Detect the
+        # Android runtime marker and fall back to a real HTTPS reachability test.
+        with patch.object(connectivity.sys, "platform", "linux"):
+            with patch.dict("os.environ", {"ANDROID_ARGUMENT": "/data/data/org.jyotisangam"}):
+                with patch.object(connectivity, "_android_internet_validated", side_effect=RuntimeError("Java bridge unavailable")):
+                    with patch.object(connectivity, "_https_internet_reachable", return_value=True):
+                        self.assertTrue(connectivity.internet_is_available())
+
+        # Keep the online-only gate closed when neither Android validation nor
+        # the external HTTPS probe can verify internet access.
+        with patch.object(connectivity.sys, "platform", "linux"):
+            with patch.dict("os.environ", {"ANDROID_ARGUMENT": "/data/data/org.jyotisangam"}):
+                with patch.object(connectivity, "_android_internet_validated", return_value=False):
+                    with patch.object(connectivity, "_https_internet_reachable", return_value=False):
+                        self.assertFalse(connectivity.internet_is_available())
 
     def test_offline_mode_is_not_exposed_as_a_localized_feature(self):
         localization = (ROOT / "core" / "localization.py").read_text(encoding="utf-8")
