@@ -19,7 +19,7 @@ HEADINGS = {
         "distinct": "Themes appearing in one tradition only",
         "coverage": "Evidence coverage", "limitations": "Important limitations",
         "mantra_sanskrit": "Sanskrit", "mantra_bengali": "Bengali",
-        "mantra_roman": "English Roman transliteration", "mantra_hindi": "Hindi",
+        "mantra_roman": "English Roman transliteration", "mantra_hindi": "Hindi Script (Devanagari)",
         "caution": "This is a traditional, reflective framework—not a scientifically validated prediction, probability, diagnosis, or guarantee. Methods within one tradition are not independent confirmations. Palmistry uses manual observations only; palm photographs are not automatically interpreted.",
         "astro_summary": "Astrology methods are compared below. The synthesis gives greater weight to recurring chart themes while retaining method-specific differences and the model's calculation limits.",
         "num_summary": "Numerology values are shown side by side without labelling numbers as objectively good or bad. Repeated use of the same birth-date digits is not independent confirmation.",
@@ -46,7 +46,7 @@ HEADINGS = {
         "distinct": "শুধু একটি ঐতিহ্যে দেখা বিষয়",
         "coverage": "তথ্যের পরিধি", "limitations": "গুরুত্বপূর্ণ সীমাবদ্ধতা",
         "mantra_sanskrit": "সংস্কৃত", "mantra_bengali": "বাংলা",
-        "mantra_roman": "ইংরেজি রোমান উচ্চারণ", "mantra_hindi": "হিন্দি",
+        "mantra_roman": "ইংরেজি রোমান উচ্চারণ", "mantra_hindi": "হিন্দি লিপি (দেবনাগরী)",
         "caution": "এটি ঐতিহ্যভিত্তিক চিন্তামূলক কাঠামো—বৈজ্ঞানিকভাবে যাচাইকৃত ভবিষ্যদ্বাণী, সম্ভাবনা, রোগনির্ণয় বা নিশ্চয়তা নয়। একই ঐতিহ্যের একাধিক পদ্ধতি স্বাধীন প্রমাণ নয়। হস্তরেখা কেবল হাতে-লেখা পর্যবেক্ষণ ব্যবহার করে; ছবির স্বয়ংক্রিয় বিশ্লেষণ হয় না।",
         "astro_summary": "নিচে জ্যোতিষের পদ্ধতিগুলি পাশাপাশি তুলনা করা হয়েছে। সমন্বিত ব্যাখ্যায় পুনরাবৃত্ত বিষয়গুলিকে গুরুত্ব দেওয়া হয়েছে, পাশাপাশি পদ্ধতিগত পার্থক্য ও গণনার সীমাবদ্ধতা বজায় রাখা হয়েছে।",
         "num_summary": "সংখ্যাগুলি পাশাপাশি দেখানো হয়েছে; কোনো সংখ্যাকে বস্তুনিষ্ঠভাবে ভালো বা খারাপ বলা হয়নি। একই জন্মতারিখের অঙ্ক পুনর্ব্যবহার স্বাধীন নিশ্চিতকরণ নয়।",
@@ -73,7 +73,7 @@ HEADINGS = {
         "distinct": "केवल एक परंपरा में दिखाई देने वाले विषय",
         "coverage": "साक्ष्य उपलब्धता", "limitations": "महत्वपूर्ण सीमाएँ",
         "mantra_sanskrit": "संस्कृत", "mantra_bengali": "बंगाली",
-        "mantra_roman": "अंग्रेज़ी रोमन लिप्यंतरण", "mantra_hindi": "हिन्दी",
+        "mantra_roman": "अंग्रेज़ी रोमन लिप्यंतरण", "mantra_hindi": "हिन्दी लिपि (देवनागरी)",
         "caution": "यह पारंपरिक चिंतन का ढाँचा है—वैज्ञानिक रूप से प्रमाणित भविष्यवाणी, संभावना, निदान या गारंटी नहीं। एक ही परंपरा की कई विधियाँ स्वतंत्र पुष्टि नहीं हैं। हस्तरेखा केवल मैन्युअल अवलोकनों पर आधारित है; फोटो का स्वचालित विश्लेषण नहीं होता।",
         "astro_summary": "नीचे ज्योतिषीय विधियों की साथ-साथ तुलना है। संश्लेषण में दोहराए गए संकेतों को महत्व दिया गया है, साथ ही पद्धतिगत अंतर और गणना की सीमाएँ भी रखी गई हैं।",
         "num_summary": "अंक साथ-साथ दिखाए गए हैं; किसी अंक को वस्तुनिष्ठ रूप से अच्छा या बुरा नहीं कहा गया। जन्म-तिथि के समान अंकों का दोबारा उपयोग स्वतंत्र पुष्टि नहीं है।",
@@ -196,6 +196,7 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
     sections.append(_table(_numerology_rows(numerology), labels, code) if numerology else labels["no_data"])
     sections.extend(["", "[b]" + labels["num_synthesis"] + "[/b]", labels["num_summary"]])
     if numerology:
+        key_values = []
         for method, data in numerology.items():
             vals = {k: v for k, v in data.items()
                     if k in ("life_path", "expression", "name_number", "soul_urge",
@@ -203,15 +204,41 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
                              "maturity_number", "moolank", "bhagyank", "personal_year")}
             if vals:
                 sections.append("• " + method + ": " + _clean(vals))
+                for key in ("life_path", "moolank", "bhagyank"):
+                    if isinstance(data.get(key), int):
+                        key_values.append((method, key, data[key]))
+        if key_values:
+            sections.append("• Core-number comparison: " + "; ".join(
+                method + " " + key + "=" + str(value)
+                for method, key, value in key_values
+            ))
+            sections.append("• Integration: where methods reuse the full birth-date digit sum, treat matching values as shared-input agreement rather than independent confirmation.")
 
     sections.extend(["", "[b]" + labels["palm"] + "[/b]"])
     palm_rows = _palm_rows(palms)
     sections.append(_table(palm_rows, labels, code) if palm_rows else labels["no_data"])
     sections.extend(["", "[b]" + labels["palm_synthesis"] + "[/b]", labels["palm_summary"]])
+    from core.integrated_engine import PALM_THEME, THEME_LABELS
+    hand_theme_sets = {}
     for hand in ("left", "right"):
         observed = {k: v for k, v in (palms or {}).get(hand, {}).items()
                     if v not in ("not_observed", "unclear", None, [], "")}
         sections.append("• " + hand.title() + " hand: " + _clean(observed or "No clear observations entered."))
+        themes = set()
+        for feature, value in observed.items():
+            if feature == "mounts":
+                continue
+            themes.update(PALM_THEME.get(feature, {}).get(value, set()))
+        hand_theme_sets[hand] = themes
+    shared_palm = sorted(hand_theme_sets["left"] & hand_theme_sets["right"])
+    distinct_palm = sorted(hand_theme_sets["left"] ^ hand_theme_sets["right"])
+    sections.append("• Bilateral themes echoed by both hands: " + _clean(
+        [THEME_LABELS.get(x, x.replace("_", " ")) for x in shared_palm] or "No shared mapped theme."
+    ))
+    sections.append("• Hand-specific themes to keep distinct: " + _clean(
+        [THEME_LABELS.get(x, x.replace("_", " ")) for x in distinct_palm] or "No distinct mapped theme."
+    ))
+    sections.append("• These are traditional descriptive associations only; no line, health, lifespan or event inference is made from photographs.")
 
     sections.extend(["", "[b]" + labels["combined"] + "[/b]"])
     combined_rows = []
