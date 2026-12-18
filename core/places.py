@@ -69,7 +69,10 @@ def geocode(place):
 
 
 def local_to_utc(date_text, time_text, lat, lon, place):
-    local = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M")
+    try:
+        local = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        local = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M")
     try:
         from zoneinfo import ZoneInfo
         from timezonefinder import TimezoneFinder
