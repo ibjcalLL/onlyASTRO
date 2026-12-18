@@ -28,6 +28,7 @@ from core.forecast_engine import build_future_forecast
 from core.comparative_readings import palm_input_status
 from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report
 from core.output_localization import localize_report_output
+from core.report_export import export_xml, export_pdf
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -393,6 +394,7 @@ class JyotiSangamApp(App):
         self.title="JyotiSangam"
         self.report_text=""
         self.report_history=[]
+        self.last_report_metadata={}
         # JyotiSangam has one permanent operating mode: online-only.
         self.nav_buttons={}
         register_ui_fonts()
@@ -443,7 +445,7 @@ class JyotiSangamApp(App):
         self.fields={}
         for key,hint,default in [
             ("name","Name",""),("date","Date of Birth (YYYY-MM-DD)",""),
-            ("time","Time of Birth (HH:MM, 24h)",""),("place","Place of Birth (City, Country)","")]:
+            ("time","Time of Birth (HH:MM:SS, 24h)",""),("place","Place of Birth (City, Country)","")]:
             field_label=Label(text=hint,color=(.88,.91,.98,1),halign="left",valign="middle",font_size="12sp",size_hint_y=None,height=dp(28) if compact_layout else 1)
             field_label.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
             field=TextInput(text=default,multiline=False,write_tab=False,size_hint_y=None,height=dp(48),background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
@@ -481,6 +483,10 @@ class JyotiSangamApp(App):
         report_actions=BoxLayout(size_hint_y=None,height=dp(42),spacing=dp(8))
         copy=Button(text="Copy report",background_normal="",background_color=(.14,.28,.43,1))
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
+        xml_button=Button(text="Export XML",background_normal="",background_color=(.14,.28,.43,1))
+        xml_button.bind(on_press=lambda *_:self.export_report("xml")); report_actions.add_widget(xml_button)
+        pdf_button=Button(text="Export PDF",background_normal="",background_color=(.14,.28,.43,1))
+        pdf_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(pdf_button)
         report_box.add_widget(report_actions)
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
         report_card.size_hint_y=1
@@ -552,9 +558,14 @@ class JyotiSangamApp(App):
             return
         if not all(data.values()):
             self.status.text="Please complete all four birth-detail fields."; return
-        try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
+        try: datetime.strptime(data["date"],"%Y-%m-%d")
+            try:
+                datetime.strptime(data["time"],"%H:%M:%S")
+            except ValueError:
+                datetime.strptime(data["time"],"%H:%M")
+                data["time"] += ":00"
         except ValueError:
-            self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
+            self.status.text="Use YYYY-MM-DD for date and HH:MM:SS (24-hour) for time."; return
         mode = self.report_mode.text
         reading_type = "Integrated reading" if mode == "Overall prediction" else self.reading_type.text
         if reading_type in ("Integrated reading", "Palmistry"):
@@ -634,6 +645,7 @@ class JyotiSangamApp(App):
         # The worker has already verified connectivity immediately before scheduling
         # this callback. Never perform a blocking network request on the UI thread.
         self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self.screen_manager.current="report"
+        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "ayanamsa": chart.get("ayanamsa", "")}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         self.report_history.insert(0,{"name":data["name"],"date":data["date"],"text":text})
@@ -723,6 +735,26 @@ class JyotiSangamApp(App):
     
         out.append(h["note"]); out.append(h["approx"])
         return "\n".join(out)
+    def export_report(self, format_name):
+        if not self.report_text:
+            self.status.text = "Generate a report before exporting."
+            return
+        try:
+            folder = os.path.join(self.user_data_dir, "reports")
+            os.makedirs(folder, exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            safe_name = "".join(ch for ch in self.last_report_metadata.get("name", "report") if ch.isalnum() or ch in "-_")[:40] or "report"
+            path = os.path.join(folder, "JyotiSangam_" + safe_name + "_" + stamp + "." + format_name)
+            if format_name == "xml":
+                export_xml(self.report_text, self.last_report_metadata, path)
+            elif format_name == "pdf":
+                export_pdf(self.report_text, self.last_report_metadata, path, self.last_report_metadata.get("language", "en"))
+            else:
+                raise ValueError("Unsupported report format.")
+            self.status.text = format_name.upper() + " saved: " + path
+        except Exception as exc:
+            self.status.text = "Export failed: " + str(exc)[:140]
+
     def copy_report(self,*_):
         if not self._require_internet(): return
         if self.report_text: Clipboard.copy(self.report_text); self.status.text="Report copied to clipboard."
