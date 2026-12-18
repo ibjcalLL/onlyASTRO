@@ -11,7 +11,7 @@ class ScriptFontTests(unittest.TestCase):
         self.assertIn("[font=JyotiBengali]ওঁ[/font]", rendered)
         self.assertIn("[font=JyotiBengali]নমঃ[/font]", rendered)
         self.assertIn("[font=JyotiDevanagari]हिन्दी[/font]", rendered)
-        self.assertIn("[font=JyotiDevanagari]नमः[/font]", rendered)
+        self.assertIn("[font=JyotiDevanagari]नमः।[/font]", rendered)
 
     def test_existing_kivy_markup_is_preserved(self):
         rendered = apply_script_fonts("[b]বাংলা[/b] English")
