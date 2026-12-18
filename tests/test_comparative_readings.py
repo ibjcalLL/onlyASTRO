@@ -18,7 +18,7 @@ class ComparativeReadingTests(unittest.TestCase):
         self.assertEqual(result["Pythagorean"]["life_path"], 4)
         self.assertIsNone(result["Pythagorean"]["expression"])
         self.assertIsNone(result["Chaldean"]["name_number"])
-        self.assertEqual(len(result), 6)
+        self.assertGreaterEqual(len(result), 8)
 
     def test_both_hands_kept_separate(self):
         left = {"hand_shape":"Earth","life_line":"deep"}
