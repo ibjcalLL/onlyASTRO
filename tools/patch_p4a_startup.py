@@ -97,7 +97,7 @@ new_init = """    PyStatus status = Py_InitializeFromConfig(&config);
 if "config.use_environment = 0;" in source or "Python stdlib path:" in source:
     raise SystemExit("startup path patch already present; refusing to patch twice")
 if old_paths not in source:
-    raise SystemExit("expected upstream Python 3.12 path block was not found")
+    raise SystemExit("expected pinned python-for-android startup path block was not found")
 if old_program not in source:
     raise SystemExit("expected PyConfig program-name block was not found")
 if old_init not in source:
