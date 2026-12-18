@@ -21,8 +21,7 @@ from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
 from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
-from core.places import geocode, local_to_utc, resolve_birthplace
-from core.offline_places import offline_geocode
+from core.places import local_to_utc, resolve_birthplace
 from core.report_policy import missing_report_fields
 from core.script_fonts import apply_script_fonts
 from core.localization import t, normalize_language
@@ -353,7 +352,7 @@ class JyotiSangamApp(App):
                 form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
 
-        # Palm photographs are optional and appear immediately below birth details.
+        # Required left/right palm photographs appear directly under the birth details.
         self.palm_photo_paths = {"left": None, "right": None}
         palm_photo_card = self._make_card(form_card, color=(.10,.09,.21,1))
         palm_photo_card.add_widget(Label(
@@ -777,7 +776,7 @@ class JyotiSangamApp(App):
         except Exception as exc:
             self.output.text=text; self.status.text="Report ready, but XML display/save failed: "+str(exc)[:120]
         self.screen_manager.current="report"
-        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("location_mode", "Not required"), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
+        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("resolved_location_mode", data.get("location_mode", "Not required")), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})
