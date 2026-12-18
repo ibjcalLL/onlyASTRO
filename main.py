@@ -15,7 +15,7 @@ from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
-from kivy.uix.spinner import Spinner
+from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
 from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
@@ -44,10 +44,25 @@ FONT_BENGALI = "assets/fonts/NotoSansBengali.ttf"
 FONT_DEVANAGARI = "assets/fonts/NotoSansDevanagari.ttf"
 
 def register_ui_fonts():
-    if os.path.exists(FONT_BENGALI):
+    if os.path.isfile(FONT_BENGALI):
         LabelBase.register(name="JyotiBengali", fn_regular=FONT_BENGALI)
-    if os.path.exists(FONT_DEVANAGARI):
+    else:
+        print("JYOTISANGAM_FONT_MISSING Bengali: " + FONT_BENGALI, flush=True)
+    if os.path.isfile(FONT_DEVANAGARI):
         LabelBase.register(name="JyotiDevanagari", fn_regular=FONT_DEVANAGARI)
+    else:
+        print("JYOTISANGAM_FONT_MISSING Devanagari: " + FONT_DEVANAGARI, flush=True)
+
+
+class ScriptSpinnerOption(SpinnerOption):
+    """Render each native-script language option with its matching font."""
+    def __init__(self, **kwargs):
+        value = kwargs.get("text", "")
+        if value == "বাংলা":
+            kwargs["font_name"] = "JyotiBengali"
+        elif value in ("हिन्दी", "हिंदी"):
+            kwargs["font_name"] = "JyotiDevanagari"
+        super().__init__(**kwargs)
 
 def mantra_welcome_screen():
     screen = Screen(name="welcome")
@@ -428,7 +443,8 @@ class JyotiSangamApp(App):
         form_card.add_widget(Label(text="[b][color=F5D88B]LOCATION LOOKUP[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
         form_card.add_widget(Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(42),font_size="10sp",halign="left"))
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
-        self.lang=Spinner(text="All three languages",values=("All three languages","English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1))
+        self.lang=Spinner(text="All three languages",values=("All three languages","English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="Roboto")
+        self.lang.bind(text=self._update_language_spinner_font)
         form_card.add_widget(self.lang)
         self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
@@ -500,6 +516,10 @@ class JyotiSangamApp(App):
         self.outer_manager.current = "dashboard"
         return self.outer_manager
     # All reports resolve birthplace coordinates through a live HTTPS lookup.
+    def _update_language_spinner_font(self, spinner, value):
+        code = normalize_language(value)
+        spinner.font_name = "JyotiBengali" if code == "bn" else "JyotiDevanagari" if code == "hi" else "Roboto"
+
     def selected_lang(self):
         return "multi" if self.lang.text=="All three languages" else normalize_language(self.lang.text)
     def generate(self,*_):
@@ -527,12 +547,24 @@ class JyotiSangamApp(App):
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
             numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"], data.get("left_palm"), data.get("right_palm"))
             remedy_list = build_cross_system_remedies(numerology, palm_inputs, remedy_list)
-            unified_lang = "en" if lang=="multi" else lang
-            unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, unified_lang)
-            text=self.format_report(data,place_label,chart,report,remedy_list,unified_lang,lat,lon, include_summary=False)
-            future = "\n\n".join(build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, code) for code in ("en","bn","hi")) if lang=="multi" else build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, lang)
-            text=unified+"\n\n"+text+"\n\n"+future
-            text="Location mode: Online only (internet connection required).\n\n"+text
+            languages = ("en", "bn", "hi") if lang == "multi" else (lang,)
+            report_sections = []
+            for code in languages:
+                unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, code)
+                localized_report = self.format_report(
+                    data, place_label, chart, report, remedy_list, code, lat, lon,
+                    include_summary=False,
+                )
+                future = build_future_forecast(
+                    chart, data["date"], numerology, palm_inputs, remedy_list, code
+                )
+                section = unified + "\n\n" + localized_report + "\n\n" + future
+                if code == "bn":
+                    section = "[font=JyotiBengali]" + section + "[/font]"
+                elif code == "hi":
+                    section = "[font=JyotiDevanagari]" + section + "[/font]"
+                report_sections.append(section)
+            text = "Location mode: Online only (internet connection required).\n\n" + "\n\n".join(report_sections)
             if not self._internet_available():
                 raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
