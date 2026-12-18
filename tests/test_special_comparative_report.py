@@ -69,7 +69,7 @@ class SpecialComparativeReportTests(unittest.TestCase):
             self.assertIn(mantra, report)
         self.assertLess(report.index("Sanskrit:"), report.index("Bengali:"))
         self.assertLess(report.index("Bengali:"), report.index("English Roman transliteration:"))
-        self.assertLess(report.index("English Roman transliteration:"), report.index("Hindi:"))
+        self.assertLess(report.index("English Roman transliteration:"), report.index("Hindi Script (Devanagari):"))
 
     def test_partial_inputs_do_not_crash(self):
         report = build_special_comparative_report(
