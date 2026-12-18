@@ -38,7 +38,7 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertIn("palm_photo_card = self._make_card(form_card", app)
         self.assertIn("# Palm photographs are optional", app)
         self.assertNotIn("Please attach BOTH palm photographs", app)
-        photo_block = app.split("# Palm photographs are optional", 1)[1].split('data["location_mode"]', 1)[0]
+        photo_block = app.split("# Palm photographs are optional references. Invalid optional files are skipped,", 1)[1].split('data["location_mode"]', 1)[0]
         self.assertIn("Skipped (optional)", photo_block)
         self.assertNotIn("return", photo_block)
 
