@@ -100,6 +100,16 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         )
 
 
+    def test_dashamahavidya_watermark_is_added_to_every_dashboard_screen(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertIn("def add_dashamahavidya_watermark(screen):", app)
+        self.assertIn("group.add(Color(.88, .70, .39, .075))", app)
+        self.assertIn("Line(circle=(cx, cy, radius)", app)
+        self.assertIn("add_dashamahavidya_watermark(home)", app)
+        self.assertIn("add_dashamahavidya_watermark(report_screen)", app)
+        self.assertIn("add_dashamahavidya_watermark(history_screen)", app)
+        self.assertIn("add_dashamahavidya_watermark(screen)", app)
+        self.assertIn("yantra-inspired", app)
     def test_multilingual_mantra_welcome_and_dashboard_theme(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "android.yml").read_text(encoding="utf-8")

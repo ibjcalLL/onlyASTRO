@@ -7,7 +7,7 @@ from kivy.metrics import dp
 from kivy.clock import Clock
 from kivy.core.clipboard import Clipboard
 from kivy.core.text import LabelBase
-from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import Color, RoundedRectangle, Line, InstructionGroup
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.scrollview import ScrollView
@@ -72,6 +72,41 @@ def mantra_welcome_screen():
         markup=True, font_size="11sp", size_hint_y=.10, halign="center", valign="middle"))
     screen.add_widget(layout)
     return screen
+def add_dashamahavidya_watermark(screen):
+    """Draw a low-contrast decorative ten-petal yantra-inspired dashboard motif."""
+    group = InstructionGroup()
+    def redraw(*_):
+        group.clear()
+        cx, cy = screen.x + screen.width * .5, screen.y + screen.height * .52
+        radius = min(screen.width, screen.height) * .34
+        if radius <= 0: return
+        group.add(Color(.88, .70, .39, .075))
+        group.add(Line(circle=(cx, cy, radius), width=dp(1.0)))
+        group.add(Line(circle=(cx, cy, radius * .76), width=dp(.8)))
+        group.add(Line(circle=(cx, cy, radius * .22), width=dp(.8)))
+        import math
+        star = []
+        for index in range(20):
+            angle = math.pi * 2 * index / 20 - math.pi / 2
+            r = radius * (1.0 if index % 2 == 0 else .56)
+            star.extend((cx + math.cos(angle) * r, cy + math.sin(angle) * r))
+        group.add(Line(points=star + star[:2], width=dp(.9)))
+        for index in range(10):
+            angle = math.pi * 2 * index / 10 - math.pi / 2
+            side = angle + math.pi / 2
+            p1 = (cx + math.cos(angle) * radius * .22, cy + math.sin(angle) * radius * .22)
+            p2 = (cx + math.cos(angle) * radius * .76, cy + math.sin(angle) * radius * .76)
+            p3 = (cx + math.cos(angle) * radius * .52 + math.cos(side) * radius * .13, cy + math.sin(angle) * radius * .52 + math.sin(side) * radius * .13)
+            p4 = (cx + math.cos(angle) * radius * .52 - math.cos(side) * radius * .13, cy + math.sin(angle) * radius * .52 - math.sin(side) * radius * .13)
+            group.add(Line(points=[p1[0],p1[1],p3[0],p3[1],p2[0],p2[1],p4[0],p4[1],p1[0],p1[1]], width=dp(.75)))
+        up = [cx,cy+radius*.68,cx-radius*.59,cy-radius*.34,cx+radius*.59,cy-radius*.34,cx,cy+radius*.68]
+        down = [cx,cy-radius*.68,cx-radius*.59,cy+radius*.34,cx+radius*.59,cy+radius*.34,cx,cy-radius*.68]
+        group.add(Line(points=up, width=dp(.8)))
+        group.add(Line(points=down, width=dp(.8)))
+    screen.canvas.before.add(group)
+    screen.bind(pos=redraw, size=redraw)
+    redraw()
+    return group
 def safe_markup(value):
     """Escape untrusted values before inserting them into Kivy markup labels."""
     return str(value).replace("&", "&amp;").replace("[", "&bl;").replace("]", "&br;")
@@ -236,6 +271,7 @@ class JyotiSangamApp(App):
             button.background_color=(.88,.70,.39,1) if key==name else (.16,.17,.32,1)
     def _build_info_dashboard(self, name, title, subtitle, sections, action=None):
         screen=Screen(name=name)
+        add_dashamahavidya_watermark(screen)
         outer=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
         scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         content=BoxLayout(orientation="vertical",spacing=dp(11),size_hint_y=None)
@@ -324,6 +360,7 @@ class JyotiSangamApp(App):
         nav_scroll.add_widget(nav)
         root.add_widget(nav_scroll)
         home=Screen(name="home")
+        add_dashamahavidya_watermark(home)
         home_box=BoxLayout(orientation="vertical",spacing=dp(10))
         home_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         home_content=BoxLayout(orientation="vertical",spacing=dp(12),size_hint_y=None)
@@ -356,6 +393,7 @@ class JyotiSangamApp(App):
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
+        add_dashamahavidya_watermark(report_screen)
         report_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
         report_actions=BoxLayout(size_hint_y=None,height=dp(42),spacing=dp(8))
         copy=Button(text="Copy report",background_normal="",background_color=(.14,.28,.43,1))
@@ -370,6 +408,7 @@ class JyotiSangamApp(App):
         report_scroll.add_widget(self.output); report_card.add_widget(report_scroll)
         report_screen.add_widget(report_box)
         history_screen=Screen(name="history")
+        add_dashamahavidya_watermark(history_screen)
         history_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
         history_title=Label(text="[b][color=F5D88B]SESSION REPORT HISTORY[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
         history_box.add_widget(history_title)
