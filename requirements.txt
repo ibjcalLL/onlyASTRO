@@ -1,1 +1,3 @@
+# Android runtime CPython and hostpython are pinned in buildozer.spec.
+# This file contains pip-installed project/test dependencies only.
 Kivy==2.3.1
