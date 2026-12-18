@@ -27,6 +27,7 @@ from core.unified_reading import calculate_report_inputs, build_unified_section,
 from core.forecast_engine import build_future_forecast
 from core.comparative_readings import palm_input_status
 from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report
+from core.output_localization import localize_report_output
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -614,6 +615,7 @@ class JyotiSangamApp(App):
                 section = build_numerology_report(numerology, code)
             else:
                 section = build_palmistry_report(palm_inputs, code)
+            section = localize_report_output(section, code)
             if code == "bn":
                 section = "[font=JyotiBengali]" + section + "[/font]"
             elif code == "hi":
