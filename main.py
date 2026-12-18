@@ -488,7 +488,7 @@ class JyotiSangamApp(App):
             unified_lang = "en" if lang=="multi" else lang
             unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, unified_lang)
             text=self.format_report(data,place_label,chart,report,remedy_list,unified_lang,lat,lon, include_summary=False)
-            future = "\\n\\n".join(build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, code) for code in ("en","bn","hi")) if lang=="multi" else build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, lang)
+            future = "\n\n".join(build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, code) for code in ("en","bn","hi")) if lang=="multi" else build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, lang)
             text=unified+"\n\n"+text+"\n\n"+future
             text="Location mode: Online only (internet connection required).\n\n"+text
             if not self._internet_available():
