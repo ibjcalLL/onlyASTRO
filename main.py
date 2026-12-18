@@ -613,9 +613,12 @@ class JyotiSangamApp(App):
         for hand in ("left", "right"):
             photo_path = (getattr(self, "palm_photo_paths", {}) or {}).get(hand)
             if photo_path:
-                valid_photo = os.path.isfile(photo_path)
-                if valid_photo:
-                    valid_photo = 0 < os.path.getsize(photo_path) <= 12 * 1024 * 1024
+                try:
+                    valid_photo = os.path.isfile(photo_path) and (
+                        0 < os.path.getsize(photo_path) <= 12 * 1024 * 1024
+                    )
+                except OSError:
+                    valid_photo = False
                 if valid_photo:
                     data[hand + "_palm_photo"] = photo_path
                 else:
