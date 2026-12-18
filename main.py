@@ -21,12 +21,13 @@ from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
 from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
-from core.connectivity import internet_is_available, internet_diagnostics
 from core.places import geocode, local_to_utc
+from core.offline_places import offline_geocode
+from core.report_policy import missing_report_fields
+from core.script_fonts import apply_script_fonts
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
 from core.forecast_engine import build_future_forecast
-from core.comparative_readings import palm_input_status
 from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report
 from core.output_localization import localize_report_output
 from core.report_export import export_xml, export_pdf
@@ -151,18 +152,16 @@ def translated_bullet(kind,row,lang):
     return f'{p}-related themes in house {h} may call for care and patience.'
 class JyotiSangamApp(App):
     def on_start(self):
-        self._connection_popup = None
-        self._connection_popup_open = False
-        self._connectivity_check_running = False
-        self._connectivity_generation = 0
-        # Lock the interface immediately; unlock only after a successful check.
-        self._show_connection_gate("Checking your internet connection…")
-        self._connectivity_event = Clock.schedule_interval(self._refresh_connectivity, 3.0)
-        self._refresh_connectivity()
+        # App access is available without a network. Online lookup is the default,
+        # while the user may switch to the bundled offline location gazetteer.
+        if hasattr(self, "status"):
+            self.status.text = "Ready • Online mode is default; Offline mode is available."
+        if hasattr(self, "outer_manager") and not getattr(self, "_welcome_shown", False):
+            self._welcome_shown = True
+            Clock.schedule_once(lambda dt: self._begin_welcome(), .15)
 
     def on_resume(self):
-        self._show_connection_gate("Checking your internet connection…")
-        self._refresh_connectivity()
+        # Returning from the photo picker or background must not trigger a network gate.
         return True
 
     def on_stop(self):
@@ -170,152 +169,16 @@ class JyotiSangamApp(App):
         if event is not None:
             event.cancel()
 
-    def _internet_available(self):
-        try:
-            return internet_is_available() is True
-        except Exception:
-            return False
-
-    def _format_connectivity_diagnostics(self, diagnostics):
-        if not diagnostics:
-            return "Diagnostics are not available yet."
-        lines = [
-            "Android detected: " + ("YES" if diagnostics.get("android_detected") else "NO"),
-            "Android network: " + str(diagnostics.get("android_validation", "not checked")),
-            "HTTPS probe: " + ("reachable" if diagnostics.get("https_reachable") else "failed"),
-        ]
-        if diagnostics.get("https_status") is not None:
-            lines.append("HTTPS status: " + str(diagnostics["https_status"]))
-        if diagnostics.get("android_error"):
-            lines.append("Android API error: " + diagnostics["android_error"][:220])
-        if diagnostics.get("https_error"):
-            lines.append("HTTPS error: " + diagnostics["https_error"][:220])
-        return "\n".join(lines)
-
-    def _copy_connectivity_diagnostics(self, *_):
-        text = self._format_connectivity_diagnostics(getattr(self, "_last_connectivity_diagnostics", None))
-        Clipboard.copy("JyotiSangam connectivity diagnostics\n" + text)
-        self._connection_label.text = "Diagnostics copied. Share this text for troubleshooting.\n\n" + text
-
-    def _show_connection_gate(self, message):
-        popup = getattr(self, "_connection_popup", None)
-        display = message
-        diagnostics = getattr(self, "_last_connectivity_diagnostics", None)
-        if diagnostics and not diagnostics.get("connected"):
-            display += "\n\n" + self._format_connectivity_diagnostics(diagnostics)
-        if popup is not None and getattr(self, "_connection_popup_open", False):
-            if getattr(self, "_connection_message", None) != display:
-                self._connection_message = display
-                self._connection_label.text = display
-            return
-        if getattr(self, "root", None) is None:
-            return
-        content = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(14))
-        self._connection_label = Label(
-            text=display, halign="center", valign="middle", font_size="12sp",
-            color=(.12,.16,.23,1),
-        )
-        content.add_widget(self._connection_label)
-        retry = Button(text="Retry connection", size_hint_y=None, height=dp(44))
-        copy_button = Button(text="Copy diagnostics", size_hint_y=None, height=dp(40))
-        content.add_widget(retry)
-        content.add_widget(copy_button)
-        popup = Popup(
-            title="Internet connection required", content=content,
-            size_hint=(.94,.68), auto_dismiss=False,
-        )
-        retry.bind(on_release=lambda *_: self._refresh_connectivity())
-        copy_button.bind(on_release=self._copy_connectivity_diagnostics)
-        popup.bind(
-            on_open=lambda *_: setattr(self, "_connection_popup_open", True),
-            on_dismiss=lambda *_: setattr(self, "_connection_popup_open", False),
-        )
-        self._connection_popup = popup
-        self._connection_message = display
-        popup.open()
-
-    def _apply_connectivity_result(self, connected, generation=None, diagnostics=None):
-        if diagnostics is not None:
-            self._last_connectivity_diagnostics = diagnostics
-        if generation is not None:
-            if generation != self._connectivity_generation:
-                return
-            self._connectivity_check_running = False
-        popup = getattr(self, "_connection_popup", None)
-        if connected:
-            if popup is not None and getattr(self, "_connection_popup_open", False):
-                popup.dismiss()
-            self._connection_popup = None
-            self._connection_popup_open = False
-            self._connection_message = None
-            if hasattr(self, "status") and self.status.text.startswith("Internet connection required"):
-                self.status.text = "Internet connected. JyotiSangam is ready."
-            if not getattr(self, "_welcome_shown", False) and hasattr(self, "outer_manager"):
-                self._welcome_shown = True
-                Clock.schedule_once(lambda dt: self._begin_welcome(), .15)
-            return
-        self._show_connection_gate(
-            "JyotiSangam requires an active, validated internet connection. "
-            "Turn on Wi-Fi or mobile data, then tap Retry."
-        )
-        if hasattr(self, "status"):
-            self.status.text = "Internet connection required • Connect and retry."
-
-    def _refresh_connectivity(self, *_):
-        # Never run a desktop HTTPS probe on Kivy's UI thread or overlap probes.
-        if getattr(self, "_connectivity_check_running", False):
-            return
-        self._connectivity_generation += 1
-        generation = self._connectivity_generation
-        self._connectivity_check_running = True
-
-        def check():
-            try:
-                diagnostics = internet_diagnostics()
-                connected = diagnostics.get("connected") is True
-            except Exception as exc:
-                diagnostics = {
-                    "connected": False, "android_detected": False,
-                    "android_validation": "diagnostic check failed",
-                    "android_error": type(exc).__name__ + ": " + str(exc),
-                    "https_reachable": False, "https_status": None,
-                    "https_error": "",
-                }
-                connected = False
-            print("JYOTISANGAM_CONNECTIVITY " + repr(diagnostics), flush=True)
-            Clock.schedule_once(
-                lambda dt: self._apply_connectivity_result(connected, generation, diagnostics), 0
-            )
-
-        threading.Thread(target=check, daemon=True).start()
-
-    def _require_internet(self):
-        if self._internet_available():
-            # Invalidate any slower, older background result.
-            self._connectivity_generation += 1
-            self._connectivity_check_running = False
-            self._apply_connectivity_result(True)
-            return True
-        # A failed direct check supersedes any earlier in-flight success.
-        self._connectivity_generation += 1
-        self._connectivity_check_running = False
-        self._show_connection_gate(
-            "JyotiSangam requires an active, validated internet connection. "
-            "Turn on Wi-Fi or mobile data, then tap Retry."
-        )
-        self._refresh_connectivity()
-        return False
-
     def _begin_welcome(self):
-        if self._internet_available() and hasattr(self, "outer_manager"):
+        if hasattr(self, "outer_manager"):
             self.outer_manager.current = "welcome"
             Clock.schedule_once(lambda dt: self._enter_dashboard(), 3.8)
 
     def _enter_dashboard(self):
-        if self._internet_available() and hasattr(self, "outer_manager"):
+        if hasattr(self, "outer_manager"):
             self.outer_manager.current = "dashboard"
             if hasattr(self, "status"):
-                self.status.text = "Welcome to JyotiSangam. Enter birth details to begin."
+                self.status.text = "Welcome to JyotiSangam. Online is default; Offline is optional."
 
     def _make_card(self, parent, padding=dp(14), spacing=dp(9), color=PALETTE["surface"]):
         card=BoxLayout(orientation="vertical",padding=padding,spacing=spacing,size_hint_y=None)
@@ -329,8 +192,6 @@ class JyotiSangamApp(App):
         parent.add_widget(card)
         return card
     def _switch_screen(self, name, *_):
-        if not self._require_internet():
-            return
         self.screen_manager.current=name
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key==name else (.16,.17,.32,1)
@@ -397,7 +258,7 @@ class JyotiSangamApp(App):
         self.report_text=""
         self.report_history=[]
         self.last_report_metadata={}
-        # JyotiSangam has one permanent operating mode: online-only.
+        # Online is the default; Offline is an optional user-selected mode.
         self.nav_buttons={}
         register_ui_fonts()
         root=BoxLayout(orientation="vertical",padding=[dp(12),dp(10)],spacing=dp(9))
@@ -438,6 +299,40 @@ class JyotiSangamApp(App):
         intro_desc.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         intro.add_widget(intro_desc)
         intro.height=dp(110)
+        spec_card=self._make_card(home_content,color=(.10,.09,.21,1))
+        spec_card.add_widget(Label(
+            text="[b][color=F5D88B]APP SPECIFICATIONS & INNOVATIONS[/color][/b]",
+            markup=True, size_hint_y=None, height=dp(28), halign="left"))
+        spec_text = (
+            "• Comparative astrology: Vedic, Western, KP-inspired, Jaimini-inspired, "
+            "Vimshottari, D9, aspects, dignity and annual profection.\n"
+            "• Multi-method numerology with name numbers, life cycles and Lo Shu.\n"
+            "• Bilateral guided palmistry; palm photos are optional references, not AI readings.\n"
+            "• Unified comparison tables, evidence coverage, transparent limitations and remedies.\n"
+            "• Annual/monthly and long-range forecasts with practical action guidance.\n"
+            "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
+        )
+        spec_body=Label(text=apply_script_fonts(spec_text),color=(.84,.89,.97,1),font_size="11sp",
+                        size_hint_y=None,height=dp(200),halign="left",valign="top")
+        spec_body.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+        spec_card.add_widget(spec_body)
+        spec_card.height=dp(270)
+
+        mode_card=self._make_card(home_content,color=(.16,.12,.30,1))
+        mode_card.add_widget(Label(text="[b][color=F5D88B]LOCATION & CONNECTIVITY MODE[/color][/b]",
+                                   markup=True,size_hint_y=None,height=dp(28),halign="left"))
+        self.location_mode=Spinner(text="Online",values=("Online","Offline"),
+                                   size_hint_y=None,height=dp(44),background_normal="",
+                                   background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="13sp")
+        self.location_mode.bind(text=self._update_location_mode)
+        mode_card.add_widget(self.location_mode)
+        self.location_note=Label(text="",color=(.82,.87,.96,1),font_size="10sp",
+                                 size_hint_y=None,height=dp(48),halign="left",valign="middle")
+        self.location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+        mode_card.add_widget(self.location_note)
+        mode_card.height=dp(166)
+        self._update_location_mode(self.location_mode,self.location_mode.text)
+
         form_card=self._make_card(home_content,color=(.10,.09,.21,1))
         form_card.bind(minimum_height=form_card.setter("height"))
         form_card.add_widget(Label(text="[b][color=F5D88B]BIRTH DETAILS[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
@@ -458,14 +353,14 @@ class JyotiSangamApp(App):
                 form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
 
-        # Both palm photographs are mandatory at the home-page entry point.
+        # Palm photographs are optional and appear immediately below birth details.
         self.palm_photo_paths = {"left": None, "right": None}
-        palm_photo_card = self._make_card(home_content, color=(.10,.09,.21,1))
+        palm_photo_card = self._make_card(form_card, color=(.10,.09,.21,1))
         palm_photo_card.add_widget(Label(
-            text="[b][color=F5D88B]MANDATORY PALM PHOTOGRAPHS[/color][/b]",
+            text="[b][color=F5D88B]OPTIONAL PALM PHOTOGRAPHS[/color][/b]",
             markup=True, size_hint_y=None, height=dp(30), halign="center"))
         palm_photo_card.add_widget(Label(
-            text="Select clear, well-lit, full-palm photos for BOTH hands. Photos are attached as report references; palm-line interpretation is not yet automated.",
+            text="You may attach clear left- and right-hand photos as report references. Photos are optional; automatic palm-line recognition is not performed.",
             color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
             height=dp(48), halign="center", valign="middle"))
         photo_row = BoxLayout(orientation="horizontal", spacing=dp(8),
@@ -491,11 +386,7 @@ class JyotiSangamApp(App):
             photo_col.add_widget(choose)
             photo_row.add_widget(photo_col)
         palm_photo_card.add_widget(photo_row)
-        palm_photo_card.height = dp(260)
-        form_card.add_widget(Label(text="[b][color=F5D88B]LOCATION LOOKUP[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        location_note=Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(48),font_size="10sp",halign="center",valign="middle")
-        location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
-        form_card.add_widget(location_note)
+        palm_photo_card.height = dp(288)
         form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.report_mode=Spinner(text="Overall prediction",values=("Overall prediction","Detailed report"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="13sp")
         self.report_mode.bind(text=self._update_report_mode)
@@ -511,7 +402,7 @@ class JyotiSangamApp(App):
         form_card.add_widget(self.report_type_panel)
         self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Internet connection is required. If the connection is unavailable, reconnect and try again.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
+        hint=Label(text="Birth time and place are needed for Astrology, Integrated and Overall reports. Numerology needs name and date. Palmistry observations and photos are optional.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(48),halign="left",valign="middle")
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
@@ -558,11 +449,11 @@ class JyotiSangamApp(App):
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A compact control centre for language, connectivity and privacy.",
             [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
-             ("ONLINE-ONLY EXPERIENCE","An active validated internet connection is required for app access, place lookup and report generation."),
+             ("ONLINE & OFFLINE EXPERIENCE","Online place lookup is the default. Offline mode uses the bundled city gazetteer or manually entered coordinates; offline time-zone handling is approximate."),
              ("PRIVACY & REPORT HISTORY","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to Home","home"))
         root.add_widget(self.screen_manager)
-        self.status=Label(text="Checking internet connection…",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
+        self.status=Label(text="Ready • Online mode is default; Offline mode is available.",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
         self.status.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         root.add_widget(self.status)
         self.outer_manager = ScreenManager(transition=NoTransition())
@@ -573,13 +464,25 @@ class JyotiSangamApp(App):
         self._welcome_shown = False
         self.outer_manager.current = "dashboard"
         return self.outer_manager
-    # All reports resolve birthplace coordinates through a live HTTPS lookup.
+    # Astrology-based reports resolve birthplace online or from the offline gazetteer.
     def _update_language_spinner_font(self, spinner, value):
         code = normalize_language(value)
         spinner.font_name = "JyotiBengali" if code == "bn" else "JyotiDevanagari" if code == "hi" else "Roboto"
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
+
+    def _update_location_mode(self, spinner, value):
+        if value == "Offline":
+            note = ("Offline mode: use a supported city or latitude, longitude, UTC offset "
+                    "(example: 22.57, 88.36, 5.5). No internet is used; coverage and time zones are approximate.")
+        else:
+            note = ("Online mode (default): resolves the birthplace using the online place service. "
+                    "Internet is needed only for online place lookup.")
+        if hasattr(self, "location_note"):
+            self.location_note.text = note
+        if hasattr(self, "status"):
+            self.status.text = "Location mode: " + value + "."
 
     def _update_report_mode(self, spinner, value):
         detailed = value == "Detailed report"
@@ -681,72 +584,90 @@ class JyotiSangamApp(App):
 
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
-        if not self._require_internet():
-            return
-        if not all(data.values()):
-            self.status.text="Please complete all four birth-detail fields."; return
-        try:
-            datetime.strptime(data["date"],"%Y-%m-%d")
-            try:
-                datetime.strptime(data["time"],"%H:%M:%S")
-            except ValueError:
-                datetime.strptime(data["time"],"%H:%M")
-                data["time"] += ":00"
-        except ValueError:
-            self.status.text="Use YYYY-MM-DD for date and HH:MM:SS (24-hour) for time."; return
         mode = self.report_mode.text
-        # Both hand photographs are compulsory for every report/search mode.
+        reading_type = "Integrated reading" if mode == "Overall prediction" else self.reading_type.text
+        required = missing_report_fields(data, mode, reading_type)
+        if required:
+            self.status.text = "Required for this report: " + ", ".join(required) + "."
+            return
+        try:
+            if data.get("date"):
+                datetime.strptime(data["date"], "%Y-%m-%d")
+            if data.get("time"):
+                try:
+                    datetime.strptime(data["time"], "%H:%M:%S")
+                except ValueError:
+                    datetime.strptime(data["time"], "%H:%M")
+                    data["time"] += ":00"
+            if mode == "Overall prediction" or reading_type in ("Integrated reading", "Astrology"):
+                if not data.get("time"):
+                    raise ValueError("Enter birth time in HH:MM or HH:MM:SS format.")
+                if not data.get("place"):
+                    raise ValueError("Enter birthplace for an astrology-based report.")
+        except ValueError as exc:
+            self.status.text = "Check birth details: " + str(exc)[:150]
+            return
+
+        # Palm photographs are optional references. A missing photo never blocks a report.
         for hand in ("left", "right"):
             photo_path = (getattr(self, "palm_photo_paths", {}) or {}).get(hand)
-            if not photo_path or not os.path.isfile(photo_path):
-                self.status.text = "Please attach BOTH palm photographs. Missing: " + hand.title() + " hand."
-                return
-            if os.path.getsize(photo_path) > 12 * 1024 * 1024:
-                self.status.text = hand.title() + " palm photo exceeds the 12 MB limit."
-                return
-            data[hand + "_palm_photo"] = photo_path
-        reading_type = "Integrated reading" if mode == "Overall prediction" else self.reading_type.text
-        # Overall Prediction must be available from the four birth details alone.
-        # Palm observations enrich that report when entered, but must never block it.
-        if reading_type in ("Integrated reading", "Palmistry") and mode != "Overall prediction":
-            if not hasattr(self, "palm_fields"):
-                self.status.text="Palmistry input is unavailable. Open Integrated Insights and try again."; return
-            for hand in ("left", "right"):
-                data[hand+"_palm"] = {key: widget.text for key, widget in self.palm_fields[hand].items()}
-            palm_status = palm_input_status(data["left_palm"], data["right_palm"])
-            if not palm_status["ready"]:
-                missing = []
-                if not palm_status["left_provided"]: missing.append("Left Palm")
-                if not palm_status["right_provided"]: missing.append("Right Palm")
-                self.status.text="Required palm observations missing: " + " and ".join(missing) + ". Complete both hands first."; return
-        elif reading_type in ("Integrated reading", "Palmistry") and mode == "Overall prediction":
-            # Preserve any observations already supplied; otherwise mark them unknown.
-            data["left_palm"] = {
-                key: widget.text for key, widget in self.palm_fields["left"].items()
-            } if hasattr(self, "palm_fields") else {}
-            data["right_palm"] = {
-                key: widget.text for key, widget in self.palm_fields["right"].items()
-            } if hasattr(self, "palm_fields") else {}
-        else:
-            data["left_palm"] = {}
-            data["right_palm"] = {}
+            if photo_path:
+                if not os.path.isfile(photo_path):
+                    self.status.text = hand.title() + " palm photo is no longer accessible; remove or select it again."
+                    return
+                if os.path.getsize(photo_path) > 12 * 1024 * 1024:
+                    self.status.text = hand.title() + " palm photo exceeds the 12 MB limit."
+                    return
+                data[hand + "_palm_photo"] = photo_path
+
+        data["location_mode"] = self.location_mode.text if hasattr(self, "location_mode") else "Online"
+        data["left_palm"] = {
+            key: widget.text for key, widget in self.palm_fields["left"].items()
+        } if hasattr(self, "palm_fields") else {}
+        data["right_palm"] = {
+            key: widget.text for key, widget in self.palm_fields["right"].items()
+        } if hasattr(self, "palm_fields") else {}
         data["reading_type"] = reading_type
         data["report_mode"] = mode
-        self.generate_btn.disabled=True; self.status.text="Resolving place and calculating report…"
+        self.generate_btn.disabled=True
+        self.status.text="Calculating report • " + data["location_mode"] + " mode…"
         threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode,reading_type),daemon=True).start()
-    def _calculate(self,data,lang,mode="Detailed report",reading_type="Integrated reading"):
 
+    def _calculate(self,data,lang,mode="Detailed report",reading_type="Integrated reading"):
+        stage = "preparing report inputs"
         try:
-            if not self._internet_available():
-                raise ValueError("An active internet connection is required to run JyotiSangam.")
-            lat,lon,place_label=geocode(data["place"])
-            if not self._internet_available():
-                raise ValueError("Internet connection was lost during calculation. Reconnect and retry.")
-            utc=local_to_utc(data["date"],data["time"],lat,lon,place_label)
-            chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
-            numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"], data.get("left_palm"), data.get("right_palm"))
-            remedy_list = build_cross_system_remedies(numerology, palm_inputs, remedy_list)
             code = lang if lang in ("en", "bn", "hi") else "en"
+            chart = {}
+            report = {}
+            remedy_list = []
+            numerology, palm_inputs = calculate_report_inputs(
+                data.get("name", ""), data.get("date", ""),
+                data.get("left_palm"), data.get("right_palm")
+            )
+
+            astrology_required = (
+                mode == "Overall prediction" or
+                reading_type in ("Integrated reading", "Astrology")
+            )
+            if astrology_required:
+                stage = "resolving birthplace"
+                if data.get("location_mode", "Online") == "Offline":
+                    lat, lon, place_label, utc_offset = offline_geocode(data.get("place", ""))
+                    utc = local_to_utc(
+                        data["date"], data["time"], lat, lon, place_label,
+                        utc_offset_hours=utc_offset,
+                    )
+                else:
+                    lat, lon, place_label = geocode(data.get("place", ""))
+                    utc = local_to_utc(data["date"], data["time"], lat, lon, place_label)
+
+                stage = "calculating astrology"
+                chart = calculate_chart(utc, lat, lon)
+                report = synthesize(chart)
+                remedy_list = remedies(chart)
+                remedy_list = build_cross_system_remedies(numerology, palm_inputs, remedy_list)
+
+            stage = "building selected report"
             if mode == "Overall prediction":
                 section = build_overall_prediction(chart, numerology, palm_inputs, remedy_list, code)
                 section += "\n\n" + build_future_forecast(
@@ -774,40 +695,65 @@ class JyotiSangamApp(App):
                 section = build_numerology_report(numerology, code)
             else:
                 section = build_palmistry_report(palm_inputs, code)
-            # Append the unified comparative result to every report mode so users
-            # always receive the same four-domain comparison and remedy format.
+
             special_comparison = build_special_comparative_report(
                 chart, numerology, palm_inputs, remedy_list, code
             )
             section += "\n\n" + special_comparison
             section = localize_report_output(section, code)
-            if code == "bn":
-                section = "[font=JyotiBengali]" + section + "[/font]"
-            elif code == "hi":
-                section = "[font=JyotiDevanagari]" + section + "[/font]"
-            location_heading = {"en": "Location mode: Online only (internet connection required).", "bn": "অবস্থানের ধরন: শুধুমাত্র অনলাইন (ইন্টারনেট সংযোগ প্রয়োজন)।", "hi": "स्थान मोड: केवल ऑनलाइन (इंटरनेट कनेक्शन आवश्यक)।"}[code]
-            photo_note = {
-                "en": "Palm photo references attached: Left hand and Right hand. Photos are stored in app storage; line recognition is not automated.",
-                "bn": "হাতের ছবির রেফারেন্স সংযুক্ত: বাম হাত ও ডান হাত। ছবি অ্যাপের সংরক্ষণস্থলে রাখা হয়েছে; রেখা শনাক্তকরণ স্বয়ংক্রিয় নয়।",
-                "hi": "हथेली के फोटो संदर्भ संलग्न: बायाँ और दायाँ हाथ। तस्वीरें ऐप स्टोरेज में रखी गई हैं; रेखाओं की पहचान स्वचालित नहीं है।",
-            }[code]
-            text = location_heading + "\n\n" + photo_note + "\n\n" + section
-            if not self._internet_available():
-                raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
+
+            if not astrology_required:
+                location_heading = {
+                    "en": "Birthplace lookup is not required for this reading.",
+                    "bn": "এই পাঠের জন্য জন্মস্থানের অনলাইন অনুসন্ধান প্রয়োজন নেই।",
+                    "hi": "इस रीडिंग के लिए जन्मस्थान की खोज आवश्यक नहीं है।",
+                }[code]
+            elif data.get("location_mode", "Online") == "Offline":
+                location_heading = {
+                    "en": "Location mode: Offline bundled city/coordinate lookup (time-zone estimate may be approximate).",
+                    "bn": "অবস্থান মোড: অফলাইন শহর/স্থানাঙ্ক তালিকা (সময়-অঞ্চলের হিসাব আনুমানিক হতে পারে)।",
+                    "hi": "स्थान मोड: ऑफलाइन शहर/निर्देशांक सूची (समय-क्षेत्र का अनुमान लगभग हो सकता है)।",
+                }[code]
+            else:
+                location_heading = {
+                    "en": "Location mode: Online place lookup.",
+                    "bn": "অবস্থান মোড: অনলাইন স্থান অনুসন্ধান।",
+                    "hi": "स्थान मोड: ऑनलाइन स्थान खोज।",
+                }[code]
+
+            attached = [
+                hand.title() for hand in ("left", "right")
+                if data.get(hand + "_palm_photo")
+            ]
+            if attached:
+                hands = " and ".join(attached)
+                photo_note = {
+                    "en": "Optional palm photo reference(s) attached: " + hands + ". Photos are not automatically interpreted.",
+                    "bn": "ঐচ্ছিক হাতের ছবির রেফারেন্স সংযুক্ত: " + hands + "। ছবির স্বয়ংক্রিয় ব্যাখ্যা করা হয় না।",
+                    "hi": "वैकल्पिक हथेली फोटो संदर्भ संलग्न: " + hands + "। तस्वीरों का स्वचालित विश्लेषण नहीं होता।",
+                }[code]
+            else:
+                photo_note = {
+                    "en": "No palm photos attached. Photos are optional; manual palm observations are used when supplied.",
+                    "bn": "কোনো হাতের ছবি সংযুক্ত নেই। ছবি ঐচ্ছিক; ব্যবহারকারীর দেওয়া হস্তরেখার পর্যবেক্ষণ থাকলে তা ব্যবহার করা হয়।",
+                    "hi": "हथेली की कोई फोटो संलग्न नहीं है। फोटो वैकल्पिक हैं; दिए गए मैन्युअल अवलोकन उपयोग किए जाते हैं।",
+                }[code]
+            text = apply_script_fonts(location_heading + "\n\n" + photo_note + "\n\n" + section)
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
-            message=str(exc)
+            import traceback
+            traceback.print_exc()
+            message = stage + ": " + type(exc).__name__ + ": " + str(exc)
             Clock.schedule_once(lambda dt:self._error(message),0)
     def _error(self,message):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
-        # The worker has already verified connectivity immediately before scheduling
-        # this callback. Never perform a blocking network request on the UI thread.
+        # Calculation runs off the UI thread; only report display is scheduled here.
         self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self.screen_manager.current="report"
-        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
+        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("location_mode", "Not required"), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
-        self.report_history.insert(0,{"name":data["name"],"date":data["date"],"text":text})
+        self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})
         del self.report_history[20:]
     def format_report(self,data,place,chart,rep,remedies,lang,lat,lon,include_summary=True):
         headings={
@@ -901,7 +847,7 @@ class JyotiSangamApp(App):
             export_xml(self.report_text, self.last_report_metadata, xml_path)
             with open(xml_path, "r", encoding="utf-8") as handle:
                 xml_text = handle.read()
-            self.output.text = xml_text
+            self.output.text = apply_script_fonts(xml_text)
             self.screen_manager.current = "report"
             for key, button in self.nav_buttons.items():
                 button.background_color = (.88, .70, .39, 1) if key == "report" else (.16, .17, .32, 1)
@@ -925,7 +871,7 @@ class JyotiSangamApp(App):
             try:
                 export_xml(self.report_text, self.last_report_metadata, path)
                 with open(path, "r", encoding="utf-8") as handle:
-                    self.output.text = handle.read()
+                    self.output.text = apply_script_fonts(handle.read())
                 self.screen_manager.current = "report"
                 self.status.text = "XML report saved and displayed: " + path
             except Exception as exc:
@@ -940,13 +886,18 @@ class JyotiSangamApp(App):
             self.status.text = "Unsupported report format."
 
     def copy_report(self,*_):
-        if not self._require_internet(): return
-        if self.report_text: Clipboard.copy(self.report_text); self.status.text="Report copied to clipboard."
-        else: self.status.text="Generate a report first."
+        if self.report_text:
+            Clipboard.copy(self.report_text)
+            self.status.text="Report copied to clipboard."
+        else:
+            self.status.text="Generate a report first."
+
     def show_history(self,*_):
-        if not self._require_internet(): return
         records=self.report_history
-        self.history_output.text="\n\n".join("[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\n"+r.get("text","") for r in records) if records else "No reports in this session yet. Generate a report while connected to the internet."
+        self.history_output.text="\n\n".join(
+            "[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\n"+r.get("text","")
+            for r in records
+        ) if records else "No reports in this session yet."
         self._switch_screen("history")
         self.status.text=f"Showing {len(records)} session report(s)."
 if __name__=="__main__": JyotiSangamApp().run()

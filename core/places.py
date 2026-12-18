@@ -1,4 +1,4 @@
-"""Online-only place resolution for JyotiSangam stability testing."""
+"""Online birthplace lookup and local-time conversion for JyotiSangam."""
 import http.client
 import json
 import re
@@ -68,11 +68,14 @@ def geocode(place):
         ) from exc
 
 
-def local_to_utc(date_text, time_text, lat, lon, place):
+def local_to_utc(date_text, time_text, lat, lon, place, utc_offset_hours=None):
+    """Convert local birth time to UTC; offline mode may supply a fixed offset."""
     try:
         local = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M:%S")
     except ValueError:
         local = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M")
+    if utc_offset_hours is not None:
+        return (local - timedelta(hours=float(utc_offset_hours))).replace(tzinfo=timezone.utc)
     try:
         from zoneinfo import ZoneInfo
         from timezonefinder import TimezoneFinder

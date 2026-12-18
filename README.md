@@ -23,10 +23,12 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - Birth name, date, local time, and birthplace input
 - Selectable English, Bengali, and Hindi reports (birth-detail input remains in English)
 - Standalone Android APK; no browser is required
-- Mandatory validated internet connection to open and use the app; dashboards remain locked while offline
-- Continuous connectivity checks, reconnect/retry gate, and report cancellation when internet is lost
-- Online-only place lookup and report generation; no offline or hybrid runtime
-- No offline or hybrid location mode, saved-place cache, or manual-coordinate bypass
+- Online place lookup is the default; users may optionally select Offline mode
+- The app, navigation, report history and report export open without an internet connection
+- Offline astrology lookup includes a bundled city gazetteer and manual latitude/longitude with an optional UTC offset
+- Detailed Numerology needs name/date only; Palmistry can run from manual observations without place lookup
+- Palm photographs are optional references; automatic palm-photo recognition is not implemented
+- Noto Sans Bengali and Devanagari fonts are bundled and checked for required script glyphs
 - Session-only report history; reports are not persisted to local storage
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
 - Premium five-tab navigation: Home, Integrated Insights, Reports, History and Settings
@@ -60,7 +62,7 @@ The report-language selector supports English, বাংলা (Bengali), and �
 
 ## Location and privacy notes
 
-The entire application requires a validated active internet connection. On Android, JyotiSangam checks the active network for both INTERNET and VALIDATED capabilities, checks again when the app resumes, and rechecks every three seconds while running. If connectivity is lost, a non-dismissible connection gate blocks use until the user reconnects. Report generation checks connectivity before work, after place lookup, and before displaying results. If the phone is offline or the place service is unavailable, the app asks the user to reconnect and retry. There is no offline or hybrid lookup, saved-place cache, or manual-coordinate bypass. Report history is kept in memory for the current app session only and is cleared when the app closes. Only the birthplace query is sent to the place-lookup service; other birth details are processed by the app.
+Online is selected by default. In Online mode, astrology-based reports resolve the birthplace through OpenStreetMap Nominatim; an internet connection is needed for that lookup, but not to open the app or use other screens. If the service is unavailable, select Offline mode. Offline mode uses a bundled list of supported cities or manually entered coordinates. Coordinates may be entered as `latitude, longitude` or `latitude, longitude, UTC offset` (for example, `22.57, 88.36, 5.5`). The offline gazetteer is finite, and fixed UTC offsets do not model historical daylight-saving changes; use Online mode for broader lookup and more accurate time-zone handling. Detailed Numerology can be generated from name and date without a birthplace; Palmistry can be generated without birthplace or photos. Astrology, Integrated and Overall reports still require birth date, local birth time and birthplace. Report history remains in memory for the current session only. Only the birthplace query is sent to Nominatim when Online mode is selected; Offline mode performs location resolution locally.
 
 ## Roadmap
 
