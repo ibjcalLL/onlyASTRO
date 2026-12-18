@@ -105,7 +105,7 @@ jobs:
           )
           source = source.replace(
               old_url,
-              "url = 'https://files.pythonhosted.org/packages/f8/fa/ed71f3e750afb77497697641eb0194aeda069e271ce6d6931140f8787e0e69a/reportlab-4.4.4.tar.gz'".replace("ed71f3e750afb774976976", "ed71f3e750afb774976"),
+              "url = 'https://files.pythonhosted.org/packages/f8/fa/ed71f3e750afb77497641eb0194aeda069e271ce6d6931140f8787e0e69a/reportlab-4.4.4.tar.gz'",
               1,
           )
           # The ReportLab recipe's optional Type 1 font bundle is fetched from
