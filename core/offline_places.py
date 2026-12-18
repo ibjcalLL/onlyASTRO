@@ -1,7 +1,7 @@
 """Bundled offline city lookup for JyotiSangam.
 
 Coordinates and fixed standard UTC offsets are approximate reference data.
-Use Online mode when exact historical/DST-aware place resolution matters.
+Online mode provides broader place-name lookup; time-zone conversion may still be approximate.
 """
 import re
 

@@ -312,7 +312,7 @@ class JyotiSangamApp(App):
             "• Annual/monthly and long-range forecasts with practical action guidance.\n"
             "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
         )
-        spec_body=Label(text=apply_script_fonts(spec_text),color=(.84,.89,.97,1),font_size="11sp",
+        spec_body=Label(text=apply_script_fonts(spec_text),markup=True,color=(.84,.89,.97,1),font_size="11sp",
                         size_hint_y=None,height=dp(200),halign="left",valign="top")
         spec_body.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         spec_card.add_widget(spec_body)
@@ -477,8 +477,8 @@ class JyotiSangamApp(App):
             note = ("Offline mode: use a supported city or latitude, longitude, UTC offset "
                     "(example: 22.57, 88.36, 5.5). No internet is used; coverage and time zones are approximate.")
         else:
-            note = ("Online mode (default): resolves the birthplace using the online place service. "
-                    "Internet is needed only for online place lookup.")
+            note = ("Online mode (default): resolves a broader range of birthplaces online. "
+                    "Internet is needed only for lookup; time-zone conversion may still be approximate.")
         if hasattr(self, "location_note"):
             self.location_note.text = note
         if hasattr(self, "status"):
@@ -716,9 +716,9 @@ class JyotiSangamApp(App):
                 }[code]
             else:
                 location_heading = {
-                    "en": "Location mode: Online place lookup.",
-                    "bn": "অবস্থান মোড: অনলাইন স্থান অনুসন্ধান।",
-                    "hi": "स्थान मोड: ऑनलाइन स्थान खोज।",
+                    "en": "Location mode: Online place lookup; time-zone conversion may be approximate.",
+                    "bn": "অবস্থান মোড: অনলাইন স্থান অনুসন্ধান; সময়-অঞ্চলের রূপান্তর আনুমানিক হতে পারে।",
+                    "hi": "स्थान मोड: ऑनलाइन स्थान खोज; समय-क्षेत्र रूपांतरण अनुमानित हो सकता है।",
                 }[code]
 
             attached = [
