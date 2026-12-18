@@ -80,6 +80,8 @@ jobs:
           python tools/patch_p4a_startup.py "$P4A_DIR/pythonforandroid/bootstraps/common/build/jni/application/src/start.c"
           START_C="$P4A_DIR/pythonforandroid/bootstraps/common/build/jni/application/src/start.c"
           grep -q "Python stdlib path:" "$START_C"
+          grep -q "config.use_environment = 0;" "$START_C"
+          grep -q "config.user_site_directory = 0;" "$START_C"
           ! grep -q 'swprintf(wchar_zip_path' "$START_C"
           grep -Fqx 'p4a.source_dir = .p4a-source' <(grep '^p4a.source_dir' buildozer.spec)
           python -m pip install -e "$P4A_DIR"
