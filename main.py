@@ -588,9 +588,6 @@ class JyotiSangamApp(App):
     def _error(self,message):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
-        if not self._require_internet():
-            self.generate_btn.disabled=False
-            return
         # The worker has already verified connectivity immediately before scheduling
         # this callback. Never perform a blocking network request on the UI thread.
         self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self.screen_manager.current="report"
