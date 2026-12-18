@@ -101,7 +101,7 @@ def _palm_summary(palms, lang):
               if v not in ("not_observed","unclear",None,[], "")]
         if vals: observed.append(hand.title()+": "+", ".join(vals))
     return TEXT[lang]["palm"] + ((" • "+"; ".join(observed)) if observed else "")
-def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedies=None, lang="en", start_year=None, years=5):
+def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedies=None, lang="en", start_year=None, years=5, forecast_kind="both"):
     """Return 4 annual + 48 monthly action plans in en/bn/hi."""
     from datetime import date
     lang=lang if lang in TEXT else "en"
@@ -145,29 +145,32 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
         yearly[year]=(py,avg,month_scores)
         top=sorted(avg.items(),key=lambda x:x[1],reverse=True)
         labels={"career":t["career"],"marriage":t["marriage"],"business":t["business"],"money":t["money"],"study":t["study"],"travel":t["travel"]}
-        out.extend(["","[b]"+t["year"]+" "+str(year)+"[/b]","• "+t["personal"]+": "+str(py),
-          "• "+t["focus"]+": "+", ".join(labels[k] for k,v in top[:3]),
-          "• "+t["actions"]+": "+t["apply"]+" "+t["study"],
-          "• "+t["limits"]])
-    out.extend(["","[b]"+t["monthly"]+"[/b]"])
-    for year in forecast_years:
-        py,avg,month_scores=yearly[year]
-        for month in range(1,13):
-            hs=_transit_snapshot(year,month,asc)
-            scores=month_scores[month-1]
-            ranked=sorted(scores.items(),key=lambda x:x[1],reverse=True)
-            top=ranked[0][0]
-            status=t["good"] if scores[top]>=3 else t["mixed"] if scores[top]>=1 else t["care"]
-            pm=_root(py+month)
-            out.extend(["","[b]"+MONTHS[lang][month-1]+" "+str(year)+"[/b]  •  "+status,
-              "• "+t["monthnum"]+": "+str(pm),
-              "• "+t["career"]+": "+(t["apply"]+" "+t["interview"] if scores["career"]>=1 else t["interview"]+" "+t["apply"]),
-              "• "+t["marriage"]+": "+t["marriage"]+" "+("Review compatibility and consent; no guaranteed date is implied." if lang=="en" else "সামঞ্জস্য ও সম্মতি যাচাই করুন; নিশ্চিত তারিখ বোঝায় না।" if lang=="bn" else "अनुकूलता और सहमति जाँचें; कोई निश्चित तिथि नहीं।"),
-              "• "+t["business"]+": "+t["business"],
-              "• "+t["money"]+": "+t["money"],
-              "• "+t["study"]+": "+t["study"],
-              "• "+t["travel"]+": "+t["travel"],
-              "• "+t["avoid"]])
+        if forecast_kind in ("both", "yearly"):
+            out.extend(["","[b]"+t["year"]+" "+str(year)+"[/b]","• "+t["personal"]+": "+str(py),
+              "• "+t["focus"]+": "+", ".join(labels[k] for k,v in top[:3]),
+              "• "+t["actions"]+": "+t["apply"]+" "+t["study"],
+              "• "+t["limits"]])
+    if forecast_kind in ("both", "monthly"):
+        out.extend(["","[b]"+t["monthly"]+"[/b]"])
+    if forecast_kind in ("both", "monthly"):
+        for year in forecast_years:
+            py,avg,month_scores=yearly[year]
+            for month in range(1,13):
+                hs=_transit_snapshot(year,month,asc)
+                scores=month_scores[month-1]
+                ranked=sorted(scores.items(),key=lambda x:x[1],reverse=True)
+                top=ranked[0][0]
+                status=t["good"] if scores[top]>=3 else t["mixed"] if scores[top]>=1 else t["care"]
+                pm=_root(py+month)
+                out.extend(["","[b]"+MONTHS[lang][month-1]+" "+str(year)+"[/b]  •  "+status,
+                  "• "+t["monthnum"]+": "+str(pm),
+                  "• "+t["career"]+": "+(t["apply"]+" "+t["interview"] if scores["career"]>=1 else t["interview"]+" "+t["apply"]),
+                  "• "+t["marriage"]+": "+t["marriage"]+" "+("Review compatibility and consent; no guaranteed date is implied." if lang=="en" else "সামঞ্জস্য ও সম্মতি যাচাই করুন; নিশ্চিত তারিখ বোঝায় না।" if lang=="bn" else "अनुकूलता और सहमति जाँचें; कोई निश्चित तिथि नहीं।"),
+                  "• "+t["business"]+": "+t["business"],
+                  "• "+t["money"]+": "+t["money"],
+                  "• "+t["study"]+": "+t["study"],
+                  "• "+t["travel"]+": "+t["travel"],
+                  "• "+t["avoid"]])
     out.extend(["","[b]"+t["remedies"]+"[/b]",t["remedy_note"]])
     for item in (remedies or [])[:3]:
         mantra=item.get("mantra",())
