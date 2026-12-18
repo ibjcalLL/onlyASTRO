@@ -15,7 +15,9 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 from kivy.uix.spinner import Spinner
 from kivy.uix.screenmanager import ScreenManager, Screen
+from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
+from core.connectivity import internet_is_available
 from core.places import geocode, local_to_utc
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
@@ -45,6 +47,55 @@ def translated_bullet(kind,row,lang):
     if kind=="weak": return f'{p} may need conscious development in {s} (house {h}).'
     return f'{p}-related themes in house {h} may call for care and patience.'
 class JyotiSangamApp(App):
+    def on_start(self):
+        self._connection_popup = None
+        self._connectivity_event = Clock.schedule_interval(self._refresh_connectivity, 3.0)
+        self._refresh_connectivity()
+
+    def on_resume(self):
+        self._refresh_connectivity()
+        return True
+
+    def on_stop(self):
+        event = getattr(self, "_connectivity_event", None)
+        if event is not None:
+            event.cancel()
+
+    def _internet_available(self):
+        try:
+            return internet_is_available() is True
+        except Exception:
+            return False
+
+    def _refresh_connectivity(self, *_):
+        connected = self._internet_available()
+        popup = getattr(self, "_connection_popup", None)
+        if connected:
+            if popup is not None:
+                popup.dismiss()
+                self._connection_popup = None
+            if hasattr(self, "status") and self.status.text.startswith("Internet connection required"):
+                self.status.text = "Internet connected. JyotiSangam is ready."
+            return connected
+        if popup is None and getattr(self, "root", None) is not None:
+            content = BoxLayout(orientation="vertical", spacing=dp(14), padding=dp(16))
+            content.add_widget(Label(text="JyotiSangam requires an active internet connection to run. Turn on Wi-Fi or mobile data and tap Retry.", halign="center", valign="middle", color=(.12,.16,.23,1)))
+            retry = Button(text="Retry connection", size_hint_y=None, height=dp(46))
+            content.add_widget(retry)
+            popup = Popup(title="Internet connection required", content=content, size_hint=(.9,.48), auto_dismiss=False)
+            retry.bind(on_release=lambda *_: self._refresh_connectivity())
+            self._connection_popup = popup
+            popup.open()
+        if hasattr(self, "status"):
+            self.status.text = "Internet connection required • Connect and retry."
+        return False
+
+    def _require_internet(self):
+        if self._internet_available():
+            return True
+        self._refresh_connectivity()
+        return False
+
     def _make_card(self, parent, padding=dp(14), spacing=dp(9), color=(.075,.12,.22,1)):
         card=BoxLayout(orientation="vertical",padding=padding,spacing=spacing,size_hint_y=None)
         with card.canvas.before:
@@ -57,6 +108,8 @@ class JyotiSangamApp(App):
         parent.add_widget(card)
         return card
     def _switch_screen(self, name, *_):
+        if not self._require_internet():
+            return
         self.screen_manager.current=name
         for key,button in self.nav_buttons.items():
             button.background_color=(.78,.56,.22,1) if key==name else (.10,.17,.29,1)
@@ -240,6 +293,8 @@ class JyotiSangamApp(App):
         return normalize_language(self.lang.text)
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
+        if not self._require_internet():
+            return
         if not all(data.values()):
             self.status.text="Please complete all four birth-detail fields."; return
         try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
@@ -252,7 +307,11 @@ class JyotiSangamApp(App):
         threading.Thread(target=self._calculate,args=(data,self.selected_lang()),daemon=True).start()
     def _calculate(self,data,lang):
         try:
+            if not self._internet_available():
+                raise ValueError("An active internet connection is required to run JyotiSangam.")
             lat,lon,place_label=geocode(data["place"])
+            if not self._internet_available():
+                raise ValueError("Internet connection was lost during calculation. Reconnect and retry.")
             utc=local_to_utc(data["date"],data["time"],lat,lon,place_label)
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
             numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"], data.get("left_palm"), data.get("right_palm"))
@@ -261,6 +320,8 @@ class JyotiSangamApp(App):
             text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon, include_summary=False)
             text=unified+"\n\n"+text
             text="Location mode: Online only (internet connection required).\n\n"+text
+            if not self._internet_available():
+                raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
             message=str(exc)
@@ -268,6 +329,9 @@ class JyotiSangamApp(App):
     def _error(self,message):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _show_report(self,text,data,chart,report,lang):
+        if not self._require_internet():
+            self.generate_btn.disabled=False
+            return
         self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self._switch_screen("report")
         self.report_history.insert(0,{"name":data["name"],"date":data["date"],"text":text})
         del self.report_history[20:]
@@ -352,9 +416,11 @@ class JyotiSangamApp(App):
         out.append(h["note"]); out.append(h["approx"])
         return "\n".join(out)
     def copy_report(self,*_):
+        if not self._require_internet(): return
         if self.report_text: Clipboard.copy(self.report_text); self.status.text="Report copied to clipboard."
         else: self.status.text="Generate a report first."
     def show_history(self,*_):
+        if not self._require_internet(): return
         records=self.report_history
         self.history_output.text="\n\n".join("[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\n"+r.get("text","") for r in records) if records else "No reports in this session yet. Generate a report while connected to the internet."
         self._switch_screen("history")
