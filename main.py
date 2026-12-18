@@ -4,6 +4,7 @@ import os
 from datetime import datetime
 from kivy.app import App
 from kivy.metrics import dp
+from kivy.core.window import Window
 from kivy.clock import Clock
 from kivy.core.clipboard import Clipboard
 from kivy.core.text import LabelBase
@@ -407,10 +408,10 @@ class JyotiSangamApp(App):
         nav=BoxLayout(size_hint=(None,None),height=dp(43),spacing=dp(6),padding=[0,0,dp(4),0])
         nav.bind(minimum_width=nav.setter("width"))
         self.screen_manager=ScreenManager()
-        nav_items=(("home","✦ Overview"),("astrology","☼ Astrology"),("numerology","№ Numerology"),
-                   ("palmistry","✋ Palmistry"),("report","▤ Reports"),("history","◷ History"),("settings","⚙ Settings"))
+        nav_items=(("home","Overview"),("astrology","Astrology"),("numerology","Numerology"),
+                   ("palmistry","Palmistry"),("report","Reports"),("history","History"),("settings","Settings"))
         for name,label in nav_items:
-            b=Button(text=label,size_hint=(None,None),size=(dp(116),dp(43)),font_size="11sp",bold=True,
+            b=Button(text=label,size_hint=(None,None),size=(dp(126),dp(43)),font_size="11sp",bold=True,
                      background_normal="",background_color=(.88,.70,.39,1) if name=="home" else (.16,.17,.32,1),color=(1,1,1,1))
             if name=="history": b.bind(on_press=self.show_history)
             else: b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
@@ -424,25 +425,37 @@ class JyotiSangamApp(App):
         home_content=BoxLayout(orientation="vertical",spacing=dp(12),size_hint_y=None)
         home_content.bind(minimum_height=home_content.setter("height"))
         intro=self._make_card(home_content,color=(.16,.12,.30,1))
-        intro.add_widget(Label(text="[b][color=F5D88B]Your cosmic overview starts here[/color][/b]",markup=True,font_size="17sp",size_hint_y=None,height=dp(30),halign="left"))
-        intro.add_widget(Label(text="A thoughtful comparison of Indian and international astrology traditions, in one elegant space.",color=(.82,.87,.96,1),font_size="12sp",size_hint_y=None,height=dp(38),halign="left"))
-        intro.height=dp(100)
+        intro_title=Label(text="[b][color=F5D88B]Your cosmic overview starts here[/color][/b]",markup=True,font_size="17sp",size_hint_y=None,height=dp(34),halign="center",valign="middle")
+        intro_title.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+        intro.add_widget(intro_title)
+        intro_desc=Label(text="A thoughtful comparison of Indian and international astrology traditions, in one elegant space.",color=(.82,.87,.96,1),font_size="12sp",size_hint_y=None,height=dp(48),halign="center",valign="middle")
+        intro_desc.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+        intro.add_widget(intro_desc)
+        intro.height=dp(110)
         form_card=self._make_card(home_content,color=(.10,.09,.21,1))
-        form_card.height=dp(470)
-        form_card.add_widget(Label(text="[b][color=F5D88B]BIRTH DETAILS[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="left"))
-        form=GridLayout(cols=2,spacing=dp(8),size_hint_y=None,row_default_height=dp(48),row_force_default=True)
+        form_card.bind(minimum_height=form_card.setter("height"))
+        form_card.add_widget(Label(text="[b][color=F5D88B]BIRTH DETAILS[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
+        compact_layout = Window.width < dp(520)
+        form=GridLayout(cols=1 if compact_layout else 2,spacing=dp(8),size_hint_y=None,row_default_height=dp(48),row_force_default=True)
         form.bind(minimum_height=form.setter("height"))
         self.fields={}
         for key,hint,default in [
             ("name","Name",""),("date","Date of Birth (YYYY-MM-DD)","1990-01-01"),
             ("time","Time of Birth (HH:MM, 24h)","12:00"),("place","Place of Birth (City, Country)","Kolkata, India")]:
-            form.add_widget(Label(text=hint,color=(.88,.91,.98,1),halign="left",valign="middle",font_size="12sp"))
-            field=TextInput(text=default,multiline=False,write_tab=False,background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
-            self.fields[key]=field; form.add_widget(field)
+            field_label=Label(text=hint,color=(.88,.91,.98,1),halign="left",valign="middle",font_size="12sp",size_hint_y=None,height=dp(28) if compact_layout else 1)
+            field_label.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+            field=TextInput(text=default,multiline=False,write_tab=False,size_hint_y=None,height=dp(48),background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
+            self.fields[key]=field
+            if compact_layout:
+                form.add_widget(field_label); form.add_widget(field)
+            else:
+                form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
-        form_card.add_widget(Label(text="[b][color=F5D88B]LOCATION LOOKUP[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
-        form_card.add_widget(Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(42),font_size="10sp",halign="left"))
-        form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
+        form_card.add_widget(Label(text="[b][color=F5D88B]LOCATION LOOKUP[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
+        location_note=Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(48),font_size="10sp",halign="center",valign="middle")
+        location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+        form_card.add_widget(location_note)
+        form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.lang=Spinner(text="All three languages",values=("All three languages","English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="Roboto")
         self.lang.bind(text=self._update_language_spinner_font)
         form_card.add_widget(self.lang)
@@ -505,7 +518,8 @@ class JyotiSangamApp(App):
              ("Privacy","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to overview","home"))
         root.add_widget(self.screen_manager)
-        self.status=Label(text="Checking internet connection…",size_hint_y=None,height=dp(32),color=PALETTE["muted"],font_size="11sp")
+        self.status=Label(text="Checking internet connection…",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
+        self.status.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         root.add_widget(self.status)
         self.outer_manager = ScreenManager(transition=NoTransition())
         self.outer_manager.add_widget(mantra_welcome_screen())
@@ -577,7 +591,11 @@ class JyotiSangamApp(App):
         if not self._require_internet():
             self.generate_btn.disabled=False
             return
-        self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self._switch_screen("report")
+        # The worker has already verified connectivity immediately before scheduling
+        # this callback. Never perform a blocking network request on the UI thread.
+        self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self.screen_manager.current="report"
+        for key,button in self.nav_buttons.items():
+            button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         self.report_history.insert(0,{"name":data["name"],"date":data["date"],"text":text})
         del self.report_history[20:]
     def format_report(self,data,place,chart,rep,remedies,lang,lat,lon,include_summary=True):
