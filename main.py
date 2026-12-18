@@ -23,6 +23,7 @@ from core.connectivity import internet_is_available
 from core.places import geocode, local_to_utc
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
+from core.forecast_engine import build_future_forecast
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -385,7 +386,7 @@ class JyotiSangamApp(App):
         form_card.add_widget(Label(text="[b][color=F5D88B]LOCATION LOOKUP[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
         form_card.add_widget(Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(42),font_size="10sp",halign="left"))
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
-        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1))
+        self.lang=Spinner(text="All three languages",values=("All three languages","English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1))
         form_card.add_widget(self.lang)
         self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
@@ -458,7 +459,7 @@ class JyotiSangamApp(App):
         return self.outer_manager
     # All reports resolve birthplace coordinates through a live HTTPS lookup.
     def selected_lang(self):
-        return normalize_language(self.lang.text)
+        return "multi" if self.lang.text=="All three languages" else normalize_language(self.lang.text)
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
         if not self._require_internet():
@@ -484,9 +485,11 @@ class JyotiSangamApp(App):
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
             numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"], data.get("left_palm"), data.get("right_palm"))
             remedy_list = build_cross_system_remedies(numerology, palm_inputs, remedy_list)
-            unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, lang)
-            text=self.format_report(data,place_label,chart,report,remedy_list,lang,lat,lon, include_summary=False)
-            text=unified+"\n\n"+text
+            unified_lang = "en" if lang=="multi" else lang
+            unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, unified_lang)
+            text=self.format_report(data,place_label,chart,report,remedy_list,unified_lang,lat,lon, include_summary=False)
+            future = "\n\n".join(build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, code) for code in ("en","bn","hi")) if lang=="multi" else build_future_forecast(chart, data["date"], numerology, palm_inputs, remedy_list, lang)
+            text=unified+"\n\n"+text+"\n\n"+future
             text="Location mode: Online only (internet connection required).\n\n"+text
             if not self._internet_available():
                 raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
