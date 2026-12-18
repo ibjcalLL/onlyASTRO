@@ -88,6 +88,8 @@ jobs:
           grep -q "Python stdlib path:" "$START_C"
           grep -q "config.use_environment = 0;" "$START_C"
           grep -q "config.user_site_directory = 0;" "$START_C"
+          grep -q "config.utf8_mode = 1;" "$START_C"
+          grep -Fqx 'requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1' <(grep '^requirements =' buildozer.spec)
           ! grep -q 'swprintf(wchar_zip_path' "$START_C"
           grep -Fqx 'p4a.source_dir = .p4a-source' <(grep '^p4a.source_dir' buildozer.spec)
           python -m pip install -e "$P4A_DIR"
