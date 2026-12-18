@@ -608,17 +608,23 @@ class JyotiSangamApp(App):
             self.status.text = "Check birth details: " + str(exc)[:150]
             return
 
-        # Palm photographs are optional references. A missing photo never blocks a report.
+        # Palm photographs are optional references. Invalid optional files are skipped,
+        # never used as a gate that can prevent any report from being generated.
         for hand in ("left", "right"):
             photo_path = (getattr(self, "palm_photo_paths", {}) or {}).get(hand)
             if photo_path:
-                if not os.path.isfile(photo_path):
-                    self.status.text = hand.title() + " palm photo is no longer accessible; remove or select it again."
-                    return
-                if os.path.getsize(photo_path) > 12 * 1024 * 1024:
-                    self.status.text = hand.title() + " palm photo exceeds the 12 MB limit."
-                    return
-                data[hand + "_palm_photo"] = photo_path
+                try:
+                    valid_photo = os.path.isfile(photo_path) and (
+                        0 < os.path.getsize(photo_path) <= 12 * 1024 * 1024
+                    )
+                except OSError:
+                    valid_photo = False
+                if valid_photo:
+                    data[hand + "_palm_photo"] = photo_path
+                else:
+                    self.palm_photo_paths[hand] = None
+                    if hasattr(self, "palm_photo_status"):
+                        self.palm_photo_status[hand].text = "Skipped (optional)"
 
         data["location_mode"] = self.location_mode.text if hasattr(self, "location_mode") else "Online"
         data["left_palm"] = {
