@@ -56,12 +56,12 @@ def _division_lords(longitude, depth=3):
     return result
 
 
-def calculate_kp_layer(positions, ascendant_longitude):
+def calculate_kp_layer(positions, ascendant_longitude, julian_day=None):
     """Calculate planetary and equal-house cusp KP layers with traceable limits."""
     planets = dict(positions)
     # Mean lunar node; Ketu is exactly opposite Rahu in this simplified layer.
     # The node is intentionally marked mean-node/approximate.
-    rahu = norm(125.04452 - 0.0529538083 * 0)  # replaced below when date context is unavailable
+    rahu = norm(125.04452 - 0.0529538083 * ((julian_day or 2451545.0) - 2451545.0))
     planets.setdefault("Rahu", rahu)
     planets.setdefault("Ketu", norm(rahu + 180.0))
     planetary = {}
