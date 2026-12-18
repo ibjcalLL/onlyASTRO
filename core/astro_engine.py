@@ -155,7 +155,6 @@ def calculate_chart(birth_utc,latitude,longitude):
  "Vedic (Sidereal)":{"ascendant":sign(asc_s),"moon_sign":sign(sid["Moon"]),"nakshatra":nk,"pada":pada,"positions":sid,"strengths":_scores(sid,asc_s)},
  "Western (Tropical)":{"ascendant":sign(asc_t),"sun_sign":sign(trop["Sun"]),"moon_sign":sign(trop["Moon"]),"positions":trop,"strengths":_scores(trop,asc_t)},
  "KP-inspired":{"nakshatra":nk,"nakshatra_lord":nlord,"sub_lord":sub,"moon_sign":sign(sid["Moon"]),"note":"Simplified star/sub-lord layer; not a complete KP cusp chart."},
- systems["KP-inspired"] = __import__("core.kp_engine", fromlist=["calculate_kp_layer"]).calculate_kp_layer(sid, asc_s, jd)
  "Jaimini-inspired":{"chara_karakas":[{"role":r,"planet":p,"degree":round(deg,2)} for r,(p,deg) in zip(roles,ordered)],"note":"Seven-karaka ranking approximation; full Jaimini techniques are not included."},
  "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"note":"Birth-starting Mahadasha balance derived from Moon Nakshatra; later dates need a complete period calculator."},
  "Numerology":{"life_path":life,"birth_number":bn},
@@ -165,6 +164,7 @@ def calculate_chart(birth_utc,latitude,longitude):
  "Parashari Graha Drishti":{"aspects":_vedic_graha_drishti(sid,asc_s),"method":"Sign-based 7th aspects plus traditional Mars, Jupiter and Saturn special aspects."},
  "Planetary Dignity":{"placements":_dignity_table(sid),"method":"Own-sign, exaltation and fall checks; other dignity conditions are not inferred."},
  "Annual Profection":{"age_years":max(0,__import__("datetime").date.today().year-birth_utc.year),"activated_house":(max(0,__import__("datetime").date.today().year-birth_utc.year)%12)+1,"method":"Simple annual profection house count by completed calendar-year age; exact birthday boundary needs local-date refinement."}}
+ systems["KP-inspired"] = __import__("core.kp_engine", fromlist=["calculate_kp_layer"]).calculate_kp_layer(sid, asc_s, jd)
  return {"julian_day":jd,"ayanamsa":round(ay,4),"ascendant":asc_s,"positions":sid,"systems":systems,"strength_rows":_scores(sid,asc_s)}
 def synthesize(chart):
  rows=chart["strength_rows"]; pos=[r for r in rows if r["score"]>=2]; neg=[r for r in rows if r["score"]<=-1]
