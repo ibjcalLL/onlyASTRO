@@ -1,6 +1,28 @@
 """Localized, scope-specific report sections for JyotiSangam."""
-from core.astro_engine import sign
-from main import translated_bullet
+
+
+def _astro_bullet(kind, row, lang):
+    planet, sign, house = row["planet"], row["sign"], row["house"]
+    signs = {
+        "bn": ["মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা","বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"],
+        "hi": ["मेष","वृषभ","मिथुन","कर्क","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुंभ","मीन"],
+    }
+    english_signs = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+    planet_names = {
+        "bn": {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"},
+        "hi": {"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"},
+    }
+    if lang == "en":
+        return (f"{planet} has a supportive placement in {sign} (house {house})." if kind == "strong"
+                else f"{planet} in {sign} (house {house}) may merit conscious effort.")
+    localized_sign = signs[lang][english_signs.index(sign)] if sign in english_signs else sign
+    localized_planet = planet_names[lang].get(planet, planet)
+    if lang == "bn":
+        return (f"ভাব {house}-এ {localized_sign} রাশিতে {localized_planet}-এর অবস্থান সহায়ক হতে পারে।"
+                if kind == "strong" else f"ভাব {house}-এ {localized_sign} রাশিতে {localized_planet}-এর ক্ষেত্রে সচেতন প্রচেষ্টা দরকার হতে পারে।")
+    return (f"भाव {house} में {localized_sign} राशि का {localized_planet} सहायक हो सकता है।"
+            if kind == "strong" else f"भाव {house} में {localized_sign} राशि के {localized_planet} पर सजग प्रयास उपयोगी हो सकता है.")
+
 
 
 def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
@@ -20,13 +42,13 @@ def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
     positives = [row for row in rows if row.get("score", 0) >= 2][:2]
     challenges = [row for row in rows if row.get("score", 0) <= -1][:2]
     lines = ["[b][color=F4D27A]" + title + "[/color][/b]", "", "[b]" + strong + "[/b]"]
-    lines.extend("• " + translated_bullet("strong", row, lang) for row in positives)
+    lines.extend("• " + _astro_bullet("strong", row, lang) for row in positives)
     if not positives:
         lines.append("• " + {"en":"Build strengths through consistent effort.",
                              "bn":"নিয়মিত প্রচেষ্টায় শক্তি গড়ে তুলুন।",
                              "hi":"निरंतर प्रयास से क्षमताएँ विकसित करें।"}[lang])
     lines.extend(["", "[b]" + growth + "[/b]"])
-    lines.extend("• " + translated_bullet("weak", row, lang) for row in challenges)
+    lines.extend("• " + _astro_bullet("weak", row, lang) for row in challenges)
     if not challenges:
         lines.append("• " + {"en":"No major challenge is flagged by this simplified model.",
                              "bn":"এই সরল মডেলে বড় কোনো চ্যালেঞ্জ চিহ্নিত হয়নি।",
