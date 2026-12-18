@@ -38,12 +38,16 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertIn("palm_photo_card = self._make_card(form_card", app)
         self.assertIn("# Palm photographs are optional", app)
         self.assertNotIn("Please attach BOTH palm photographs", app)
+        photo_block = app.split("# Palm photographs are optional", 1)[1].split('data["location_mode"]', 1)[0]
+        self.assertIn("Skipped (optional)", photo_block)
+        self.assertNotIn("return", photo_block)
 
     def test_trilingual_script_fonts_are_applied_per_script_run(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         fonts = (ROOT / "core" / "script_fonts.py").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "android.yml").read_text(encoding="utf-8")
         self.assertIn("apply_script_fonts", app)
+        self.assertIn("spec_body=Label(text=apply_script_fonts(spec_text),markup=True", app)
         self.assertIn("JyotiBengali", fonts)
         self.assertIn("JyotiDevanagari", fonts)
         self.assertIn("NotoSansBengali.ttf", workflow)
