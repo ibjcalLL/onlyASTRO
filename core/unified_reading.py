@@ -9,6 +9,8 @@ from core.comparative_readings import (
     calculate_numerology, compare_palms, palm_input_status,
 )
 
+from core.integrated_engine import build_integrated_comparison
+
 LABELS = {
     "en": {
         "title": "UNIFIED THREE-SYSTEM ASSESSMENT",
@@ -253,16 +255,6 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
     else:
         lines.append("• " + t["no_remedy"])
     lines.extend(["• " + t["remedy_basis"], "", t["note"]])
-    return "\n".join(lines)
-
-
-def calculate_report_inputs(name, birth_date, left_palm=None, right_palm=None):
-    """Return numerology and validated bilateral observations."""
-    try:
-        numerology = calculate_numerology(name, date.fromisoformat(birth_date))
-    except (ValueError, TypeError):
-        numerology = None
-    validated = compare_palms(left_palm or {}, right_palm or {})
     integrated = build_integrated_comparison(chart, numerology, palms)
     lines.extend(["", "[b]COMPARATIVE COMBINED INTEGRATED ANALYSIS[/b]"])
     lines.append("Evidence coverage: " + integrated["coverage"])
@@ -284,6 +276,16 @@ def calculate_report_inputs(name, birth_date, left_palm=None, right_palm=None):
     lines.append("Interpretation limits:")
     for limitation in integrated["limitations"]:
         lines.append("• " + limitation)
+    return "\n".join(lines)
+
+
+def calculate_report_inputs(name, birth_date, left_palm=None, right_palm=None):
+    """Return numerology and validated bilateral observations."""
+    try:
+        numerology = calculate_numerology(name, date.fromisoformat(birth_date))
+    except (ValueError, TypeError):
+        numerology = None
+    validated = compare_palms(left_palm or {}, right_palm or {})
     return numerology, {
         "left": validated["Western Cheiromancy"]["left"],
         "right": validated["Western Cheiromancy"]["right"],
