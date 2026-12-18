@@ -21,7 +21,7 @@ from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
 from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
-from core.places import geocode, local_to_utc
+from core.places import geocode, local_to_utc, resolve_birthplace
 from core.offline_places import offline_geocode
 from core.report_policy import missing_report_fields
 from core.script_fonts import apply_script_fonts
@@ -661,30 +661,16 @@ class JyotiSangamApp(App):
             )
             if astrology_required:
                 stage = "resolving birthplace"
-                requested_mode = data.get("location_mode", "Online")
-                if requested_mode == "Offline":
-                    lat, lon, place_label, utc_offset = offline_geocode(data.get("place", ""))
-                    utc = local_to_utc(data["date"], data["time"], lat, lon, place_label,
-                                       utc_offset_hours=utc_offset)
-                    data["resolved_location_mode"] = "Offline"
-                else:
-                    try:
-                        lat, lon, place_label = geocode(data.get("place", ""))
-                        utc = local_to_utc(data["date"], data["time"], lat, lon, place_label)
-                        data["resolved_location_mode"] = "Online"
-                    except Exception as online_error:
-                        # Network unavailable or online geocoder failed: transparently
-                        # fall back to the bundled offline gazetteer without blocking reports.
-                        try:
-                            lat, lon, place_label, utc_offset = offline_geocode(data.get("place", ""))
-                            utc = local_to_utc(data["date"], data["time"], lat, lon, place_label,
-                                               utc_offset_hours=utc_offset)
-                            data["resolved_location_mode"] = "Offline (automatic fallback)"
-                            data["online_fallback_reason"] = str(online_error)[:160]
-                        except Exception as offline_error:
-                            raise ValueError("Online lookup failed and offline fallback could not resolve this place. "
-                                             "Select Offline mode and enter a supported city or coordinates. "
-                                             f"Online: {online_error}; Offline: {offline_error}") from offline_error
+                lat, lon, place_label, utc_offset, resolved_mode, fallback_reason = resolve_birthplace(
+                    data.get("place", ""), data.get("location_mode", "Online")
+                )
+                utc = local_to_utc(
+                    data["date"], data["time"], lat, lon, place_label,
+                    utc_offset_hours=utc_offset,
+                )
+                data["resolved_location_mode"] = resolved_mode
+                if fallback_reason:
+                    data["online_fallback_reason"] = fallback_reason
 
                 stage = "calculating astrology"
                 chart = calculate_chart(utc, lat, lon)
