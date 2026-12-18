@@ -30,6 +30,8 @@ class PrecisionAndKPTests(unittest.TestCase):
         self.assertIn("Rahu", kp["planetary_lords"])
         self.assertIn("Ketu", kp["planetary_lords"])
         self.assertTrue(kp["limitations"])
+        self.assertIn("boundary_sensitive", kp["second_sensitivity"])
+        self.assertEqual(kp["second_sensitivity"]["checked_offsets_seconds"], [-1, 0, 1])
 
     def test_kp_layer_deterministic_and_has_significators(self):
         kp = calculate_kp_layer({"Sun": 10.0, "Moon": 20.0}, 5.0, 2451545.0)
