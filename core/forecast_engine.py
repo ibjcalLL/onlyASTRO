@@ -12,7 +12,7 @@ MONTHS = {
  "hi":["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"]}
 TEXT = {
 "en":{
-"title":"FOUR-YEAR FUTURE GUIDANCE • 2027–2030","strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO ADDRESS",
+"title":"FIVE-YEAR FUTURE GUIDANCE","strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO ADDRESS",
 "annual":"ANNUAL OUTLOOK","monthly":"MONTHLY ACTION PLAN","career":"Career & job","marriage":"Marriage & relationships","business":"Business & professional growth","money":"Finance","study":"Education & skills","travel":"Travel & relocation",
 "good":"Supportive planning period","mixed":"Mixed period: prepare carefully","care":"Caution: verify details and avoid rushing",
 "apply":"Update your CV, tailor applications and submit to suitable openings; track responses and follow up professionally.",
@@ -29,9 +29,10 @@ TEXT = {
 "method":"Method note: approximate planetary positions and simplified house-based transit scoring. This is not a precision ephemeris, verified dasha forecast, muhurta calculator or scientific prediction.",
 "disclaimer":"For cultural and reflective use only. Job, marriage, money, health and legal decisions should be based on real-world evidence, consent and qualified professional advice.",
 "year":"Year","focus":"Overall focus","actions":"Priority actions","windows":"Most supportive themes","limits":"Use this as a planning prompt, not a promise.",
-"personal":"Personal year","monthnum":"Personal month"},
+"personal":"Personal year","monthnum":"Personal month",
+"prosperity":"PROSPERITY & PRACTICAL ACTION PLAN","career_action":"Maintain a weekly application/networking target, strengthen one job-relevant skill and track outcomes.","finance_action":"Prepare a monthly budget, build emergency savings and review debt before major commitments.","relationship_action":"Communicate clearly, respect consent and agree on realistic shared plans.","wellbeing_action":"Protect sleep, movement, preventive care and supportive relationships.","spiritual_action":"Choose a simple, affordable and sustainable prayer/meditation routine; no costly purchase, fasting or ritual is required.","yantra_note":"Yantra placement and mantra counts vary by lineage; follow a trusted tradition if desired, and do not treat repetition counts as guaranteed outcomes.","practice":"Simple practice: keep a clean, respectful space; use the yantra as a devotional focus; chant only if comfortable and without pressure to buy ritual items.","purpose":"Purpose: a traditional reminder to cultivate the associated qualities, alongside practical action."},
 "bn":{
-"title":"চার বছরের ভবিষ্যৎ নির্দেশনা • ২০২৭–২০৩০","strong":"শক্তিশালী দিক","weak":"দুর্বল দিক","problems":"সমাধানযোগ্য সমস্যা",
+"title":"পাঁচ বছরের ভবিষ্যৎ নির্দেশনা","strong":"শক্তিশালী দিক","weak":"দুর্বল দিক","problems":"সমাধানযোগ্য সমস্যা",
 "annual":"বার্ষিক পর্যালোচনা","monthly":"মাসিক কর্মপরিকল্পনা","career":"কর্মজীবন ও চাকরি","marriage":"বিবাহ ও সম্পর্ক","business":"ব্যবসা ও পেশাগত উন্নতি","money":"অর্থনীতি","study":"শিক্ষা ও দক্ষতা","travel":"ভ্রমণ ও স্থানান্তর",
 "good":"পরিকল্পনার জন্য সহায়ক সময়","mixed":"মিশ্র সময়: সতর্কভাবে প্রস্তুতি নিন","care":"সতর্কতা: তথ্য যাচাই করুন, তাড়াহুড়ো করবেন না",
 "apply":"জীবনবৃত্তান্ত হালনাগাদ করুন, পদের উপযোগী আবেদন জমা দিন, উত্তর নথিবদ্ধ করুন এবং পেশাদারভাবে যোগাযোগ রাখুন।",
@@ -48,9 +49,10 @@ TEXT = {
 "method":"পদ্ধতি: আনুমানিক গ্রহের অবস্থান ও সরলীকৃত ভাবভিত্তিক গোচর স্কোর। এটি নির্ভুল এফেমেরিস, যাচাইকৃত দশা-গণনা, মুহূর্ত গণক বা বৈজ্ঞানিক পূর্বাভাস নয়।",
 "disclaimer":"শুধু সাংস্কৃতিক ও আত্মপর্যালোচনার জন্য। চাকরি, বিবাহ, অর্থ, স্বাস্থ্য ও আইনি সিদ্ধান্ত বাস্তব তথ্য, সম্মতি এবং যোগ্য পেশাদার পরামর্শের ভিত্তিতে নিন।",
 "year":"বছর","focus":"সামগ্রিক লক্ষ্য","actions":"অগ্রাধিকারমূলক কাজ","windows":"সহায়ক বিষয়","limits":"এটিকে পরিকল্পনার সহায়ক হিসেবে নিন, প্রতিশ্রুতি হিসেবে নয়।",
-"personal":"ব্যক্তিগত বছর","monthnum":"ব্যক্তিগত মাস"},
+"personal":"ব্যক্তিগত বছর","monthnum":"ব্যক্তিগত মাস",
+"prosperity":"সমৃদ্ধি ও বাস্তব কর্মপরিকল্পনা","career_action":"প্রতি সপ্তাহে চাকরির আবেদন ও যোগাযোগের লক্ষ্য রাখুন, প্রাসঙ্গিক দক্ষতা বাড়ান এবং অগ্রগতি নথিবদ্ধ করুন।","finance_action":"মাসিক বাজেট করুন, জরুরি সঞ্চয় গড়ুন এবং বড় সিদ্ধান্তের আগে ঋণ পর্যালোচনা করুন।","relationship_action":"স্পষ্টভাবে কথা বলুন, সম্মতিকে সম্মান করুন এবং বাস্তবসম্মত যৌথ পরিকল্পনা করুন।","wellbeing_action":"পর্যাপ্ত ঘুম, শরীরচর্চা, প্রতিরোধমূলক স্বাস্থ্যসেবা ও সহায়ক সম্পর্ক বজায় রাখুন।","spiritual_action":"সহজ, সাশ্রয়ী ও নিয়মিত প্রার্থনা বা ধ্যান বেছে নিন; ব্যয়বহুল কেনাকাটা, উপবাস বা আচার বাধ্যতামূলক নয়।","yantra_note":"যন্ত্র স্থাপন ও মন্ত্রজপের সংখ্যা পরম্পরাভেদে আলাদা; চাইলে বিশ্বস্ত পরম্পরা অনুসরণ করুন, তবে জপসংখ্যাকে নিশ্চিত ফল ভাববেন না।","practice":"সহজ অনুশীলন: পরিচ্ছন্ন ও শ্রদ্ধাপূর্ণ স্থান রাখুন; যন্ত্রকে ভক্তির মনোযোগ হিসেবে ব্যবহার করুন; স্বাচ্ছন্দ্য থাকলেই মন্ত্র জপ করুন, কেনাকাটার চাপ নেবেন না।","purpose":"উদ্দেশ্য: বাস্তব পদক্ষেপের পাশাপাশি সংশ্লিষ্ট গুণাবলি চর্চার ঐতিহ্যগত স্মারক।"},
 "hi":{
-"title":"चार-वर्षीय भविष्य मार्गदर्शन • 2027–2030","strong":"मजबूत पक्ष","weak":"कमज़ोर पक्ष","problems":"सुधार के क्षेत्र",
+"title":"पाँच-वर्षीय भविष्य मार्गदर्शन","strong":"मजबूत पक्ष","weak":"कमज़ोर पक्ष","problems":"सुधार के क्षेत्र",
 "annual":"वार्षिक दृष्टि","monthly":"मासिक कार्य योजना","career":"करियर और नौकरी","marriage":"विवाह और संबंध","business":"व्यवसाय और पेशेवर विकास","money":"वित्त","study":"शिक्षा और कौशल","travel":"यात्रा और स्थानांतरण",
 "good":"योजना बनाने के लिए सहायक अवधि","mixed":"मिश्रित अवधि: सावधानी से तैयारी करें","care":"सावधानी: विवरण जाँचें और जल्दबाज़ी न करें",
 "apply":"सीवी अपडेट करें, पद के अनुसार आवेदन भेजें, जवाबों का रिकॉर्ड रखें और पेशेवर ढंग से फॉलो-अप करें।",
@@ -67,7 +69,8 @@ TEXT = {
 "method":"विधि: अनुमानित ग्रह स्थितियाँ और सरल भाव-आधारित गोचर स्कोर। यह सटीक एफेमेरिस, सत्यापित दशा-पूर्वानुमान, मुहूर्त गणक या वैज्ञानिक भविष्यवाणी नहीं है।",
 "disclaimer":"केवल सांस्कृतिक और आत्मचिंतन हेतु। नौकरी, विवाह, धन, स्वास्थ्य और कानूनी निर्णय वास्तविक प्रमाण, सहमति और योग्य पेशेवर सलाह पर लें।",
 "year":"वर्ष","focus":"समग्र लक्ष्य","actions":"प्राथमिक कार्य","windows":"सहायक विषय","limits":"इसे योजना का संकेत मानें, वादा नहीं।",
-"personal":"व्यक्तिगत वर्ष","monthnum":"व्यक्तिगत माह"}
+"personal":"व्यक्तिगत वर्ष","monthnum":"व्यक्तिगत माह",
+"prosperity":"समृद्धि और व्यावहारिक कार्ययोजना","career_action":"हर सप्ताह नौकरी आवेदन और संपर्क का लक्ष्य रखें, उपयोगी कौशल बढ़ाएँ और प्रगति दर्ज करें।","finance_action":"मासिक बजट बनाएँ, आपातकालीन बचत करें और बड़े निर्णयों से पहले ऋण की समीक्षा करें।","relationship_action":"स्पष्ट संवाद करें, सहमति का सम्मान करें और व्यावहारिक साझा योजनाएँ बनाएँ।","wellbeing_action":"नींद, शारीरिक गतिविधि, निवारक स्वास्थ्य देखभाल और सहायक संबंधों का ध्यान रखें।","spiritual_action":"सरल, किफायती और नियमित प्रार्थना या ध्यान चुनें; महँगी खरीद, उपवास या अनुष्ठान अनिवार्य नहीं है।","yantra_note":"यंत्र स्थापना और मंत्र-जप की संख्या परंपरा के अनुसार बदलती है; चाहें तो विश्वसनीय परंपरा अपनाएँ, लेकिन जप संख्या को निश्चित परिणाम न मानें।","practice":"सरल अभ्यास: स्वच्छ और सम्मानपूर्ण स्थान रखें; यंत्र को भक्ति-ध्यान का आधार मानें; सहज हों तभी मंत्र जपें, खरीदारी का दबाव न लें।","purpose":"उद्देश्य: व्यावहारिक प्रयास के साथ संबंधित गुणों को विकसित करने का पारंपरिक स्मरण।"}
 }
 def _root(n):
     n=abs(int(n))
@@ -98,10 +101,13 @@ def _palm_summary(palms, lang):
               if v not in ("not_observed","unclear",None,[], "")]
         if vals: observed.append(hand.title()+": "+", ".join(vals))
     return TEXT[lang]["palm"] + ((" • "+"; ".join(observed)) if observed else "")
-def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedies=None, lang="en"):
+def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedies=None, lang="en", start_year=None, years=5):
     """Return 4 annual + 48 monthly action plans in en/bn/hi."""
     from datetime import date
     lang=lang if lang in TEXT else "en"
+    start_year = int(start_year if start_year is not None else date.today().year + 1)
+    years = max(1, min(int(years), 10))
+    forecast_years = range(start_year, start_year + years)
     birth=date.fromisoformat(birth_date) if isinstance(birth_date,str) else birth_date
     t=TEXT[lang]; asc=float(chart.get("ascendant",0))
     natal=chart.get("strength_rows",[])
@@ -123,7 +129,7 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     else: out.append("• Birth numerology input unavailable; numerology cycle omitted.")
     out.extend(["","[b]"+t["annual"]+"[/b]"])
     yearly={}
-    for year in range(2027,2031):
+    for year in forecast_years:
         py=_personal_year(birth,year)
         month_scores=[]
         for month in range(1,13):
@@ -144,7 +150,7 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
           "• "+t["actions"]+": "+t["apply"]+" "+t["study"],
           "• "+t["limits"]])
     out.extend(["","[b]"+t["monthly"]+"[/b]"])
-    for year in range(2027,2031):
+    for year in forecast_years:
         py,avg,month_scores=yearly[year]
         for month in range(1,13):
             hs=_transit_snapshot(year,month,asc)
@@ -166,7 +172,16 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     for item in (remedies or [])[:3]:
         mantra=item.get("mantra",())
         out.append("• "+str(item.get("planet","Traditional focus"))+" — "+str(item.get("yantra","")))
-        if mantra: out.extend(["  Mantra: "+str(mantra[0]),"  Bengali: "+str(mantra[1]),"  Roman: "+str(mantra[2]),"  Meaning: "+str(mantra[3])])
+        if mantra:
+            out.extend(["  Mantra (Devanagari): "+str(mantra[0]),
+                        "  Bengali: "+str(mantra[1]),
+                        "  Roman pronunciation: "+str(mantra[2]),
+                        "  Meaning: "+str(mantra[3])])
+        out.append("  "+t["practice"])
+        out.append("  "+t["purpose"])
     if not remedies: out.append("• No chart-linked remedy candidate was supplied; no remedy has been invented.")
+    out.extend(["","[b]"+t["prosperity"]+"[/b]",
+        "• "+t["career_action"],"• "+t["finance_action"],"• "+t["relationship_action"],
+        "• "+t["wellbeing_action"],"• "+t["spiritual_action"],"• "+t["yantra_note"]])
     out.extend(["","[b]"+t["method"]+"[/b]","",t["timing"],t["disclaimer"]])
     return "\n".join(out)

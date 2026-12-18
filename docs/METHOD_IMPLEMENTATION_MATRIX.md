@@ -76,3 +76,29 @@ Missing or unsupported evidence must remain explicitly unknown.
 
 Palm observations are not a substitute for a photograph or automated image
 analysis. The user must only select features they can clearly observe.
+
+
+## Five-year annual and monthly forecast
+
+The forecast engine now generates five consecutive years starting with the next
+calendar year by default (2027–2031 when run in 2026), with twelve monthly
+planning entries per year (60 total). Tests can pin a start year for repeatable
+results. Each annual summary includes a personal-year cycle and broad focus
+areas. Monthly entries include personal-month numbers and practical prompts
+for career, relationships, business, finance, study and travel.
+
+Transit scoring uses the app's approximate planetary positions and simplified
+house-based rules. It is a reflective planning aid, not a reliable event
+prediction, auspicious-muhurta calculator or guarantee. Actual forecast years
+advance automatically rather than remaining hard-coded.
+
+## Yantra, mantra and prosperity guidance
+
+The report surfaces up to three existing curated astrology remedy candidates,
+with any supported numerology association clearly marked. It displays mantra
+in Devanagari, Bengali and Roman transliteration with the stored meaning, and
+adds low-cost devotional-use guidance. A prosperity action plan includes
+practical career, budgeting, relationship and wellbeing steps. No palm-to-planet
+remedy mapping is invented. Yantra/mantra recommendations are optional
+traditional spiritual practices; the app must not promise that they solve
+problems or guarantee prosperity.
