@@ -49,10 +49,15 @@ def translated_bullet(kind,row,lang):
 class JyotiSangamApp(App):
     def on_start(self):
         self._connection_popup = None
+        self._connectivity_check_running = False
+        self._connectivity_generation = 0
+        # Lock the interface immediately; unlock only after a successful check.
+        self._show_connection_gate("Checking your internet connection…")
         self._connectivity_event = Clock.schedule_interval(self._refresh_connectivity, 3.0)
         self._refresh_connectivity()
 
     def on_resume(self):
+        self._show_connection_gate("Checking your internet connection…")
         self._refresh_connectivity()
         return True
 
@@ -67,32 +72,83 @@ class JyotiSangamApp(App):
         except Exception:
             return False
 
-    def _refresh_connectivity(self, *_):
-        connected = self._internet_available()
+    def _show_connection_gate(self, message):
+        popup = getattr(self, "_connection_popup", None)
+        if popup is not None and popup.is_open:
+            if getattr(self, "_connection_message", None) != message:
+                self._connection_message = message
+                self._connection_label.text = message
+            return
+        if getattr(self, "root", None) is None:
+            return
+        content = BoxLayout(orientation="vertical", spacing=dp(14), padding=dp(16))
+        self._connection_label = Label(
+            text=message, halign="center", valign="middle",
+            color=(.12,.16,.23,1),
+        )
+        content.add_widget(self._connection_label)
+        retry = Button(text="Retry connection", size_hint_y=None, height=dp(46))
+        content.add_widget(retry)
+        popup = Popup(
+            title="Internet connection required", content=content,
+            size_hint=(.9,.48), auto_dismiss=False,
+        )
+        retry.bind(on_release=lambda *_: self._refresh_connectivity())
+        self._connection_popup = popup
+        self._connection_message = message
+        popup.open()
+
+    def _apply_connectivity_result(self, connected, generation=None):
+        if generation is not None:
+            if generation != self._connectivity_generation:
+                return
+            self._connectivity_check_running = False
         popup = getattr(self, "_connection_popup", None)
         if connected:
-            if popup is not None:
+            if popup is not None and popup.is_open:
                 popup.dismiss()
-                self._connection_popup = None
+            self._connection_popup = None
+            self._connection_message = None
             if hasattr(self, "status") and self.status.text.startswith("Internet connection required"):
                 self.status.text = "Internet connected. JyotiSangam is ready."
-            return connected
-        if popup is None and getattr(self, "root", None) is not None:
-            content = BoxLayout(orientation="vertical", spacing=dp(14), padding=dp(16))
-            content.add_widget(Label(text="JyotiSangam requires an active internet connection to run. Turn on Wi-Fi or mobile data and tap Retry.", halign="center", valign="middle", color=(.12,.16,.23,1)))
-            retry = Button(text="Retry connection", size_hint_y=None, height=dp(46))
-            content.add_widget(retry)
-            popup = Popup(title="Internet connection required", content=content, size_hint=(.9,.48), auto_dismiss=False)
-            retry.bind(on_release=lambda *_: self._refresh_connectivity())
-            self._connection_popup = popup
-            popup.open()
+            return
+        self._show_connection_gate(
+            "JyotiSangam requires an active, validated internet connection. "
+            "Turn on Wi-Fi or mobile data, then tap Retry."
+        )
         if hasattr(self, "status"):
             self.status.text = "Internet connection required • Connect and retry."
-        return False
+
+    def _refresh_connectivity(self, *_):
+        # Never run a desktop HTTPS probe on Kivy's UI thread or overlap probes.
+        if getattr(self, "_connectivity_check_running", False):
+            return
+        self._connectivity_generation += 1
+        generation = self._connectivity_generation
+        self._connectivity_check_running = True
+
+        def check():
+            connected = self._internet_available()
+            Clock.schedule_once(
+                lambda dt: self._apply_connectivity_result(connected, generation), 0
+            )
+
+        threading.Thread(target=check, daemon=True).start()
 
     def _require_internet(self):
         if self._internet_available():
+            # Invalidate any slower, older background result.
+            self._connectivity_generation += 1
+            self._connectivity_check_running = False
+            self._apply_connectivity_result(True)
             return True
+        # A failed direct check supersedes any earlier in-flight success.
+        self._connectivity_generation += 1
+        self._connectivity_check_running = False
+        self._show_connection_gate(
+            "JyotiSangam requires an active, validated internet connection. "
+            "Turn on Wi-Fi or mobile data, then tap Retry."
+        )
         self._refresh_connectivity()
         return False
 

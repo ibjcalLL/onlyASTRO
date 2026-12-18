@@ -20,6 +20,10 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         self.assertIn("ACCESS_NETWORK_STATE", spec)
         self.assertIn("def _android_internet_validated", connectivity)
         self.assertIn("def _desktop_internet_reachable", connectivity)
+        self.assertIn("NET_CAPABILITY_INTERNET = 12", connectivity)
+        self.assertIn("NET_CAPABILITY_VALIDATED = 16", connectivity)
+        self.assertIn("threading.Thread(target=check, daemon=True).start()", app)
+        self.assertIn("popup.is_open", app)
 
     def test_runtime_connectivity_fails_closed(self):
         from unittest.mock import patch
@@ -29,6 +33,18 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
                 self.assertTrue(connectivity.internet_is_available())
             with patch.object(connectivity, "_android_internet_validated", side_effect=RuntimeError("denied")):
                 self.assertFalse(connectivity.internet_is_available())
+
+    def test_offline_mode_is_not_exposed_as_a_localized_feature(self):
+        localization = (ROOT / "core" / "localization.py").read_text(encoding="utf-8")
+        security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+        self.assertNotIn('"offline":', localization)
+        self.assertIn("INTERNET and ACCESS_NETWORK_STATE", security)
+
+    def test_connection_gate_reopens_if_dismissed_and_monitor_is_nonblocking(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertIn("if popup is not None and popup.is_open:", app)
+        self.assertIn("threading.Thread(target=check, daemon=True).start()", app)
+        self.assertIn("Clock.schedule_once(", app)
 
     def test_report_history_is_not_persisted_to_disk(self):
         source = (ROOT / "main.py").read_text(encoding="utf-8")
