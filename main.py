@@ -50,6 +50,7 @@ class JyotiSangamApp(App):
     def on_start(self):
         self._connection_popup = None
         self._connectivity_check_running = False
+        self._connectivity_generation = 0
         # Lock the interface immediately; unlock only after a successful check.
         self._show_connection_gate("Checking your internet connection…")
         self._connectivity_event = Clock.schedule_interval(self._refresh_connectivity, 3.0)
@@ -97,8 +98,11 @@ class JyotiSangamApp(App):
         self._connection_message = message
         popup.open()
 
-    def _apply_connectivity_result(self, connected):
-        self._connectivity_check_running = False
+    def _apply_connectivity_result(self, connected, generation=None):
+        if generation is not None:
+            if generation != self._connectivity_generation:
+                return
+            self._connectivity_check_running = False
         popup = getattr(self, "_connection_popup", None)
         if connected:
             if popup is not None and popup.is_open:
@@ -119,20 +123,28 @@ class JyotiSangamApp(App):
         # Never run a desktop HTTPS probe on Kivy's UI thread or overlap probes.
         if getattr(self, "_connectivity_check_running", False):
             return
+        self._connectivity_generation += 1
+        generation = self._connectivity_generation
         self._connectivity_check_running = True
 
         def check():
             connected = self._internet_available()
             Clock.schedule_once(
-                lambda dt: self._apply_connectivity_result(connected), 0
+                lambda dt: self._apply_connectivity_result(connected, generation), 0
             )
 
         threading.Thread(target=check, daemon=True).start()
 
     def _require_internet(self):
         if self._internet_available():
+            # Invalidate any slower, older background result.
+            self._connectivity_generation += 1
+            self._connectivity_check_running = False
             self._apply_connectivity_result(True)
             return True
+        # A failed direct check supersedes any earlier in-flight success.
+        self._connectivity_generation += 1
+        self._connectivity_check_running = False
         self._show_connection_gate(
             "JyotiSangam requires an active, validated internet connection. "
             "Turn on Wi-Fi or mobile data, then tap Retry."
