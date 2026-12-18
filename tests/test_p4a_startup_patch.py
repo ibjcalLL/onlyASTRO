@@ -56,7 +56,7 @@ class P4AStartupPatchTests(unittest.TestCase):
             self.assertIn("preconfig.utf8_mode = 1;", patched)
             self.assertIn("Py_PreInitialize(&preconfig)", patched)
             self.assertIn("PyConfig_InitIsolatedConfig(&config)", patched)
-            self.assertIsNone(re.search(r"\\bconfig\\.utf8_mode", patched))
+            self.assertIsNone(re.search(r"\bconfig\.utf8_mode", patched))
             self.assertIn("Py_DecodeLocale(zip_path, NULL)", patched)
             self.assertIn("config.module_search_paths_set = 1;", patched)
             self.assertIn("Python stdlib path:", patched)
