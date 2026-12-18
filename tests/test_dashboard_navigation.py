@@ -22,3 +22,11 @@ def test_integrated_insights_keeps_all_three_domains_and_bilateral_palm_form():
     assert '("NUMEROLOGY • MULTI-METHOD"' in source
     assert '("PALMISTRY • LEFT + RIGHT HAND"' in source
     assert '("COMBINED SANGAM ANALYSIS"' in source
+
+
+def test_forecast_and_remedy_engine_remains_wired_into_report_generation():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "from core.forecast_engine import build_future_forecast" in source
+    assert "future = build_future_forecast(" in source
+    assert "build_cross_system_remedies" in source
+    assert '("PREMIUM REPORT EXPERIENCE"' in source
