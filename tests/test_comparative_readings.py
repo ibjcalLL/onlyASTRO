@@ -5,9 +5,13 @@ from core.comparative_readings import calculate_numerology, compare_palms, palm_
 class ComparativeReadingTests(unittest.TestCase):
     def test_six_numerology_lenses_returned(self):
         result = calculate_numerology("Ada Lovelace", date(1815, 12, 10))
-        self.assertEqual(len(result), 6)
+        self.assertGreaterEqual(len(result), 8)
         self.assertIn("Pythagorean", result)
         self.assertIn("Chinese Lo Shu Grid", result)
+        self.assertIn("Pythagorean Extended", result)
+        self.assertIn("Birth Weekday Numerology", result)
+        self.assertEqual(len(result["Pythagorean Extended"]["pinnacles"]), 4)
+        self.assertEqual(len(result["Pythagorean Extended"]["challenges"]), 4)
 
     def test_native_script_name_keeps_birth_date_methods(self):
         result = calculate_numerology("বাংলা", date(2000, 1, 1))
