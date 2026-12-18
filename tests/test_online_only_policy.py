@@ -3,6 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
 class ConnectivityModePolicyTests(unittest.TestCase):
     def test_app_opens_without_a_network_gate(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -12,15 +13,21 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertNotIn("if not self._require_internet():", app)
         self.assertIn('self.location_mode=Spinner(text="Online",values=("Online","Offline")', app)
 
-    def test_offline_place_resolver_is_used_only_when_selected(self):
+    def test_online_lookup_falls_back_and_offline_can_be_selected(self):
+        places = (ROOT / "core" / "places.py").read_text(encoding="utf-8")
+        offline = (ROOT / "core" / "offline_places.py").read_text(encoding="utf-8")
+        self.assertIn("def resolve_birthplace(place, mode=\"Online\"):", places)
+        self.assertIn('if mode == "Offline":', places)
+        self.assertIn("lat, lon, label = geocode(place)", places)
+        self.assertIn("lat, lon, label, offset = offline_geocode(place)", places)
+        self.assertIn("except Exception as online_error:", places)
+        self.assertIn("def offline_geocode(place):", offline)
+        self.assertIn('"kolkata":', offline)
+        self.assertIn("latitude ±90", offline)
         app = (ROOT / "main.py").read_text(encoding="utf-8")
-        places = (ROOT / "core" / "offline_places.py").read_text(encoding="utf-8")
         calculation = app.split("    def _calculate(self,data,lang,mode=", 1)[1].split("    def _error(self,message):", 1)[0]
-        self.assertIn("offline_geocode(data.get", calculation)
-        self.assertIn('data.get("location_mode", "Online") == "Offline"', calculation)
-        self.assertIn("def offline_geocode(place):", places)
-        self.assertIn('"kolkata":', places)
-        self.assertIn("latitude ±90", places)
+        self.assertIn("resolve_birthplace(", calculation)
+        self.assertIn('data.get("location_mode", "Online")', calculation)
         self.assertIn("utc_offset_hours=utc_offset", calculation)
 
     def test_numerology_and_palmistry_do_not_need_place_lookup(self):
@@ -32,15 +39,18 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertIn("build_palmistry_report(palm_inputs, code)", calculation)
         self.assertIn("astrology_required", calculation)
 
-    def test_palm_photos_are_optional_and_below_birth_details(self):
+    def test_both_palm_photos_are_required_below_birth_details(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
-        self.assertIn("OPTIONAL PALM PHOTOGRAPHS", app)
+        self.assertIn("REQUIRED PALM PHOTOGRAPHS • BOTH HANDS", app)
         self.assertIn("palm_photo_card = self._make_card(form_card", app)
-        self.assertIn("# Palm photographs are optional", app)
-        self.assertNotIn("Please attach BOTH palm photographs", app)
-        photo_block = app.split("# Palm photographs are optional references. Invalid optional files are skipped,", 1)[1].split('data["location_mode"]', 1)[0]
-        self.assertIn("Skipped (optional)", photo_block)
-        self.assertNotIn("return", photo_block)
+        self.assertIn("Both photos are required for every report", app)
+        self.assertIn("Both palm photographs are required for every report", app)
+        self.assertIn("Required: select a valid photo of BOTH the left and right palms", app)
+        validation = app.split("# Both palm photographs are required for every report.", 1)[1].split('data["location_mode"]', 1)[0]
+        self.assertIn('for hand in ("left", "right"):', validation)
+        self.assertIn("os.path.isfile(photo_path)", validation)
+        self.assertIn("12 * 1024 * 1024", validation)
+        self.assertIn("return", validation)
 
     def test_trilingual_script_fonts_are_applied_per_script_run(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -63,6 +73,12 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertIn("def copy_report(self,*_):", app)
         self.assertIn("def show_history(self,*_):", app)
         self.assertNotIn("if not self._require_internet(): return", app)
+
+    def test_xml_is_default_and_pdf_is_optional(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertIn("XML is the default report presentation", app)
+        self.assertIn('self.export_report("pdf")', app)
+        self.assertIn('self.export_report("xml")', app)
 
     def test_report_history_is_not_persisted_to_disk(self):
         source = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -94,6 +110,7 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertIn("Om Gam Ganapataye Namah", app)
         self.assertIn('self.outer_manager.current = "welcome"', app)
         self.assertIn('self.outer_manager.current = "dashboard"', app)
+
 
 if __name__ == "__main__":
     unittest.main()
