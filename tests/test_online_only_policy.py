@@ -39,15 +39,16 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertIn("build_palmistry_report(palm_inputs, code)", calculation)
         self.assertIn("astrology_required", calculation)
 
-    def test_both_palm_photos_are_required_below_birth_details(self):
+    def test_palm_photos_are_optional_and_below_birth_details(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
-        self.assertIn("REQUIRED PALM PHOTOGRAPHS • BOTH HANDS", app)
+        self.assertIn("OPTIONAL PALM PHOTOGRAPHS • BOTH HANDS", app)
+        self.assertIn("Add palm photographs (optional)", app)
         self.assertIn("palm_photo_card = self._make_card(form_card", app)
-        self.assertIn("Both photos are required for every report", app)
-        self.assertIn("Both palm photographs are required for every report", app)
-        self.assertIn("Required: select a valid photo of BOTH the left and right palms", app)
-        validation = app.split("# Both palm photographs are required for every report.", 1)[1].split('data["location_mode"]', 1)[0]
-        self.assertIn('for hand in ("left", "right"):', validation)
+        self.assertIn("palm_photo_card.height = dp(288)", app)
+        self.assertIn("self.palm_photo_card.disabled = not active", app)
+        self.assertIn("Palm photos are enabled: select valid LEFT and RIGHT images", app)
+        validation = app.split("# Palm photos are optional; if enabled, require both left and right images.", 1)[1].split('data["location_mode"]', 1)[0]
+        self.assertIn('for hand in (("left", "right") if self.palm_photo_enabled else ()):', validation)
         self.assertIn("os.path.isfile(photo_path)", validation)
         self.assertIn("12 * 1024 * 1024", validation)
         self.assertIn("return", validation)
