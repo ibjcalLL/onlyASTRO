@@ -263,6 +263,27 @@ def calculate_report_inputs(name, birth_date, left_palm=None, right_palm=None):
     except (ValueError, TypeError):
         numerology = None
     validated = compare_palms(left_palm or {}, right_palm or {})
+    integrated = build_integrated_comparison(chart, numerology, palms)
+    lines.extend(["", "[b]COMPARATIVE COMBINED INTEGRATED ANALYSIS[/b]"])
+    lines.append("Evidence coverage: " + integrated["coverage"])
+    lines.append(integrated["agreement_rule"])
+    if integrated["shared_themes"]:
+        lines.append("Themes echoed by at least two distinct domains:")
+        for item in integrated["shared_themes"]:
+            lines.append("• " + item["label"] + " — " + ", ".join(item["domains"])
+                         + " (" + str(item["agreement_count"]) + "/3 domains)")
+    else:
+        lines.append("No shared theme is currently supported by two distinct domains. This is not a negative finding; cross-domain agreement is not established from the supplied inputs.")
+    if integrated["single_domain_themes"]:
+        lines.append("Single-domain themes (not cross-confirmed):")
+        for item in integrated["single_domain_themes"][:12]:
+            lines.append("• " + item["label"] + " — " + ", ".join(item["domains"]))
+    lines.append("Domain evidence trail:")
+    for domain, details in integrated["domains"].items():
+        lines.append("• " + domain + ": " + ("; ".join(details["evidence"]) if details["evidence"] else "no usable input"))
+    lines.append("Interpretation limits:")
+    for limitation in integrated["limitations"]:
+        lines.append("• " + limitation)
     return numerology, {
         "left": validated["Western Cheiromancy"]["left"],
         "right": validated["Western Cheiromancy"]["right"],
