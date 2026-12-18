@@ -6,7 +6,7 @@ source.dir = .
 source.include_exts = py,kv,png,jpg,jpeg,svg,json,txt,ttf,otf
 version = 0.1.0
 icon.filename = assets/jyotisangam_logo.png
-requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1,plyer,reportlab
+requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1,plyer
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET, ACCESS_NETWORK_STATE
