@@ -194,10 +194,23 @@ class JyotiSangamApp(App):
         self.screen_manager.current=name
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key==name else (.16,.17,.32,1)
+    def _add_brand_intro(self, parent):
+        card=self._make_card(parent,color=(.16,.12,.30,1))
+        title=Label(text="[b][color=F5D88B]Your life, viewed as one connected picture[/color][/b]",
+                    markup=True,font_size="16sp",size_hint_y=None,height=dp(42),halign="center",valign="middle")
+        title.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        body=Label(text="Astrology • Numerology • Palmistry — connected insights, clear forecasts and practical guidance in one premium experience.",
+                   color=(.82,.87,.96,1),font_size="11sp",size_hint_y=None,height=dp(48),halign="center",valign="middle")
+        body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        body.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(6)))
+        card.add_widget(title); card.add_widget(body); card.height=dp(112)
+        return card
+
     def _build_info_dashboard(self, name, title, subtitle, sections, action=None):
         screen=Screen(name=name)
         add_dashamahavidya_watermark(screen)
         outer=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
+        self._add_brand_intro(outer)
         scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         content=BoxLayout(orientation="vertical",spacing=dp(11),size_hint_y=None)
         content.bind(minimum_height=content.setter("height"))
@@ -298,7 +311,7 @@ class JyotiSangamApp(App):
         home_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         home_content=BoxLayout(orientation="vertical",spacing=dp(12),size_hint_y=None)
         home_content.bind(minimum_height=home_content.setter("height"))
-        intro=self._make_card(home_content,color=(.16,.12,.30,1))
+        intro=self._make_card(home_box,color=(.16,.12,.30,1))
         intro_title=Label(text="[b][color=F5D88B]Your life, viewed as one connected picture[/color][/b]",markup=True,font_size="17sp",size_hint_y=None,height=dp(34),halign="center",valign="middle")
         intro_title.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         intro.add_widget(intro_title)
@@ -398,15 +411,15 @@ class JyotiSangamApp(App):
         self.report_mode=Spinner(text="Overall prediction",values=("Overall prediction","Detailed report"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="13sp")
         self.report_mode.bind(text=self._update_report_mode)
         form_card.add_widget(self.report_mode)
+        self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
+        self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(28),halign="center"))
+        self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),size_hint_y=None,height=dp(44),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp",dropdown_height=dp(220))
+        self.report_type_panel.add_widget(self.reading_type)
+        form_card.add_widget(self.report_type_panel)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="Roboto")
         self.lang.bind(text=self._update_language_spinner_font)
         form_card.add_widget(self.lang)
-        self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
-        self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(28),halign="center"))
-        self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="13sp")
-        self.report_type_panel.add_widget(self.reading_type)
-        form_card.add_widget(self.report_type_panel)
         self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
         hint=Label(text="Both palm photographs are required for every report. Birth time and place are needed for Astrology, Integrated and Overall reports; Numerology needs name and date.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(58),halign="left",valign="middle")
@@ -416,6 +429,7 @@ class JyotiSangamApp(App):
         report_screen=Screen(name="report")
         add_dashamahavidya_watermark(report_screen)
         report_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
+        self._add_brand_intro(report_box)
         report_actions=BoxLayout(size_hint_y=None,height=dp(42),spacing=dp(8))
         copy=Button(text="Copy report",background_normal="",background_color=(.14,.28,.43,1))
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
@@ -435,6 +449,7 @@ class JyotiSangamApp(App):
         history_screen=Screen(name="history")
         add_dashamahavidya_watermark(history_screen)
         history_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
+        self._add_brand_intro(history_box)
         history_title=Label(text="[b][color=F5D88B]SESSION REPORT HISTORY[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
         history_box.add_widget(history_title)
         history_card=self._make_card(history_box,padding=dp(12),color=(.10,.09,.21,1))
@@ -694,7 +709,7 @@ class JyotiSangamApp(App):
 
             astrology_required = (
                 mode == "Overall prediction" or
-                reading_type in ("Integrated reading", "Astrology")
+                reading_type in ("Integrated reading", "Astrology", "Comparative Integrated Predictions")
             )
             if astrology_required:
                 stage = "resolving birthplace"
@@ -721,6 +736,8 @@ class JyotiSangamApp(App):
                 section += "\n\n" + build_future_forecast(
                     chart, data["date"], numerology, palm_inputs, remedy_list, code
                 )
+            elif reading_type == "Comparative Integrated Predictions":
+                section = ""
             elif reading_type == "Integrated reading":
                 unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, code)
                 localized_report = self.format_report(
@@ -747,7 +764,10 @@ class JyotiSangamApp(App):
             special_comparison = build_special_comparative_report(
                 chart, numerology, palm_inputs, remedy_list, code
             )
-            section += "\n\n" + special_comparison
+            if reading_type == "Comparative Integrated Predictions":
+                section = special_comparison
+            else:
+                section += "\n\n" + special_comparison
             section = localize_report_output(section, code)
 
             if not astrology_required:
