@@ -49,6 +49,7 @@ def translated_bullet(kind,row,lang):
 class JyotiSangamApp(App):
     def on_start(self):
         self._connection_popup = None
+        self._connection_popup_open = False
         self._connectivity_check_running = False
         self._connectivity_generation = 0
         # Lock the interface immediately; unlock only after a successful check.
@@ -74,7 +75,7 @@ class JyotiSangamApp(App):
 
     def _show_connection_gate(self, message):
         popup = getattr(self, "_connection_popup", None)
-        if popup is not None and popup.is_open:
+        if popup is not None and getattr(self, "_connection_popup_open", False):
             if getattr(self, "_connection_message", None) != message:
                 self._connection_message = message
                 self._connection_label.text = message
@@ -94,6 +95,10 @@ class JyotiSangamApp(App):
             size_hint=(.9,.48), auto_dismiss=False,
         )
         retry.bind(on_release=lambda *_: self._refresh_connectivity())
+        popup.bind(
+            on_open=lambda *_: setattr(self, "_connection_popup_open", True),
+            on_dismiss=lambda *_: setattr(self, "_connection_popup_open", False),
+        )
         self._connection_popup = popup
         self._connection_message = message
         popup.open()
@@ -105,9 +110,10 @@ class JyotiSangamApp(App):
             self._connectivity_check_running = False
         popup = getattr(self, "_connection_popup", None)
         if connected:
-            if popup is not None and popup.is_open:
+            if popup is not None and getattr(self, "_connection_popup_open", False):
                 popup.dismiss()
             self._connection_popup = None
+            self._connection_popup_open = False
             self._connection_message = None
             if hasattr(self, "status") and self.status.text.startswith("Internet connection required"):
                 self.status.text = "Internet connected. JyotiSangam is ready."
