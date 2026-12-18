@@ -130,3 +130,41 @@ def time_sensitivity(chart_builder, birth_utc, latitude, longitude):
             signature(before) != base_sig or signature(after) != base_sig
         ) else "No KP subdivision boundary crossing detected within ±1 second.",
     }
+
+def compare_second_boundaries(positions, ascendant_longitude, julian_day, latitude, longitude):
+    """Compare KP lord assignments at birth time and adjacent one-second offsets."""
+    from core.astro_engine import planetary_longitudes, ayanamsa, ascendant as calc_ascendant
+    base = calculate_kp_layer(positions, ascendant_longitude, julian_day)
+    base_planets = base["planetary_lords"]
+    base_cusps = base["cusp_lords"]
+    changes = []
+    for offset in (-1, 1):
+        shifted_jd = julian_day + offset / 86400.0
+        shifted_ayanamsa = ayanamsa(shifted_jd)
+        shifted_positions = {
+            planet: norm(value - shifted_ayanamsa)
+            for planet, value in planetary_longitudes(shifted_jd).items()
+        }
+        shifted_asc = norm(calc_ascendant(shifted_jd, latitude, longitude) - shifted_ayanamsa)
+        shifted = calculate_kp_layer(shifted_positions, shifted_asc, shifted_jd)
+        changed = []
+        for planet, original in base_planets.items():
+            other = shifted["planetary_lords"].get(planet, {})
+            if (original["sub_lord"], original["sub_sub_lord"]) != (other.get("sub_lord"), other.get("sub_sub_lord")):
+                changed.append({"item": planet, "from": original["sub_lord"] + "/" + original["sub_sub_lord"],
+                                "to": str(other.get("sub_lord")) + "/" + str(other.get("sub_sub_lord"))})
+        for original in base_cusps:
+            other = shifted["cusp_lords"][original["house"] - 1]
+            if (original["sub_lord"], original["sub_sub_lord"]) != (other["sub_lord"], other["sub_sub_lord"]):
+                changed.append({"item": "Cusp " + str(original["house"]),
+                                "from": original["sub_lord"] + "/" + original["sub_sub_lord"],
+                                "to": other["sub_lord"] + "/" + other["sub_sub_lord"]})
+        if changed:
+            changes.append({"offset_seconds": offset, "changes": changed})
+    return {
+        "checked_offsets_seconds": [-1, 0, 1],
+        "boundary_sensitive": bool(changes),
+        "changes": changes,
+        "note": "A one-second adjustment crosses at least one KP sub/sub-sub boundary." if changes
+                else "No KP sub/sub-sub boundary crossing detected within one second.",
+    }
