@@ -34,6 +34,8 @@ def apply_script_fonts(value):
             target = "JyotiBengali"
         elif 0x0900 <= code <= 0x097F or 0x1CD0 <= code <= 0x1CFF:
             target = "JyotiDevanagari"
+        elif 0x0000 <= code <= 0x024F:
+            target = "JyotiLatin"
         elif code in (0x200C, 0x200D, 0xFE00, 0xFE01) and current:
             target = current
         else:

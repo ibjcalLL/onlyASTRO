@@ -50,8 +50,10 @@ jobs:
           mkdir -p assets/fonts
           curl -fL --retry 3 -o assets/fonts/NotoSansBengali.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansbengali/NotoSansBengali%5Bwdth,wght%5D.ttf"
           curl -fL --retry 3 -o assets/fonts/NotoSansDevanagari.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth,wght%5D.ttf"
+          curl -fL --retry 3 -o assets/fonts/NotoSans.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf"
           test -s assets/fonts/NotoSansBengali.ttf
           test -s assets/fonts/NotoSansDevanagari.ttf
+          test -s assets/fonts/NotoSans.ttf
           python -m pip install fonttools
           python tools/verify_unicode_fonts.py
       - name: Configure Buildozer Android SDK environment

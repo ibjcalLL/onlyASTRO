@@ -4,6 +4,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
+    "assets/fonts/NotoSans.ttf": {0x0020, 0x0041, 0x0061, 0x00E9, 0x2014, 0x20B9},
     "assets/fonts/NotoSansBengali.ttf": {
         0x0985, 0x09B0, 0x09B7, 0x09BE, 0x09CB, 0x09CD,
     },
