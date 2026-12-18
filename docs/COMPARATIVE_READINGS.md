@@ -27,3 +27,28 @@ Never infer health, lifespan, criminality, character defects, or guaranteed
 future events from palm photographs or lines. Do not use palm data for
 high-stakes decisions. Photos should be optional, consent-based, locally
 processed where feasible, and deleted unless the user explicitly saves them.
+
+
+## Comparative combined integrated analysis
+
+The unified report now calls `core.integrated_engine.build_integrated_comparison`.
+It groups symbolic themes from the Astrology, Numerology, and manually observed
+Palmistry domains. Each domain contributes at most one vote for a theme:
+multiple related techniques within Astrology or Numerology cannot inflate the
+cross-domain count. A theme is labelled shared only when at least two distinct
+domains contain it.
+
+The report exposes:
+- usable evidence coverage (0–3 domains);
+- shared themes and the domains that support each;
+- single-domain themes that are not cross-confirmed;
+- a domain-by-domain evidence trail; and
+- explicit interpretation and calculation limitations.
+
+These agreement counts are descriptive comparison, not probabilities,
+scientific confidence, or guarantees. The Astrology engine currently uses
+approximate planetary positions and simplified strength rules; the integration
+layer does not make those calculations more astronomically accurate. The
+traditional symbol mappings are transparent interpretive conventions and
+should be reviewed by qualified practitioners before being presented as
+authoritative doctrine.
