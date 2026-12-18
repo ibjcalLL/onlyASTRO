@@ -73,6 +73,13 @@ source = source.replace(
            getenv("PYTHONPATH") ? getenv("PYTHONPATH") : "(unset)");
       config.use_environment = 0;
       config.user_site_directory = 0;
+      /* PythonActivity exports PYTHONHOME/PYTHONPATH for legacy startup.
+       * Do not let those values override the explicit embedded stdlib paths. */
+      LOGP("Ignoring inherited Python path environment: PYTHONHOME=%s PYTHONPATH=%s",
+           getenv("PYTHONHOME") ? getenv("PYTHONHOME") : "(unset)",
+           getenv("PYTHONPATH") ? getenv("PYTHONPATH") : "(unset)");
+      config.use_environment = 0;
+      config.user_site_directory = 0;
       PyStatus program_status = PyConfig_SetString(
           &config, &config.program_name, L"android_python");
       if (PyStatus_Exception(program_status)) {
