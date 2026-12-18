@@ -140,3 +140,28 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_diagnostics_preserve_android_and_https_failure_reasons(self):
+        from unittest.mock import patch
+        from core import connectivity
+        with patch.object(connectivity, "_is_android_runtime", return_value=True):
+            with patch.object(connectivity, "_android_internet_validated", side_effect=RuntimeError("bridge missing")):
+                with patch.object(connectivity, "_https_probe", return_value={
+                    "reachable": False, "status": None, "error": "DNS: test failure"
+                }):
+                    result = connectivity.internet_diagnostics()
+        self.assertFalse(result["connected"])
+        self.assertEqual(result["android_validation"], "check failed")
+        self.assertIn("bridge missing", result["android_error"])
+        self.assertIn("DNS", result["https_error"])
+
+    def test_android_validated_network_does_not_depend_on_google_probe(self):
+        from unittest.mock import patch
+        from core import connectivity
+        with patch.object(connectivity, "_is_android_runtime", return_value=True):
+            with patch.object(connectivity, "_android_internet_validated", return_value=True):
+                with patch.object(connectivity, "_https_probe") as probe:
+                    result = connectivity.internet_diagnostics()
+        self.assertTrue(result["connected"])
+        probe.assert_not_called()
