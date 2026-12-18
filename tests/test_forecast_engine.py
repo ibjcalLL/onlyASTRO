@@ -24,6 +24,7 @@ class FutureForecastTests(unittest.TestCase):
             report=build_future_forecast(self.chart,date(1990,1,1),None,{},self.remedies,lang,start_year=2027,years=5)
             self.assertIn(expected,report)
             self.assertIn("Shani Yantra",report)
+            self.assertIn({"en":"PROSPERITY & PRACTICAL ACTION PLAN","bn":"সমৃদ্ধি ও বাস্তব কর্মপরিকল্পনা","hi":"समृद्धि और व्यावहारिक कार्ययोजना"}[lang],report)
     def test_missing_palms_are_not_invented(self):
         report=build_future_forecast(self.chart,"1990-01-01",None,{},[])
         self.assertIn("no reliable",report.lower())
