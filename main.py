@@ -204,15 +204,23 @@ class JyotiSangamApp(App):
         intro=self._make_card(content,color=(.16,.12,.30,1))
         intro.add_widget(Label(text="[b][color=F5D88B]"+title+"[/color][/b]",markup=True,
                                font_size="16sp",size_hint_y=None,height=dp(30),halign="left"))
-        intro.add_widget(Label(text=subtitle,color=(.82,.87,.96,1),font_size="12sp",
-                               size_hint_y=None,height=dp(46),halign="left",valign="middle"))
+        intro_body=Label(text=subtitle,color=(.82,.87,.96,1),font_size="12sp",
+                             size_hint_y=None,height=dp(46),halign="left",valign="middle")
+        intro_body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        intro_body.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(8)))
+        intro.add_widget(intro_body)
+        intro.bind(minimum_height=intro.setter("height"))
         intro.height=dp(100)
         for heading,description in sections:
             card=self._make_card(content,color=(.10,.09,.21,1))
             card.add_widget(Label(text="[b][color=F5D88B]"+heading+"[/color][/b]",markup=True,
                                   size_hint_y=None,height=dp(27),font_size="13sp",halign="left"))
-            card.add_widget(Label(text=description,color=(.86,.90,.97,1),font_size="12sp",
-                                  size_hint_y=None,height=dp(72),halign="left",valign="top"))
+            body=Label(text=description,color=(.86,.90,.97,1),font_size="12sp",
+                       size_hint_y=None,height=dp(48),halign="left",valign="top")
+            body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+            body.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(8)))
+            card.add_widget(body)
+            card.bind(minimum_height=card.setter("height"))
             card.height=dp(118)
         if name in ("palmistry", "insights"):
             from core.comparative_readings import PALM_FEATURES
@@ -498,34 +506,38 @@ class JyotiSangamApp(App):
             self.reading_type.text = "Integrated reading"
 
     def select_palm_photo(self, hand):
-        """Open the native document picker and retain a bounded private app copy."""
+        """Open Android's image provider for any image/* MIME type."""
         try:
             from plyer import filechooser
+            self.palm_photo_status[hand].text = "Opening image picker…"
+            self.status.text = "Choose the " + hand + " palm image."
             filechooser.open_file(
                 on_selection=lambda selection, selected_hand=hand:
                     self._on_palm_photo_selected(selected_hand, selection),
-                filters=["*.jpg", "*.jpeg", "*.png"],
+                filters=["image/*", "*"],
             )
         except Exception as exc:
+            self.palm_photo_status[hand].text = "Picker unavailable"
             self.status.text = "Photo picker could not open: " + str(exc)[:120]
 
     def _copy_selected_photo(self, source, destination):
-        """Copy either a filesystem path or Android content:// URI to private storage."""
+        """Copy a filesystem image or Android content URI into app-private storage."""
+        import mimetypes
+        from urllib.parse import unquote
+        mime = ""
         if source.startswith("content://"):
             try:
                 from jnius import autoclass, jarray
                 PythonActivity = autoclass("org.kivy.android.PythonActivity")
                 Uri = autoclass("android.net.Uri")
-                activity = PythonActivity.mActivity
+                resolver = PythonActivity.mActivity.getContentResolver()
                 uri = Uri.parse(source)
-                resolver = activity.getContentResolver()
-                mime = resolver.getType(uri) or ""
-                extension = ".png" if "png" in mime.lower() else ".jpg" if "jpeg" in mime.lower() else ""
-                if not extension:
-                    raise ValueError("The selected item is not a JPG or PNG photo.")
+                mime = str(resolver.getType(uri) or "")
+                if mime and not mime.startswith("image/"):
+                    raise ValueError("Please select an image file, not a document.")
                 stream = resolver.openInputStream(uri)
                 if stream is None:
-                    raise ValueError("Android could not open the selected photo.")
+                    raise ValueError("Android could not open this image. Please select it again.")
                 total = 0
                 buffer = jarray("b")(8192)
                 try:
@@ -535,57 +547,83 @@ class JyotiSangamApp(App):
                             if count < 0:
                                 break
                             total += count
-                            if total > 12 * 1024 * 1024:
-                                raise ValueError("Each palm photo must be 12 MB or smaller.")
+                            if total > 20 * 1024 * 1024:
+                                raise ValueError("Each palm image must be 20 MB or smaller.")
                             target.write(bytes((value & 255 for value in buffer[:count])))
                 finally:
                     stream.close()
-                if total <= 0:
-                    raise ValueError("The selected photo is empty.")
-                return extension, total
             except ImportError as exc:
-                raise ValueError("Android photo access is unavailable in this build.") from exc
-        extension = os.path.splitext(source.split("?", 1)[0])[1].lower()
-        if extension not in (".jpg", ".jpeg", ".png"):
-            raise ValueError("Choose a JPG or PNG image.")
-        if not os.path.isfile(source):
-            raise ValueError("Android did not provide access to the selected photo. Try selecting it again.")
-        size = os.path.getsize(source)
-        if size <= 0 or size > 12 * 1024 * 1024:
-            raise ValueError("Each palm photo must be between 1 byte and 12 MB.")
-        shutil.copyfile(source, destination)
-        return extension, size
+                raise ValueError("Android image access is unavailable. Reopen the picker and try again.") from exc
+        else:
+            path = unquote(source.split("?", 1)[0])
+            if not os.path.isfile(path):
+                raise ValueError("Android did not grant access to this image. Please choose it again.")
+            total = os.path.getsize(path)
+            if total <= 0 or total > 20 * 1024 * 1024:
+                raise ValueError("Each palm image must be between 1 byte and 20 MB.")
+            mime = mimetypes.guess_type(path)[0] or ""
+            if mime and not mime.startswith("image/"):
+                raise ValueError("Please select an image file, not a document.")
+            shutil.copyfile(path, destination)
+        if total <= 0:
+            raise ValueError("The selected image is empty.")
+        # Verify/decode and normalize common image formats so the in-app preview is reliable.
+        try:
+            from PIL import Image as PILImage
+            with PILImage.open(destination) as image:
+                image.seek(0)
+                image.convert("RGB").save(destination + ".preview.jpg", "JPEG", quality=90)
+            preview_path = destination + ".preview.jpg"
+        except Exception:
+            preview_path = destination
+        extension = mimetypes.guess_extension(mime) if mime else ""
+        if not extension:
+            extension = os.path.splitext(source.split("?", 1)[0])[1].lower()
+        if not extension or len(extension) > 8:
+            extension = ".img"
+        return extension, total, preview_path
 
     def _on_palm_photo_selected(self, hand, selection):
         if not selection:
+            self.palm_photo_status[hand].text = "No image selected"
             return
-        destination = None
-        try:
-            source = selection[0] if isinstance(selection, (list, tuple)) else selection
-            source = str(source)
-            folder = os.path.join(self.user_data_dir, "palm_photos")
-            os.makedirs(folder, exist_ok=True)
-            destination = os.path.join(folder, hand + "_palm")
-            extension, _size = self._copy_selected_photo(source, destination)
-            final_path = destination + extension
-            if final_path != destination:
+        source = str(selection[0] if isinstance(selection, (list, tuple)) else selection)
+        self.palm_photo_status[hand].text = "Receiving image…"
+        self.status.text = "Receiving " + hand + " palm image…"
+        def receive_image(_dt):
+            destination = None
+            preview_path = None
+            try:
+                folder = os.path.join(self.user_data_dir, "palm_photos")
+                os.makedirs(folder, exist_ok=True)
+                destination = os.path.join(folder, hand + "_palm")
+                extension, size, preview_path = self._copy_selected_photo(source, destination)
+                final_path = destination + extension
                 if os.path.exists(final_path):
                     os.remove(final_path)
                 os.replace(destination, final_path)
-            self.palm_photo_paths[hand] = final_path
-            self.palm_photo_preview[hand].source = final_path
-            self.palm_photo_preview[hand].reload()
-            self.palm_photo_status[hand].text = "Photo selected"
-            self.status.text = hand.title() + " palm photo attached."
-        except Exception as exc:
-            if destination and os.path.exists(destination):
-                try:
-                    os.remove(destination)
-                except OSError:
-                    pass
-            self.palm_photo_paths[hand] = None
-            self.palm_photo_status[hand].text = "Not selected"
-            self.status.text = "Could not attach " + hand + " palm photo: " + str(exc)[:140]
+                # Keep the normalized preview as the visible thumbnail; the original
+                # image remains the validated attachment used by report generation.
+                if preview_path and os.path.isfile(preview_path):
+                    preview_final = final_path + ".preview.jpg"
+                    if preview_path != preview_final:
+                        os.replace(preview_path, preview_final)
+                    self.palm_photo_preview[hand].source = preview_final
+                else:
+                    self.palm_photo_preview[hand].source = final_path
+                self.palm_photo_preview[hand].reload()
+                self.palm_photo_paths[hand] = final_path
+                self.palm_photo_status[hand].text = "✓ Received • " + str(round(size / 1024)) + " KB"
+                self.status.text = hand.title() + " palm image received and attached."
+            except Exception as exc:
+                for path in (destination, preview_path):
+                    if path and os.path.exists(path):
+                        try: os.remove(path)
+                        except OSError: pass
+                self.palm_photo_paths[hand] = None
+                self.palm_photo_status[hand].text = "Upload failed • choose again"
+                self.status.text = "Could not receive " + hand + " palm image: " + str(exc)[:150]
+        Clock.schedule_once(receive_image, .05)
 
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
