@@ -127,7 +127,8 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
         p=numerology.get("Pythagorean",{})
         out.append("• Birth numerology: life path "+str(p.get("life_path","not available"))+"; personal-year cycle shown below.")
     else: out.append("• Birth numerology input unavailable; numerology cycle omitted.")
-    out.extend(["","[b]"+t["annual"]+"[/b]"])
+    if forecast_kind in ("both", "yearly"):
+        out.extend(["","[b]"+t["annual"]+"[/b]"])
     yearly={}
     for year in forecast_years:
         py=_personal_year(birth,year)
