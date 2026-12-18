@@ -443,7 +443,7 @@ class JyotiSangamApp(App):
         self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
         form_card.add_widget(self.forecast_panel)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="Roboto")
+        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="JyotiLatin")
         self.lang.bind(text=self._update_language_spinner_font)
         form_card.add_widget(self.lang)
         self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
@@ -881,11 +881,11 @@ class JyotiSangamApp(App):
                 }[code]
             else:
                 photo_note = {
-                    "en": "No palm photos attached (unexpected validation state).",
+                    "en": "Palm photographs were not attached; they are optional.",
 
-                    "bn": "কোনো হাতের ছবি সংযুক্ত নেই (অপ্রত্যাশিত যাচাইকরণ অবস্থা)।",
+                    "bn": "হাতের ছবি সংযুক্ত করা হয়নি; এগুলি ঐচ্ছিক।",
 
-                    "hi": "हथेली की कोई फोटो संलग्न नहीं है (अप्रत्याशित सत्यापन स्थिति)।",
+                    "hi": "हथेली की तस्वीरें संलग्न नहीं हैं; ये वैकल्पिक हैं।",
 
                 }[code]
             gender_label = data.get("gender", "Prefer not to say")
