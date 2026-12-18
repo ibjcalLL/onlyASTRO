@@ -1,0 +1,129 @@
+"""Localized, scope-specific report sections for JyotiSangam."""
+
+
+def _astro_bullet(kind, row, lang):
+    planet, sign, house = row["planet"], row["sign"], row["house"]
+    signs = {
+        "bn": ["মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা","বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"],
+        "hi": ["मेष","वृषभ","मिथुन","कर्क","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुंभ","मीन"],
+    }
+    english_signs = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+    planet_names = {
+        "bn": {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"},
+        "hi": {"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"},
+    }
+    if lang == "en":
+        return (f"{planet} has a supportive placement in {sign} (house {house})." if kind == "strong"
+                else f"{planet} in {sign} (house {house}) may merit conscious effort.")
+    localized_sign = signs[lang][english_signs.index(sign)] if sign in english_signs else sign
+    localized_planet = planet_names[lang].get(planet, planet)
+    if lang == "bn":
+        return (f"ভাব {house}-এ {localized_sign} রাশিতে {localized_planet}-এর অবস্থান সহায়ক হতে পারে।"
+                if kind == "strong" else f"ভাব {house}-এ {localized_sign} রাশিতে {localized_planet}-এর ক্ষেত্রে সচেতন প্রচেষ্টা দরকার হতে পারে।")
+    return (f"भाव {house} में {localized_sign} राशि का {localized_planet} सहायक हो सकता है।"
+            if kind == "strong" else f"भाव {house} में {localized_sign} राशि के {localized_planet} पर सजग प्रयास उपयोगी हो सकता है.")
+
+
+
+def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
+    labels = {
+        "en": ("OVERALL LIFE OUTLOOK", "Supportive themes", "Areas for mindful effort",
+               "Numerology highlights", "Palmistry observations", "Traditional remedies",
+               "Reflective synthesis only; not a guaranteed event, diagnosis or probability."),
+        "bn": ("সামগ্রিক জীবন-ইঙ্গিত", "সহায়ক দিক", "যে বিষয়ে সচেতন প্রচেষ্টা দরকার",
+               "সংখ্যাতত্ত্বের মূল দিক", "হস্তরেখার পর্যবেক্ষণ", "ঐতিহ্যগত প্রতিকার",
+               "এটি চিন্তামূলক সমন্বয়; নিশ্চিত ঘটনা, রোগনির্ণয় বা সম্ভাবনার হার নয়।"),
+        "hi": ("समग्र जीवन दृष्टि", "सहायक पक्ष", "जहाँ सजग प्रयास उपयोगी हो सकता है",
+               "अंक ज्योतिष के मुख्य संकेत", "हस्तरेखा अवलोकन", "पारंपरिक उपाय",
+               "यह चिंतनपरक सार है; निश्चित घटना, निदान या संभावना नहीं।"),
+    }
+    title, strong, growth, numbers, palm_title, remedy_title, note = labels[lang]
+    rows = chart.get("strength_rows", [])
+    positives = [row for row in rows if row.get("score", 0) >= 2][:2]
+    challenges = [row for row in rows if row.get("score", 0) <= -1][:2]
+    lines = ["[b][color=F4D27A]" + title + "[/color][/b]", "", "[b]" + strong + "[/b]"]
+    lines.extend("• " + _astro_bullet("strong", row, lang) for row in positives)
+    if not positives:
+        lines.append("• " + {"en":"Build strengths through consistent effort.",
+                             "bn":"নিয়মিত প্রচেষ্টায় শক্তি গড়ে তুলুন।",
+                             "hi":"निरंतर प्रयास से क्षमताएँ विकसित करें।"}[lang])
+    lines.extend(["", "[b]" + growth + "[/b]"])
+    lines.extend("• " + _astro_bullet("weak", row, lang) for row in challenges)
+    if not challenges:
+        lines.append("• " + {"en":"No major challenge is flagged by this simplified model.",
+                             "bn":"এই সরল মডেলে বড় কোনো চ্যালেঞ্জ চিহ্নিত হয়নি।",
+                             "hi":"इस सरल मॉडल में कोई बड़ा चुनौती संकेत नहीं मिला।"}[lang])
+    lines.extend(["", "[b]" + numbers + "[/b]"])
+    if numerology:
+        for method, values in numerology.items():
+            chosen = {k: v for k, v in values.items()
+                      if k in ("life_path", "birth_number", "moolank", "bhagyank", "personal_year")}
+            if chosen:
+                lines.append("• " + method + ": " + ", ".join(f"{k.replace('_',' ')}={v}" for k, v in chosen.items()))
+    else:
+        lines.append("• " + {"en":"Numerology values are unavailable.",
+                             "bn":"সংখ্যাতত্ত্বের তথ্য উপলব্ধ নয়।",
+                             "hi":"अंक ज्योतिष के मान उपलब्ध नहीं हैं।"}[lang])
+    lines.extend(["", "[b]" + palm_title + "[/b]"])
+    hand_labels = {"en":("Left hand","Right hand"),"bn":("বাম হাত","ডান হাত"),
+                   "hi":("बायाँ हाथ","दायाँ हाथ")}[lang]
+    for hand, label in zip(("left","right"), hand_labels):
+        observed = [f"{k.replace('_',' ')}: {v}" for k, v in (palms or {}).get(hand, {}).items()
+                    if v not in ("not_observed","unclear",None,"",[])]
+        lines.append("• " + label + ": " + ("; ".join(observed) if observed else
+                     {"en":"not observed","bn":"পর্যবেক্ষণ করা হয়নি","hi":"अवलोकन नहीं किया"}[lang]))
+    lines.extend(["", "[b]" + remedy_title + "[/b]"])
+    for item in (remedies or [])[:2]:
+        mantra = item.get("mantra", ("", "", "", ""))
+        lines.append("• " + item.get("planet", "Traditional focus") + " — " + item.get("yantra", ""))
+        if mantra:
+            lines.append("  " + str(mantra[0]) + " / " + str(mantra[2]))
+    lines.extend(["", note])
+    return "\n".join(lines)
+
+
+def build_numerology_report(numerology, lang="en"):
+    headings = {"en":"DETAILED NUMEROLOGY REPORT","bn":"বিস্তারিত সংখ্যাতত্ত্ব প্রতিবেদন",
+                "hi":"विस्तृत अंक ज्योतिष रिपोर्ट"}
+    if not numerology:
+        return headings[lang] + "\n\n" + {"en":"Numerology data is unavailable.",
+            "bn":"সংখ্যাতত্ত্বের তথ্য উপলব্ধ নয়।","hi":"अंक ज्योतिष की जानकारी उपलब्ध नहीं है।"}[lang]
+    lines = ["[b][color=F4D27A]" + headings[lang] + "[/color][/b]"]
+    for method, values in numerology.items():
+        lines.extend(["", "[b]" + method + "[/b]"])
+        for key, value in values.items():
+            if key == "method":
+                continue
+            if isinstance(value, dict):
+                value = ", ".join(f"{k}: {v}" for k, v in value.items())
+            elif isinstance(value, list):
+                value = ", ".join(map(str, value))
+            lines.append("• " + key.replace("_", " ").title() + ": " + str(value))
+    lines.extend(["", {"en":"Traditional numerology interpretation; not a scientific prediction.",
+        "bn":"ঐতিহ্যগত সংখ্যাতত্ত্বের ব্যাখ্যা; বৈজ্ঞানিক ভবিষ্যদ্বাণী নয়।",
+        "hi":"पारंपरिक अंक ज्योतिष व्याख्या; वैज्ञानिक भविष्यवाणी नहीं।"}[lang]])
+    return "\n".join(lines)
+
+
+def build_palmistry_report(palms, lang="en"):
+    headings = {"en":"DETAILED PALMISTRY REPORT","bn":"বিস্তারিত হস্তরেখা প্রতিবেদন",
+                "hi":"विस्तृत हस्तरेखा रिपोर्ट"}
+    labels = {"en":("Left hand","Right hand"),"bn":("বাম হাত","ডান হাত"),
+              "hi":("बायाँ हाथ","दायाँ हाथ")}[lang]
+    lines = ["[b][color=F4D27A]" + headings[lang] + "[/color][/b]"]
+    for hand, label in zip(("left","right"), labels):
+        lines.extend(["", "[b]" + label + "[/b]"])
+        observations = (palms or {}).get(hand, {})
+        count = 0
+        for key, value in observations.items():
+            if value not in ("not_observed","unclear",None,"",[]):
+                lines.append("• " + key.replace("_"," ").title() + ": " + str(value))
+                count += 1
+        if not count:
+            lines.append("• " + {"en":"No clear observation entered.",
+                "bn":"কোনো স্পষ্ট পর্যবেক্ষণ দেওয়া হয়নি।",
+                "hi":"कोई स्पष्ट अवलोकन दर्ज नहीं है।"}[lang])
+    lines.extend(["", {"en":"Based on manual user observations only; no automated palm-photo analysis is performed.",
+        "bn":"শুধুমাত্র ব্যবহারকারীর দেওয়া পর্যবেক্ষণের ভিত্তিতে; হাতের ছবির স্বয়ংক্রিয় বিশ্লেষণ করা হয় না।",
+        "hi":"केवल उपयोगकर्ता के मैन्युअल अवलोकनों पर आधारित; हथेली की फोटो का स्वचालित विश्लेषण नहीं होता।"}[lang]])
+    return "\n".join(lines)

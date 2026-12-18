@@ -26,6 +26,7 @@ from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
 from core.forecast_engine import build_future_forecast
 from core.comparative_readings import palm_input_status
+from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -455,11 +456,20 @@ class JyotiSangamApp(App):
         location_note=Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(48),font_size="10sp",halign="center",valign="middle")
         location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         form_card.add_widget(location_note)
+        form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
+        self.report_mode=Spinner(text="Overall prediction",values=("Overall prediction","Detailed report"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="13sp")
+        self.report_mode.bind(text=self._update_report_mode)
+        form_card.add_widget(self.report_mode)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.lang=Spinner(text="All three languages",values=("All three languages","English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="Roboto")
+        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="Roboto")
         self.lang.bind(text=self._update_language_spinner_font)
         form_card.add_widget(self.lang)
-        self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
+        self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
+        self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(28),halign="center"))
+        self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="13sp")
+        self.report_type_panel.add_widget(self.reading_type)
+        form_card.add_widget(self.report_type_panel)
+        self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
         hint=Label(text="Internet connection is required. If the connection is unavailable, reconnect and try again.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
         form_card.add_widget(hint)
@@ -525,7 +535,16 @@ class JyotiSangamApp(App):
         spinner.font_name = "JyotiBengali" if code == "bn" else "JyotiDevanagari" if code == "hi" else "Roboto"
 
     def selected_lang(self):
-        return "multi" if self.lang.text=="All three languages" else normalize_language(self.lang.text)
+        return normalize_language(self.lang.text)
+
+    def _update_report_mode(self, spinner, value):
+        detailed = value == "Detailed report"
+        self.report_type_panel.height = dp(78) if detailed else dp(0)
+        self.report_type_panel.opacity = 1 if detailed else 0
+        self.report_type_panel.disabled = not detailed
+        if not detailed:
+            self.reading_type.text = "Integrated reading"
+
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
         if not self._require_internet():
@@ -535,19 +554,28 @@ class JyotiSangamApp(App):
         try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
-        if not hasattr(self, "palm_fields"):
-            self.status.text="Palmistry input is unavailable. Reopen the Palmistry dashboard and try again."; return
-        for hand in ("left", "right"):
-            data[hand+"_palm"] = {key: widget.text for key, widget in self.palm_fields[hand].items()}
-        palm_status = palm_input_status(data["left_palm"], data["right_palm"])
-        if not palm_status["ready"]:
-            missing = []
-            if not palm_status["left_provided"]: missing.append("Left Palm")
-            if not palm_status["right_provided"]: missing.append("Right Palm")
-            self.status.text="Required palm observations missing: " + " and ".join(missing) + ". Complete both hands first."; return
+        mode = self.report_mode.text
+        reading_type = "Integrated reading" if mode == "Overall prediction" else self.reading_type.text
+        if reading_type in ("Integrated reading", "Palmistry"):
+            if not hasattr(self, "palm_fields"):
+                self.status.text="Palmistry input is unavailable. Open Integrated Insights and try again."; return
+            for hand in ("left", "right"):
+                data[hand+"_palm"] = {key: widget.text for key, widget in self.palm_fields[hand].items()}
+            palm_status = palm_input_status(data["left_palm"], data["right_palm"])
+            if not palm_status["ready"]:
+                missing = []
+                if not palm_status["left_provided"]: missing.append("Left Palm")
+                if not palm_status["right_provided"]: missing.append("Right Palm")
+                self.status.text="Required palm observations missing: " + " and ".join(missing) + ". Complete both hands first."; return
+        else:
+            data["left_palm"] = {}
+            data["right_palm"] = {}
+        data["reading_type"] = reading_type
+        data["report_mode"] = mode
         self.generate_btn.disabled=True; self.status.text="Resolving place and calculating report…"
-        threading.Thread(target=self._calculate,args=(data,self.selected_lang()),daemon=True).start()
-    def _calculate(self,data,lang):
+        threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode,reading_type),daemon=True).start()
+    def _calculate(self,data,lang,mode="Detailed report",reading_type="Integrated reading"):
+
         try:
             if not self._internet_available():
                 raise ValueError("An active internet connection is required to run JyotiSangam.")
@@ -558,9 +586,13 @@ class JyotiSangamApp(App):
             chart=calculate_chart(utc,lat,lon); report=synthesize(chart); remedy_list=remedies(chart)
             numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"], data.get("left_palm"), data.get("right_palm"))
             remedy_list = build_cross_system_remedies(numerology, palm_inputs, remedy_list)
-            languages = ("en", "bn", "hi") if lang == "multi" else (lang,)
-            report_sections = []
-            for code in languages:
+            code = lang if lang in ("en", "bn", "hi") else "en"
+            if mode == "Overall prediction":
+                section = build_overall_prediction(chart, numerology, palm_inputs, remedy_list, code)
+                section += "\n\n" + build_future_forecast(
+                    chart, data["date"], numerology, palm_inputs, remedy_list, code
+                )
+            elif reading_type == "Integrated reading":
                 unified = build_unified_section(chart, numerology, palm_inputs, remedy_list, code)
                 localized_report = self.format_report(
                     data, place_label, chart, report, remedy_list, code, lat, lon,
@@ -570,12 +602,23 @@ class JyotiSangamApp(App):
                     chart, data["date"], numerology, palm_inputs, remedy_list, code
                 )
                 section = unified + "\n\n" + localized_report + "\n\n" + future
-                if code == "bn":
-                    section = "[font=JyotiBengali]" + section + "[/font]"
-                elif code == "hi":
-                    section = "[font=JyotiDevanagari]" + section + "[/font]"
-                report_sections.append(section)
-            text = "Location mode: Online only (internet connection required).\n\n" + "\n\n".join(report_sections)
+            elif reading_type == "Astrology":
+                section = self.format_report(
+                    data, place_label, chart, report, remedy_list, code, lat, lon,
+                    include_summary=True,
+                )
+                section += "\n\n" + build_future_forecast(
+                    chart, data["date"], numerology, palm_inputs, remedy_list, code
+                )
+            elif reading_type == "Numerology":
+                section = build_numerology_report(numerology, code)
+            else:
+                section = build_palmistry_report(palm_inputs, code)
+            if code == "bn":
+                section = "[font=JyotiBengali]" + section + "[/font]"
+            elif code == "hi":
+                section = "[font=JyotiDevanagari]" + section + "[/font]"
+            text = "Location mode: Online only (internet connection required).\n\n" + section
             if not self._internet_available():
                 raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
