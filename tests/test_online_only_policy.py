@@ -79,7 +79,10 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         self.assertIn("nominatim.openstreetmap.org", places)
         self.assertIn("return _online_lookup(query)", places)
         self.assertIn("there is no saved-place cache", policy)
-        self.assertIn("one supported operating mode: **online-only**", policy)
+        # Assert the policy meaning, not a brittle exact sentence that changes
+        # when the wording is clarified (for example, "permanent supported").
+        self.assertIn("one permanent supported operating mode", policy)
+        self.assertIn("**online-only**", policy)
         self.assertIn("internet connection is required", app.lower())
 
     def test_report_generation_always_resolves_place_online_first(self):
