@@ -104,7 +104,7 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
 
     def test_report_generation_always_resolves_place_online_first(self):
         source = (ROOT / "main.py").read_text(encoding="utf-8")
-        start = source.index("    def _calculate(self,data,lang):")
+        start = source.index("    def _calculate(self,data,lang,mode=")
         end = source.index("    def _error(self,message):", start)
         calculation = source[start:end]
         self.assertIn('lat,lon,place_label=geocode(data["place"])', calculation)
@@ -112,6 +112,9 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
             calculation.index('geocode(data["place"])'),
             calculation.index("calculate_chart("),
         )
+        self.assertIn("if not self._internet_available():", calculation)
+        self.assertIn('if mode == "Overall prediction":', calculation)
+        self.assertIn('elif reading_type == "Integrated reading":', calculation)
 
 
     def test_dashamahavidya_watermark_is_added_to_every_dashboard_screen(self):
@@ -177,11 +180,16 @@ class MultilingualScriptRenderingTests(unittest.TestCase):
         self.assertIn('[font=JyotiBengali]', app)
         self.assertIn('[font=JyotiDevanagari]', app)
 
-    def test_all_three_languages_receive_full_report_sections(self):
+    def test_user_selected_language_is_applied_to_report_sections(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
-        self.assertIn('languages = ("en", "bn", "hi") if lang == "multi" else (lang,)', app)
+        self.assertIn('code = lang if lang in ("en", "bn", "hi") else "en"', app)
         self.assertIn("localized_report = self.format_report(", app)
         self.assertIn("build_unified_section(chart, numerology, palm_inputs, remedy_list, code)", app)
+        self.assertIn("build_overall_prediction(chart, numerology, palm_inputs, remedy_list, code)", app)
+        self.assertIn('if code == "bn":', app)
+        self.assertIn('elif code == "hi":', app)
+        self.assertIn("[font=JyotiBengali]", app)
+        self.assertIn("[font=JyotiDevanagari]", app)
 
 
 class MobileLayoutAndReportFlowTests(unittest.TestCase):
