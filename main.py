@@ -558,7 +558,8 @@ class JyotiSangamApp(App):
             return
         if not all(data.values()):
             self.status.text="Please complete all four birth-detail fields."; return
-        try: datetime.strptime(data["date"],"%Y-%m-%d")
+        try:
+            datetime.strptime(data["date"],"%Y-%m-%d")
             try:
                 datetime.strptime(data["time"],"%H:%M:%S")
             except ValueError:
