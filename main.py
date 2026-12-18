@@ -779,7 +779,7 @@ class JyotiSangamApp(App):
             special_comparison = build_special_comparative_report(
                 chart, numerology, palm_inputs, remedy_list, code
             )
-            section += "\\n\\n" + special_comparison
+            section += "\n\n" + special_comparison
             section = localize_report_output(section, code)
             if code == "bn":
                 section = "[font=JyotiBengali]" + section + "[/font]"
