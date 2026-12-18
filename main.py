@@ -16,7 +16,7 @@ from kivy.uix.image import Image
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 from kivy.uix.spinner import Spinner
-from kivy.uix.screenmanager import ScreenManager, Screen
+from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
 from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
 from core.connectivity import internet_is_available
@@ -409,7 +409,7 @@ class JyotiSangamApp(App):
         root.add_widget(self.screen_manager)
         self.status=Label(text="Checking internet connection…",size_hint_y=None,height=dp(32),color=PALETTE["muted"],font_size="11sp")
         root.add_widget(self.status)
-        self.outer_manager = ScreenManager(transition=None)
+        self.outer_manager = ScreenManager(transition=NoTransition())
         self.outer_manager.add_widget(mantra_welcome_screen())
         dashboard = Screen(name="dashboard")
         dashboard.add_widget(root)
