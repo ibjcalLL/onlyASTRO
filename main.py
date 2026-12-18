@@ -600,30 +600,80 @@ class JyotiSangamApp(App):
         except Exception as exc:
             self.status.text = "Photo picker could not open: " + str(exc)[:120]
 
+    def _copy_selected_photo(self, source, destination):
+        """Copy either a filesystem path or Android content:// URI to private storage."""
+        if source.startswith("content://"):
+            try:
+                from jnius import autoclass, jarray
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                Uri = autoclass("android.net.Uri")
+                activity = PythonActivity.mActivity
+                uri = Uri.parse(source)
+                resolver = activity.getContentResolver()
+                mime = resolver.getType(uri) or ""
+                extension = ".png" if "png" in mime.lower() else ".jpg" if "jpeg" in mime.lower() else ""
+                if not extension:
+                    raise ValueError("The selected item is not a JPG or PNG photo.")
+                stream = resolver.openInputStream(uri)
+                if stream is None:
+                    raise ValueError("Android could not open the selected photo.")
+                total = 0
+                buffer = jarray("b")(8192)
+                try:
+                    with open(destination, "wb") as target:
+                        while True:
+                            count = stream.read(buffer)
+                            if count < 0:
+                                break
+                            total += count
+                            if total > 12 * 1024 * 1024:
+                                raise ValueError("Each palm photo must be 12 MB or smaller.")
+                            target.write(bytes((value & 255 for value in buffer[:count])))
+                finally:
+                    stream.close()
+                if total <= 0:
+                    raise ValueError("The selected photo is empty.")
+                return extension, total
+            except ImportError as exc:
+                raise ValueError("Android photo access is unavailable in this build.") from exc
+        extension = os.path.splitext(source.split("?", 1)[0])[1].lower()
+        if extension not in (".jpg", ".jpeg", ".png"):
+            raise ValueError("Choose a JPG or PNG image.")
+        if not os.path.isfile(source):
+            raise ValueError("Android did not provide access to the selected photo. Try selecting it again.")
+        size = os.path.getsize(source)
+        if size <= 0 or size > 12 * 1024 * 1024:
+            raise ValueError("Each palm photo must be between 1 byte and 12 MB.")
+        shutil.copyfile(source, destination)
+        return extension, size
+
     def _on_palm_photo_selected(self, hand, selection):
         if not selection:
             return
+        destination = None
         try:
             source = selection[0] if isinstance(selection, (list, tuple)) else selection
             source = str(source)
-            extension = os.path.splitext(source.split("?", 1)[0])[1].lower()
-            if extension not in (".jpg", ".jpeg", ".png"):
-                raise ValueError("Choose a JPG or PNG image.")
-            if not os.path.isfile(source):
-                raise ValueError("The selected photo could not be accessed. Please choose it again.")
-            size = os.path.getsize(source)
-            if size <= 0 or size > 12 * 1024 * 1024:
-                raise ValueError("Each palm photo must be between 1 byte and 12 MB.")
             folder = os.path.join(self.user_data_dir, "palm_photos")
             os.makedirs(folder, exist_ok=True)
-            destination = os.path.join(folder, hand + "_palm" + extension)
-            shutil.copyfile(source, destination)
-            self.palm_photo_paths[hand] = destination
-            self.palm_photo_preview[hand].source = destination
+            destination = os.path.join(folder, hand + "_palm")
+            extension, _size = self._copy_selected_photo(source, destination)
+            final_path = destination + extension
+            if final_path != destination:
+                if os.path.exists(final_path):
+                    os.remove(final_path)
+                os.replace(destination, final_path)
+            self.palm_photo_paths[hand] = final_path
+            self.palm_photo_preview[hand].source = final_path
             self.palm_photo_preview[hand].reload()
             self.palm_photo_status[hand].text = "Photo selected"
             self.status.text = hand.title() + " palm photo attached."
         except Exception as exc:
+            if destination and os.path.exists(destination):
+                try:
+                    os.remove(destination)
+                except OSError:
+                    pass
             self.palm_photo_paths[hand] = None
             self.palm_photo_status[hand].text = "Not selected"
             self.status.text = "Could not attach " + hand + " palm photo: " + str(exc)[:140]
