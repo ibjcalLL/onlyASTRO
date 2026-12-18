@@ -589,7 +589,7 @@ class JyotiSangamApp(App):
             code = lang if lang in ("en", "bn", "hi") else "en"
             if mode == "Overall prediction":
                 section = build_overall_prediction(chart, numerology, palm_inputs, remedy_list, code)
-                section += "\\n\\n" + build_future_forecast(
+                section += "\n\n" + build_future_forecast(
                     chart, data["date"], numerology, palm_inputs, remedy_list, code
                 )
             elif reading_type == "Integrated reading":
@@ -601,13 +601,13 @@ class JyotiSangamApp(App):
                 future = build_future_forecast(
                     chart, data["date"], numerology, palm_inputs, remedy_list, code
                 )
-                section = unified + "\\n\\n" + localized_report + "\\n\\n" + future
+                section = unified + "\n\n" + localized_report + "\n\n" + future
             elif reading_type == "Astrology":
                 section = self.format_report(
                     data, place_label, chart, report, remedy_list, code, lat, lon,
                     include_summary=True,
                 )
-                section += "\\n\\n" + build_future_forecast(
+                section += "\n\n" + build_future_forecast(
                     chart, data["date"], numerology, palm_inputs, remedy_list, code
                 )
             elif reading_type == "Numerology":
@@ -618,7 +618,7 @@ class JyotiSangamApp(App):
                 section = "[font=JyotiBengali]" + section + "[/font]"
             elif code == "hi":
                 section = "[font=JyotiDevanagari]" + section + "[/font]"
-            text = "Location mode: Online only (internet connection required).\\n\\n" + section
+            text = "Location mode: Online only (internet connection required).\n\n" + section
             if not self._internet_available():
                 raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
