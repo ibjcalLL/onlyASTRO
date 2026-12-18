@@ -100,5 +100,19 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         )
 
 
+    def test_multilingual_mantra_welcome_and_dashboard_theme(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github" / "workflows" / "android.yml").read_text(encoding="utf-8")
+        self.assertIn("ॐ गं गणपतये नमः", app)
+        self.assertIn("ওঁ গং গণপতয়ে নমঃ", app)
+        self.assertIn("Om Gam Ganapataye Namah", app)
+        self.assertIn("Clock.schedule_once(lambda dt: self._enter_dashboard(), 3.8)", app)
+        self.assertIn('self.outer_manager.current = "welcome"', app)
+        self.assertIn('self.outer_manager.current = "dashboard"', app)
+        self.assertIn("NotoSansBengali.ttf", workflow)
+        self.assertIn("NotoSansDevanagari.ttf", workflow)
+        self.assertIn('"background": (.035, .025, .12, 1)', app)
+        self.assertIn('"gold": (.88, .70, .39, 1)', app)
+
 if __name__ == "__main__":
     unittest.main()
