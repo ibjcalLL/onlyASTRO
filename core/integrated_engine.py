@@ -1,0 +1,193 @@
+"""Transparent cross-domain synthesis for JyotiSangam.
+
+Each domain casts at most one vote per theme. Repeated techniques inside a
+tradition are not counted as independent evidence. Scores are counts of
+tradition-domain agreement, never probabilities or scientific confidence.
+"""
+from collections import defaultdict
+
+PLANET_THEMES = {
+    "Sun": {"leadership", "visibility", "purpose"},
+    "Moon": {"emotional_balance", "adaptability", "care"},
+    "Mars": {"initiative", "courage", "conflict_management"},
+    "Mercury": {"communication", "learning", "analysis"},
+    "Jupiter": {"learning", "growth", "judgement"},
+    "Venus": {"relationships", "harmony", "creativity"},
+    "Saturn": {"discipline", "responsibility", "patience"},
+}
+NUMBER_LORDS = {1:"Sun", 2:"Moon", 3:"Jupiter", 4:"Rahu", 5:"Mercury",
+                6:"Venus", 7:"Ketu", 8:"Saturn", 9:"Mars"}
+NUMBER_THEME = {
+    1: {"leadership", "initiative"}, 2: {"relationships", "adaptability"},
+    3: {"learning", "growth"}, 4: {"discipline", "analysis"},
+    5: {"communication", "adaptability"}, 6: {"relationships", "harmony"},
+    7: {"learning", "reflection"}, 8: {"discipline", "responsibility"},
+    9: {"courage", "initiative"},
+}
+PALM_THEME = {
+    "hand_shape": {
+        "Earth": {"discipline", "practical_planning"},
+        "Air": {"communication", "learning"},
+        "Fire": {"initiative", "creativity"},
+        "Water": {"adaptability", "emotional_balance"},
+    },
+    "head_line": {
+        "straight": {"analysis", "practical_planning"},
+        "sloping": {"creativity", "reflection"},
+        "long": {"analysis", "learning"},
+        "short": {"decisiveness"},
+        "joined_at_start": {"caution", "planning"},
+    },
+    "heart_line": {
+        "curved": {"warmth", "relationships"},
+        "straight": {"steadiness", "relationships"},
+        "high": {"expressiveness"},
+        "low": {"reserve"},
+    },
+    "fate_line": {
+        "clear": {"direction", "discipline"},
+        "faint": {"flexibility"},
+        "fragmented": {"change_adaptation"},
+        "absent": {"self_direction"},
+    },
+    "thumb": {
+        "flexible": {"adaptability"},
+        "firm": {"determination"},
+        "wide_angle": {"openness"},
+        "narrow_angle": {"caution"},
+    },
+    "fingers": {
+        "long": {"detail_orientation", "analysis"},
+        "short": {"decisiveness", "practical_planning"},
+        "balanced": {"balance"},
+    },
+}
+THEME_LABELS = {
+    "leadership":"leadership and purpose", "visibility":"visibility",
+    "purpose":"sense of purpose", "emotional_balance":"emotional balance",
+    "adaptability":"adaptability", "care":"care and support",
+    "initiative":"initiative", "courage":"courage",
+    "conflict_management":"conflict management", "communication":"communication",
+    "learning":"learning", "analysis":"analysis and reasoning",
+    "growth":"growth", "judgement":"judgement", "relationships":"relationships",
+    "harmony":"harmony", "creativity":"creativity", "discipline":"discipline",
+    "responsibility":"responsibility", "patience":"patience",
+    "practical_planning":"practical planning", "reflection":"reflection",
+    "decisiveness":"decisiveness", "warmth":"warmth", "steadiness":"steadiness",
+    "expressiveness":"expressiveness", "reserve":"reserve",
+    "direction":"direction", "flexibility":"flexibility",
+    "change_adaptation":"adapting to change", "self_direction":"self-direction",
+    "determination":"determination", "openness":"openness", "caution":"caution",
+    "detail_orientation":"attention to detail", "balance":"balance",
+}
+
+def _valid_number(value):
+    return value if isinstance(value, int) and 1 <= value <= 9 else None
+
+def _astro_domain(chart):
+    themes = set()
+    evidence = []
+    systems = (chart or {}).get("systems", {})
+    rows = (chart or {}).get("strength_rows", [])
+    for row in rows:
+        planet = row.get("planet")
+        score = row.get("score", 0)
+        if planet in PLANET_THEMES and score > 0:
+            themes.update(PLANET_THEMES[planet])
+            evidence.append(f"{planet}: supportive placement in the app's simplified chart score")
+    # Include the separately calculated system outputs without double counting:
+    # they explain the evidence trail but do not add additional domain votes.
+    if not evidence and systems:
+        evidence.append("Astrology systems calculated; no positive simplified placement score")
+    return themes, evidence, bool(chart and (rows or systems))
+
+def _numerology_domain(numerology):
+    themes = set()
+    evidence = []
+    if not isinstance(numerology, dict) or not numerology:
+        return themes, evidence, False
+    candidates = []
+    for method, key in (
+        ("Pythagorean", "life_path"),
+        ("Pythagorean", "expression"),
+        ("Chaldean", "name_number"),
+        ("Indian Ank Jyotish (birth-number layer)", "moolank"),
+        ("Indian Ank Jyotish (birth-number layer)", "bhagyank"),
+    ):
+        value = _valid_number(numerology.get(method, {}).get(key))
+        if value is not None:
+            candidates.append((method, key, value))
+    for method, key, value in candidates:
+        themes.update(NUMBER_THEME.get(value, set()))
+        evidence.append(f"{method} {key}={value}")
+    # Lo Shu numbers are used as an additional descriptive input, but do not
+    # create a second vote for the numerology domain.
+    grid = numerology.get("Chinese Lo Shu Grid", {}).get("grid", {})
+    present = [int(k) for k, count in grid.items() if str(k).isdigit() and count]
+    for value in present:
+        themes.update(NUMBER_THEME.get(value, set()))
+    if present:
+        evidence.append("Chinese Lo Shu present digits: " + ", ".join(map(str, sorted(present))))
+    return themes, evidence, bool(candidates or present)
+
+def _palm_domain(palms):
+    themes = set()
+    evidence = []
+    if not isinstance(palms, dict):
+        return themes, evidence, False
+    for hand in ("left", "right"):
+        observations = palms.get(hand) or {}
+        hand_themes = set()
+        for feature, value in observations.items():
+            if feature == "mounts":
+                continue
+            if value in (None, "", "not_observed", "unclear"):
+                continue
+            hand_themes.update(PALM_THEME.get(feature, {}).get(value, set()))
+        if hand_themes:
+            themes.update(hand_themes)
+            evidence.append(hand + " hand observations: " + ", ".join(sorted(hand_themes)))
+    return themes, evidence, bool(themes)
+
+def build_integrated_comparison(chart, numerology, palms):
+    """Compare three domain-level theme sets with auditable evidence coverage."""
+    domains = {}
+    for name, result in (
+        ("Astrology", _astro_domain(chart)),
+        ("Numerology", _numerology_domain(numerology)),
+        ("Palmistry", _palm_domain(palms)),
+    ):
+        themes, evidence, available = result
+        domains[name] = {"available": available, "themes": sorted(themes),
+                         "evidence": evidence}
+    votes = defaultdict(list)
+    for domain, result in domains.items():
+        if result["available"]:
+            for theme in set(result["themes"]):
+                votes[theme].append(domain)
+    ranked = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
+    shared = [
+        {"theme": theme, "label": THEME_LABELS.get(theme, theme.replace("_", " ")),
+         "domains": sources, "agreement_count": len(sources)}
+        for theme, sources in ranked if len(sources) >= 2
+    ]
+    unique = [
+        {"theme": theme, "label": THEME_LABELS.get(theme, theme.replace("_", " ")),
+         "domains": sources}
+        for theme, sources in ranked if len(sources) == 1
+    ]
+    available_count = sum(1 for item in domains.values() if item["available"])
+    return {
+        "domains": domains,
+        "available_domains": available_count,
+        "coverage": f"{available_count}/3 domains supplied usable evidence",
+        "shared_themes": shared,
+        "single_domain_themes": unique,
+        "agreement_rule": "A theme is cross-domain only when at least two distinct domains contain it. Multiple methods inside one domain count once.",
+        "limitations": [
+            "Traditional symbolic associations are interpretive, not scientifically validated predictions.",
+            "The app's astrology placements and strength scores remain approximate until replaced by validated ephemeris and tradition-specific engines.",
+            "Palm themes use only manually selected observations; no image recognition or health/lifespan inference is performed.",
+            "Agreement counts are not probabilities, certainty scores, or guarantees.",
+        ],
+    }
