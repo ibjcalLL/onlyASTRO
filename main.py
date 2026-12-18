@@ -19,7 +19,7 @@ from kivy.uix.spinner import Spinner
 from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
 from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
-from core.connectivity import internet_is_available
+from core.connectivity import internet_is_available, internet_diagnostics
 from core.places import geocode, local_to_utc
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
@@ -154,37 +154,67 @@ class JyotiSangamApp(App):
         except Exception:
             return False
 
+    def _format_connectivity_diagnostics(self, diagnostics):
+        if not diagnostics:
+            return "Diagnostics are not available yet."
+        lines = [
+            "Android detected: " + ("YES" if diagnostics.get("android_detected") else "NO"),
+            "Android network: " + str(diagnostics.get("android_validation", "not checked")),
+            "HTTPS probe: " + ("reachable" if diagnostics.get("https_reachable") else "failed"),
+        ]
+        if diagnostics.get("https_status") is not None:
+            lines.append("HTTPS status: " + str(diagnostics["https_status"]))
+        if diagnostics.get("android_error"):
+            lines.append("Android API error: " + diagnostics["android_error"][:220])
+        if diagnostics.get("https_error"):
+            lines.append("HTTPS error: " + diagnostics["https_error"][:220])
+        return "\n".join(lines)
+
+    def _copy_connectivity_diagnostics(self, *_):
+        text = self._format_connectivity_diagnostics(getattr(self, "_last_connectivity_diagnostics", None))
+        Clipboard.copy("JyotiSangam connectivity diagnostics\n" + text)
+        self._connection_label.text = "Diagnostics copied. Share this text for troubleshooting.\n\n" + text
+
     def _show_connection_gate(self, message):
         popup = getattr(self, "_connection_popup", None)
+        display = message
+        diagnostics = getattr(self, "_last_connectivity_diagnostics", None)
+        if diagnostics and not diagnostics.get("connected"):
+            display += "\n\n" + self._format_connectivity_diagnostics(diagnostics)
         if popup is not None and getattr(self, "_connection_popup_open", False):
-            if getattr(self, "_connection_message", None) != message:
-                self._connection_message = message
-                self._connection_label.text = message
+            if getattr(self, "_connection_message", None) != display:
+                self._connection_message = display
+                self._connection_label.text = display
             return
         if getattr(self, "root", None) is None:
             return
-        content = BoxLayout(orientation="vertical", spacing=dp(14), padding=dp(16))
+        content = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(14))
         self._connection_label = Label(
-            text=message, halign="center", valign="middle",
+            text=display, halign="center", valign="middle", font_size="12sp",
             color=(.12,.16,.23,1),
         )
         content.add_widget(self._connection_label)
-        retry = Button(text="Retry connection", size_hint_y=None, height=dp(46))
+        retry = Button(text="Retry connection", size_hint_y=None, height=dp(44))
+        copy_button = Button(text="Copy diagnostics", size_hint_y=None, height=dp(40))
         content.add_widget(retry)
+        content.add_widget(copy_button)
         popup = Popup(
             title="Internet connection required", content=content,
-            size_hint=(.9,.48), auto_dismiss=False,
+            size_hint=(.94,.68), auto_dismiss=False,
         )
         retry.bind(on_release=lambda *_: self._refresh_connectivity())
+        copy_button.bind(on_release=self._copy_connectivity_diagnostics)
         popup.bind(
             on_open=lambda *_: setattr(self, "_connection_popup_open", True),
             on_dismiss=lambda *_: setattr(self, "_connection_popup_open", False),
         )
         self._connection_popup = popup
-        self._connection_message = message
+        self._connection_message = display
         popup.open()
 
-    def _apply_connectivity_result(self, connected, generation=None):
+    def _apply_connectivity_result(self, connected, generation=None, diagnostics=None):
+        if diagnostics is not None:
+            self._last_connectivity_diagnostics = diagnostics
         if generation is not None:
             if generation != self._connectivity_generation:
                 return
@@ -218,9 +248,21 @@ class JyotiSangamApp(App):
         self._connectivity_check_running = True
 
         def check():
-            connected = self._internet_available()
+            try:
+                diagnostics = internet_diagnostics()
+                connected = diagnostics.get("connected") is True
+            except Exception as exc:
+                diagnostics = {
+                    "connected": False, "android_detected": False,
+                    "android_validation": "diagnostic check failed",
+                    "android_error": type(exc).__name__ + ": " + str(exc),
+                    "https_reachable": False, "https_status": None,
+                    "https_error": "",
+                }
+                connected = False
+            print("JYOTISANGAM_CONNECTIVITY " + repr(diagnostics), flush=True)
             Clock.schedule_once(
-                lambda dt: self._apply_connectivity_result(connected, generation), 0
+                lambda dt: self._apply_connectivity_result(connected, generation, diagnostics), 0
             )
 
         threading.Thread(target=check, daemon=True).start()
