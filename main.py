@@ -1,10 +1,12 @@
 """JyotiSangam Kivy Android application."""
 import threading
+import os
 from datetime import datetime
 from kivy.app import App
 from kivy.metrics import dp
 from kivy.clock import Clock
 from kivy.core.clipboard import Clipboard
+from kivy.core.text import LabelBase
 from kivy.graphics import Color, RoundedRectangle
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -27,6 +29,49 @@ PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंग
 SIGN_BN=["মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা","বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"]
 SIGN_HI=["मेष","वृषभ","मिथुन","कर्क","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुंभ","मीन"]
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+
+PALETTE = {
+    "background": (.035, .025, .12, 1),
+    "surface": (.10, .09, .21, 1),
+    "surface_high": (.16, .12, .30, 1),
+    "surface_input": (.16, .17, .32, 1),
+    "gold": (.88, .70, .39, 1),
+    "ivory": (.97, .95, .89, 1),
+    "muted": (.76, .81, .94, 1),
+}
+FONT_BENGALI = "assets/fonts/NotoSansBengali.ttf"
+FONT_DEVANAGARI = "assets/fonts/NotoSansDevanagari.ttf"
+
+def register_ui_fonts():
+    if os.path.exists(FONT_BENGALI):
+        LabelBase.register(name="JyotiBengali", fn_regular=FONT_BENGALI)
+    if os.path.exists(FONT_DEVANAGARI):
+        LabelBase.register(name="JyotiDevanagari", fn_regular=FONT_DEVANAGARI)
+
+def mantra_welcome_screen():
+    screen = Screen(name="welcome")
+    layout = BoxLayout(orientation="vertical", padding=[dp(24), dp(28)], spacing=dp(16))
+    with layout.canvas.before:
+        Color(*PALETTE["background"])
+        layout._welcome_bg = RoundedRectangle(pos=layout.pos, size=layout.size, radius=[dp(24)])
+    layout.bind(pos=lambda *_: setattr(layout._welcome_bg, "pos", layout.pos),
+                size=lambda *_: setattr(layout._welcome_bg, "size", layout.size))
+    layout.add_widget(Label(text="[color=E6C77A]✦  J Y O T I S A N G A M  ✦[/color]",
+        markup=True, font_size="15sp", size_hint_y=.22, halign="center", valign="middle"))
+    layout.add_widget(Label(text="[color=F3D58A]ॐ[/color]", markup=True,
+        font_size="58sp", size_hint_y=.23, halign="center"))
+    layout.add_widget(Label(text="[b][color=FFF3D2]ॐ गं गणपतये नमः[/color][/b]",
+        markup=True, font_size="27sp", size_hint_y=.18, font_name="JyotiDevanagari",
+        halign="center", valign="middle"))
+    layout.add_widget(Label(text="[color=E7C987]ওঁ গং গণপতয়ে নমঃ[/color]",
+        markup=True, font_size="23sp", size_hint_y=.15, font_name="JyotiBengali",
+        halign="center", valign="middle"))
+    layout.add_widget(Label(text="[color=E8E4F4]Om Gam Ganapataye Namah[/color]",
+        markup=True, font_size="20sp", size_hint_y=.13, halign="center", valign="middle"))
+    layout.add_widget(Label(text="[color=C8C5DC]An auspicious beginning • Wisdom • Clarity • New beginnings[/color]",
+        markup=True, font_size="11sp", size_hint_y=.10, halign="center", valign="middle"))
+    screen.add_widget(layout)
+    return screen
 def safe_markup(value):
     """Escape untrusted values before inserting them into Kivy markup labels."""
     return str(value).replace("&", "&amp;").replace("[", "&bl;").replace("]", "&br;")
@@ -117,6 +162,9 @@ class JyotiSangamApp(App):
             self._connection_message = None
             if hasattr(self, "status") and self.status.text.startswith("Internet connection required"):
                 self.status.text = "Internet connected. JyotiSangam is ready."
+            if not getattr(self, "_welcome_shown", False) and hasattr(self, "outer_manager"):
+                self._welcome_shown = True
+                Clock.schedule_once(lambda dt: self._begin_welcome(), .15)
             return
         self._show_connection_gate(
             "JyotiSangam requires an active, validated internet connection. "
@@ -158,7 +206,18 @@ class JyotiSangamApp(App):
         self._refresh_connectivity()
         return False
 
-    def _make_card(self, parent, padding=dp(14), spacing=dp(9), color=(.075,.12,.22,1)):
+    def _begin_welcome(self):
+        if self._internet_available() and hasattr(self, "outer_manager"):
+            self.outer_manager.current = "welcome"
+            Clock.schedule_once(lambda dt: self._enter_dashboard(), 3.8)
+
+    def _enter_dashboard(self):
+        if self._internet_available() and hasattr(self, "outer_manager"):
+            self.outer_manager.current = "dashboard"
+            if hasattr(self, "status"):
+                self.status.text = "Welcome to JyotiSangam. Enter birth details to begin."
+
+    def _make_card(self, parent, padding=dp(14), spacing=dp(9), color=PALETTE["surface"]):
         card=BoxLayout(orientation="vertical",padding=padding,spacing=spacing,size_hint_y=None)
         with card.canvas.before:
             Color(*color)
@@ -174,21 +233,21 @@ class JyotiSangamApp(App):
             return
         self.screen_manager.current=name
         for key,button in self.nav_buttons.items():
-            button.background_color=(.78,.56,.22,1) if key==name else (.10,.17,.29,1)
+            button.background_color=(.88,.70,.39,1) if key==name else (.16,.17,.32,1)
     def _build_info_dashboard(self, name, title, subtitle, sections, action=None):
         screen=Screen(name=name)
         outer=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
         scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         content=BoxLayout(orientation="vertical",spacing=dp(11),size_hint_y=None)
         content.bind(minimum_height=content.setter("height"))
-        intro=self._make_card(content,color=(.105,.15,.27,1))
+        intro=self._make_card(content,color=(.16,.12,.30,1))
         intro.add_widget(Label(text="[b][color=F5D88B]"+title+"[/color][/b]",markup=True,
                                font_size="16sp",size_hint_y=None,height=dp(30),halign="left"))
         intro.add_widget(Label(text=subtitle,color=(.82,.87,.96,1),font_size="12sp",
                                size_hint_y=None,height=dp(46),halign="left",valign="middle"))
         intro.height=dp(100)
         for heading,description in sections:
-            card=self._make_card(content,color=(.065,.105,.19,1))
+            card=self._make_card(content,color=(.10,.09,.21,1))
             card.add_widget(Label(text="[b][color=F5D88B]"+heading+"[/color][/b]",markup=True,
                                   size_hint_y=None,height=dp(27),font_size="13sp",halign="left"))
             card.add_widget(Label(text=description,color=(.86,.90,.97,1),font_size="12sp",
@@ -197,7 +256,7 @@ class JyotiSangamApp(App):
         if name == "palmistry":
             from core.comparative_readings import PALM_FEATURES
             self.palm_fields = {"left": {}, "right": {}}
-            palm_card = self._make_card(content, color=(.065,.105,.19,1))
+            palm_card = self._make_card(content, color=(.10,.09,.21,1))
             palm_card.add_widget(Label(text="[b][color=F5D88B]GUIDED HAND OBSERVATIONS[/color][/b]",
                                        markup=True, size_hint_y=None, height=dp(30), halign="left"))
             palm_card.add_widget(Label(text="Optional: choose only features you can clearly observe. Leave a hand as not_observed to skip it. No photo analysis is performed.",
@@ -217,7 +276,7 @@ class JyotiSangamApp(App):
                     choices = PALM_FEATURES[feature]
                     selector = Spinner(text="not_observed", values=choices, size_hint_y=None,
                                        height=dp(40), font_size="11sp",
-                                       background_normal="", background_color=(.13,.19,.30,1),
+                                       background_normal="", background_color=(.16,.17,.32,1),
                                        color=(1,1,1,1))
                     self.palm_fields[hand][feature] = selector
                     hand_grid.add_widget(selector)
@@ -225,7 +284,7 @@ class JyotiSangamApp(App):
             palm_card.height = dp(680)
         if action:
             button=Button(text=action[0],size_hint_y=None,height=dp(48),background_normal="",
-                          background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True)
+                          background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True)
             button.bind(on_press=lambda instance,target=action[1]:self._switch_screen(target))
             content.add_widget(button)
         scroll.add_widget(content)
@@ -238,9 +297,10 @@ class JyotiSangamApp(App):
         self.report_history=[]
         # JyotiSangam has one permanent operating mode: online-only.
         self.nav_buttons={}
+        register_ui_fonts()
         root=BoxLayout(orientation="vertical",padding=[dp(12),dp(10)],spacing=dp(9))
         with root.canvas.before:
-            Color(.025,.045,.105,1)
+            Color(*PALETTE["background"])
             self.bg=RoundedRectangle(pos=root.pos,size=root.size)
         root.bind(pos=lambda *_:setattr(self.bg,"pos",root.pos),size=lambda *_:setattr(self.bg,"size",root.size))
         header=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(76),spacing=dp(10))
@@ -257,7 +317,7 @@ class JyotiSangamApp(App):
                    ("palmistry","✋ Palmistry"),("report","▤ Reports"),("history","◷ History"),("settings","⚙ Settings"))
         for name,label in nav_items:
             b=Button(text=label,size_hint=(None,None),size=(dp(116),dp(43)),font_size="11sp",bold=True,
-                     background_normal="",background_color=(.78,.56,.22,1) if name=="home" else (.10,.17,.29,1),color=(1,1,1,1))
+                     background_normal="",background_color=(.88,.70,.39,1) if name=="home" else (.16,.17,.32,1),color=(1,1,1,1))
             if name=="history": b.bind(on_press=self.show_history)
             else: b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
             self.nav_buttons[name]=b; nav.add_widget(b)
@@ -268,11 +328,11 @@ class JyotiSangamApp(App):
         home_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         home_content=BoxLayout(orientation="vertical",spacing=dp(12),size_hint_y=None)
         home_content.bind(minimum_height=home_content.setter("height"))
-        intro=self._make_card(home_content,color=(.105,.15,.27,1))
+        intro=self._make_card(home_content,color=(.16,.12,.30,1))
         intro.add_widget(Label(text="[b][color=F5D88B]Your cosmic overview starts here[/color][/b]",markup=True,font_size="17sp",size_hint_y=None,height=dp(30),halign="left"))
         intro.add_widget(Label(text="A thoughtful comparison of Indian and international astrology traditions, in one elegant space.",color=(.82,.87,.96,1),font_size="12sp",size_hint_y=None,height=dp(38),halign="left"))
         intro.height=dp(100)
-        form_card=self._make_card(home_content,color=(.065,.105,.19,1))
+        form_card=self._make_card(home_content,color=(.10,.09,.21,1))
         form_card.height=dp(470)
         form_card.add_widget(Label(text="[b][color=F5D88B]BIRTH DETAILS[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="left"))
         form=GridLayout(cols=2,spacing=dp(8),size_hint_y=None,row_default_height=dp(48),row_force_default=True)
@@ -282,15 +342,15 @@ class JyotiSangamApp(App):
             ("name","Name",""),("date","Date of Birth (YYYY-MM-DD)","1990-01-01"),
             ("time","Time of Birth (HH:MM, 24h)","12:00"),("place","Place of Birth (City, Country)","Kolkata, India")]:
             form.add_widget(Label(text=hint,color=(.88,.91,.98,1),halign="left",valign="middle",font_size="12sp"))
-            field=TextInput(text=default,multiline=False,write_tab=False,background_normal="",background_active="",background_color=(.13,.19,.30,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
+            field=TextInput(text=default,multiline=False,write_tab=False,background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
             self.fields[key]=field; form.add_widget(field)
         form_card.add_widget(form)
         form_card.add_widget(Label(text="[b][color=F5D88B]LOCATION LOOKUP[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
         form_card.add_widget(Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(42),font_size="10sp",halign="left"))
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="left"))
-        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.32,.13,1),color=(1,1,1,1))
+        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1))
         form_card.add_widget(self.lang)
-        self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.78,.56,.22,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
+        self.generate_btn=Button(text="✦   Generate my comparative report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
         hint=Label(text="Internet connection is required. If the connection is unavailable, reconnect and try again.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(35),halign="left")
         form_card.add_widget(hint)
@@ -301,7 +361,7 @@ class JyotiSangamApp(App):
         copy=Button(text="Copy report",background_normal="",background_color=(.14,.28,.43,1))
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
         report_box.add_widget(report_actions)
-        report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.065,.105,.19,1))
+        report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
         report_card.size_hint_y=1
         report_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         self.output=Label(text="[color=F5D88B]Your comparative report will appear here after calculation.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
@@ -313,7 +373,7 @@ class JyotiSangamApp(App):
         history_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
         history_title=Label(text="[b][color=F5D88B]SESSION REPORT HISTORY[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
         history_box.add_widget(history_title)
-        history_card=self._make_card(history_box,padding=dp(12),color=(.065,.105,.19,1))
+        history_card=self._make_card(history_box,padding=dp(12),color=(.10,.09,.21,1))
         history_card.size_hint_y=1
         history_scroll=ScrollView(do_scroll_x=False)
         self.history_output=Label(text="Your saved reports will appear here.",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
@@ -347,9 +407,16 @@ class JyotiSangamApp(App):
              ("Privacy","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to overview","home"))
         root.add_widget(self.screen_manager)
-        self.status=Label(text="Welcome to JyotiSangam. Enter birth details to begin.",size_hint_y=None,height=dp(32),color=(.80,.86,.96,1),font_size="11sp")
+        self.status=Label(text="Checking internet connection…",size_hint_y=None,height=dp(32),color=PALETTE["muted"],font_size="11sp")
         root.add_widget(self.status)
-        return root
+        self.outer_manager = ScreenManager(transition=None)
+        self.outer_manager.add_widget(mantra_welcome_screen())
+        dashboard = Screen(name="dashboard")
+        dashboard.add_widget(root)
+        self.outer_manager.add_widget(dashboard)
+        self._welcome_shown = False
+        self.outer_manager.current = "dashboard"
+        return self.outer_manager
     # All reports resolve birthplace coordinates through a live HTTPS lookup.
     def selected_lang(self):
         return normalize_language(self.lang.text)
