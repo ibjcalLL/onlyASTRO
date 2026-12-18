@@ -17,6 +17,7 @@ from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
+from kivy.uix.checkbox import CheckBox
 from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.screenmanager import ScreenManager, Screen, NoTransition
 from kivy.uix.popup import Popup
@@ -372,15 +373,25 @@ class JyotiSangamApp(App):
             else:
                 form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
+        form_card.add_widget(Label(text="Gender / identity (optional)", color=(.88,.91,.98,1), halign="left", valign="middle", font_size="12sp", size_hint_y=None, height=dp(28)))
+        self.gender = Spinner(text="Prefer not to say", values=("Male","Female","3rd Gender","Transgender","Prefer not to say"), size_hint_y=None, height=dp(44), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp")
+        form_card.add_widget(self.gender)
 
-        # Required left/right palm photographs appear directly under the birth details.
+        # Optional palm photographs, enabled only by explicit user choice.
         self.palm_photo_paths = {"left": None, "right": None}
+        self.palm_photo_enabled = False
+        palm_toggle = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(44), spacing=dp(8))
+        self.palm_photo_checkbox = CheckBox(active=False, size_hint=(None,1), width=dp(42))
+        self.palm_photo_checkbox.bind(active=self._toggle_palm_photos)
+        palm_toggle.add_widget(self.palm_photo_checkbox)
+        palm_toggle.add_widget(Label(text="Add palm photographs (optional)", color=(.95,.88,.68,1), halign="left", valign="middle", font_size="12sp"))
+        form_card.add_widget(palm_toggle)
         palm_photo_card = self._make_card(form_card, color=(.10,.09,.21,1))
         palm_photo_card.add_widget(Label(
-            text="[b][color=F5D88B]REQUIRED PALM PHOTOGRAPHS • BOTH HANDS[/color][/b]",
+            text="[b][color=F5D88B]OPTIONAL PALM PHOTOGRAPHS • BOTH HANDS[/color][/b]",
             markup=True, size_hint_y=None, height=dp(30), halign="center"))
         palm_photo_card.add_widget(Label(
-            text="Select clear photographs of BOTH palms. Both photos are required for every report and are attached as references; automatic palm-line recognition is not performed.",
+            text="Tick the option above to attach left and right palm photographs. Images are reference material only; automatic palm-line recognition is not performed.",
             color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
             height=dp(48), halign="center", valign="middle"))
         photo_row = BoxLayout(orientation="horizontal", spacing=dp(8),
@@ -406,9 +417,12 @@ class JyotiSangamApp(App):
             photo_col.add_widget(choose)
             photo_row.add_widget(photo_col)
         palm_photo_card.add_widget(photo_row)
-        palm_photo_card.height = dp(288)
+        palm_photo_card.height = 0
+        palm_photo_card.opacity = 0
+        palm_photo_card.disabled = True
+        self.palm_photo_card = palm_photo_card
         form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.report_mode=Spinner(text="Overall prediction",values=("Overall prediction","Detailed report"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="13sp")
+        self.report_mode=Spinner(text="Overall prediction",values=("Kundali Reading","Overall prediction","Details prediction","Yearly Forecast","Monthly Forecast","All 5-Year Forecast Prediction"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="12sp")
         self.report_mode.bind(text=self._update_report_mode)
         form_card.add_widget(self.report_mode)
         self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
@@ -416,13 +430,20 @@ class JyotiSangamApp(App):
         self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),size_hint_y=None,height=dp(44),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
         self.report_type_panel.add_widget(self.reading_type)
         form_card.add_widget(self.report_type_panel)
+        self.forecast_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0),opacity=0,disabled=True)
+        self.forecast_panel.add_widget(Label(text="[b][color=F5D88B]FORECAST YEAR / PERIOD[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="center"))
+        current_year=datetime.now().year
+        self.forecast_year=Spinner(text=str(current_year),values=tuple(str(y) for y in range(current_year,current_year+6)),size_hint_y=None,height=dp(42),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
+        self.forecast_period=Spinner(text="Yearly",values=("Yearly","Monthly"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
+        self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
+        form_card.add_widget(self.forecast_panel)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="Roboto")
         self.lang.bind(text=self._update_language_spinner_font)
         form_card.add_widget(self.lang)
         self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Both palm photographs are required for every report. Birth time and place are needed for Astrology, Integrated and Overall reports; Numerology needs name and date.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(58),halign="left",valign="middle")
+        hint=Label(text="Palm photos are optional. Choose Kundali, overall, detailed or forecast reports. English, বাংলা and हिन्दी are supported.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(58),halign="left",valign="middle")
         hint.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
@@ -476,6 +497,20 @@ class JyotiSangamApp(App):
              ("PRIVACY & REPORT HISTORY","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to Home","home"))
         root.add_widget(self.screen_manager)
+        self.footer_messages = [
+            "All in one: Astrology, Numerology, Palmistry - Integrated and Comparative Reading and Forecast of all methods.",
+            "সব একসাথে: জ্যোতিষ, সংখ্যাতত্ত্ব, হস্তরেখা - সকল পদ্ধতির সমন্বিত ও তুলনামূলক পাঠ এবং পূর্বাভাস।",
+            "सब एक साथ: ज्योतिष, अंक-ज्योतिष, हस्तरेखा - सभी विधियों का एकीकृत और तुलनात्मक अध्ययन तथा पूर्वानुमान।",
+        ]
+        self.footer_message_index = 0
+        self.footer_message = Label(text=self.footer_messages[0], size_hint_y=None, height=dp(44), color=(1,.88,.55,1), font_size="10sp", halign="center", valign="middle", bold=True)
+        self.footer_message.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        with self.footer_message.canvas.before:
+            Color(.24,.15,.34,.98)
+            self.footer_message_bg = RoundedRectangle(pos=self.footer_message.pos,size=self.footer_message.size,radius=[dp(12)])
+        self.footer_message.bind(pos=lambda inst,*_:setattr(self.footer_message_bg,"pos",inst.pos), size=lambda inst,*_:setattr(self.footer_message_bg,"size",inst.size))
+        root.add_widget(self.footer_message)
+        Clock.schedule_interval(self._rotate_footer_message, 4.0)
         self.status=Label(text="Ready • Online mode is default; Offline mode is available.",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
         self.status.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         root.add_widget(self.status)
@@ -487,6 +522,11 @@ class JyotiSangamApp(App):
         self._welcome_shown = False
         self.outer_manager.current = "dashboard"
         return self.outer_manager
+    def _rotate_footer_message(self, _dt):
+        if hasattr(self, "footer_message"):
+            self.footer_message_index = (self.footer_message_index + 1) % len(self.footer_messages)
+            self.footer_message.text = self.footer_messages[self.footer_message_index]
+
     # Astrology-based reports resolve birthplace online or from the offline gazetteer.
     def _update_language_spinner_font(self, spinner, value):
         code = normalize_language(value)
@@ -513,12 +553,31 @@ class JyotiSangamApp(App):
             self.status.text = "Location mode: " + value + "."
 
     def _update_report_mode(self, spinner, value):
-        detailed = value == "Detailed report"
+        detailed = value in ("Kundali Reading", "Details prediction")
+        forecast = value in ("Yearly Forecast", "Monthly Forecast", "All 5-Year Forecast Prediction")
         self.report_type_panel.height = dp(78) if detailed else dp(0)
         self.report_type_panel.opacity = 1 if detailed else 0
         self.report_type_panel.disabled = not detailed
-        if not detailed:
-            self.reading_type.text = "Integrated reading"
+        self.forecast_panel.height = dp(116) if forecast else dp(0)
+        self.forecast_panel.opacity = 1 if forecast else 0
+        self.forecast_panel.disabled = not forecast
+        if not detailed: self.reading_type.text = "Integrated reading"
+        if value == "Yearly Forecast": self.forecast_period.text = "Yearly"
+        elif value == "Monthly Forecast": self.forecast_period.text = "Monthly"
+
+    def _toggle_palm_photos(self, checkbox, active):
+        self.palm_photo_enabled = bool(active)
+        self.palm_photo_card.height = dp(288) if active else 0
+        self.palm_photo_card.opacity = 1 if active else 0
+        self.palm_photo_card.disabled = not active
+        if not active:
+            self.palm_photo_paths = {"left": None, "right": None}
+            for hand in ("left", "right"):
+                self.palm_photo_preview[hand].source = ""
+                self.palm_photo_preview[hand].reload()
+                self.palm_photo_status[hand].text = "Optional • not attached"
+        if hasattr(self, "status"):
+            self.status.text = "Palm photo attachment enabled." if active else "Palm photos are optional."
 
     def select_palm_photo(self, hand):
         """Open Android's image provider for any image/* MIME type."""
@@ -642,8 +701,15 @@ class JyotiSangamApp(App):
 
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
-        mode = self.report_mode.text
-        reading_type = "Integrated reading" if mode == "Overall prediction" else self.reading_type.text
+        selected_scope = self.report_mode.text
+        forecast_scope = selected_scope in ("Yearly Forecast", "Monthly Forecast", "All 5-Year Forecast Prediction")
+        detailed_scope = selected_scope in ("Kundali Reading", "Details prediction")
+        mode = "Overall prediction" if selected_scope == "Overall prediction" else "Detailed report"
+        reading_type = self.reading_type.text if detailed_scope else "Integrated reading"
+        data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
+        data["report_scope"] = selected_scope
+        data["forecast_year"] = int(self.forecast_year.text) if hasattr(self, "forecast_year") else datetime.now().year
+        data["forecast_period"] = self.forecast_period.text.lower() if hasattr(self, "forecast_period") else "yearly"
         required = missing_report_fields(data, mode, reading_type)
         if required:
             self.status.text = "Required for this report: " + ", ".join(required) + "."
@@ -666,9 +732,8 @@ class JyotiSangamApp(App):
             self.status.text = "Check birth details: " + str(exc)[:150]
             return
 
-        # Both palm photographs are required for every report. Validate them before starting
-        # the worker so missing/invalid images produce a clear, actionable message.
-        for hand in ("left", "right"):
+        # Palm photos are optional; if enabled, require both left and right images.
+        for hand in (("left", "right") if self.palm_photo_enabled else ()):
             photo_path = (getattr(self, "palm_photo_paths", {}) or {}).get(hand)
             try:
                 valid_photo = bool(photo_path and os.path.isfile(photo_path) and
@@ -677,8 +742,8 @@ class JyotiSangamApp(App):
                 valid_photo = False
             if not valid_photo:
                 if hasattr(self, "palm_photo_status"):
-                    self.palm_photo_status[hand].text = "Required • choose a valid photo"
-                self.status.text = "Required: select a valid photo of BOTH the left and right palms (maximum 12 MB each)."
+                    self.palm_photo_status[hand].text = "Choose a valid image"
+                self.status.text = "Palm photos are enabled: select valid LEFT and RIGHT images (maximum 12 MB each)."
                 return
             data[hand + "_palm_photo"] = photo_path
 
@@ -691,6 +756,8 @@ class JyotiSangamApp(App):
         } if hasattr(self, "palm_fields") else {}
         data["reading_type"] = reading_type
         data["report_mode"] = mode
+        data["forecast_scope"] = forecast_scope
+        data["forecast_years"] = 5 if selected_scope == "All 5-Year Forecast Prediction" else 1
         self.generate_btn.disabled=True
         self.status.text="Calculating report • " + data["location_mode"] + " mode…"
         threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode,reading_type),daemon=True).start()
@@ -708,7 +775,7 @@ class JyotiSangamApp(App):
             )
 
             astrology_required = (
-                mode == "Overall prediction" or
+                mode == "Overall prediction" or data.get("forecast_scope") or
                 reading_type in ("Integrated reading", "Astrology", "Comparative Integrated Predictions")
             )
             if astrology_required:
@@ -731,10 +798,17 @@ class JyotiSangamApp(App):
                 remedy_list = build_cross_system_remedies(numerology, palm_inputs, remedy_list)
 
             stage = "building selected report"
-            if mode == "Overall prediction":
+            if data.get("forecast_scope"):
+                section = build_future_forecast(
+                    chart, data["date"], numerology, palm_inputs, remedy_list, code,
+                    start_year=data.get("forecast_year"), years=data.get("forecast_years", 1),
+                    forecast_kind=data.get("forecast_period", "yearly"),
+                )
+            elif mode == "Overall prediction":
                 section = build_overall_prediction(chart, numerology, palm_inputs, remedy_list, code)
                 section += "\n\n" + build_future_forecast(
-                    chart, data["date"], numerology, palm_inputs, remedy_list, code
+                    chart, data["date"], numerology, palm_inputs, remedy_list, code,
+                    start_year=datetime.now().year, years=1,
                 )
             elif reading_type == "Comparative Integrated Predictions":
                 section = ""
@@ -766,7 +840,7 @@ class JyotiSangamApp(App):
             )
             if reading_type == "Comparative Integrated Predictions":
                 section = special_comparison
-            else:
+            elif not data.get("forecast_scope"):
                 section += "\n\n" + special_comparison
             section = localize_report_output(section, code)
 
@@ -809,7 +883,9 @@ class JyotiSangamApp(App):
                     "hi": "हथेली की कोई फोटो संलग्न नहीं है (अप्रत्याशित सत्यापन स्थिति)।",
 
                 }[code]
-            text = apply_script_fonts(location_heading + "\n\n" + photo_note + "\n\n" + section)
+            gender_label = data.get("gender", "Prefer not to say")
+            gender_note = {"en":"Gender / identity: ","bn":"লিঙ্গ / পরিচয়: ","hi":"लिंग / पहचान: "}[code] + gender_label
+            text = apply_script_fonts(location_heading + "\n" + gender_note + "\n\n" + photo_note + "\n\n" + section)
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
         except Exception as exc:
             import traceback
@@ -827,7 +903,7 @@ class JyotiSangamApp(App):
             stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
             safe_name="".join(ch for ch in data.get("name","report") if ch.isalnum() or ch in "-_")[:40] or "report"
             xml_path=os.path.join(folder,"JyotiSangam_"+safe_name+"_"+stamp+".xml")
-            metadata={"name":data.get("name",""),"birth_date":data.get("date",""),"birth_time":data.get("time",""),"language":lang,"place":data.get("place",""),"location_mode":data.get("resolved_location_mode",data.get("location_mode","Not required")),"left_palm_photo":"attached","right_palm_photo":"attached"}
+            metadata={"name":data.get("name",""),"gender":data.get("gender",""),"report_scope":data.get("report_scope",""),"forecast_year":data.get("forecast_year",""),"forecast_period":data.get("forecast_period",""),"birth_date":data.get("date",""),"birth_time":data.get("time",""),"language":lang,"place":data.get("place",""),"location_mode":data.get("resolved_location_mode",data.get("location_mode","Not required")),"left_palm_photo":"attached" if data.get("left_palm_photo") else "not attached","right_palm_photo":"attached" if data.get("right_palm_photo") else "not attached"}
             export_xml(text,metadata,xml_path)
             with open(xml_path,"r",encoding="utf-8") as handle: self.output.text=apply_script_fonts(handle.read())
             self.status.text="Report ready • XML displayed and saved. PDF is optional from the report screen."
