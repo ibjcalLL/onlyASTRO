@@ -111,3 +111,21 @@ class IntegratedComparisonTests(unittest.TestCase):
         self.assertIn("Evidence coverage: 3/3", report)
         self.assertIn("communication", report)
         self.assertIn("not probabilities", report)
+
+
+    def test_each_domain_casts_only_one_vote_per_theme(self):
+        from core.integrated_engine import build_integrated_comparison
+        chart = {"strength_rows":[
+            {"planet":"Mercury","sign":"Gemini","house":3,"score":2},
+            {"planet":"Jupiter","sign":"Cancer","house":9,"score":2},
+        ]}
+        numerology = {
+            "Pythagorean":{"life_path":5,"expression":5},
+            "Chaldean":{"name_number":5},
+            "Indian Ank Jyotish (birth-number layer)":{"moolank":5,"bhagyank":5},
+        }
+        palms = {"left":{"hand_shape":"Air","head_line":"long"}, "right":{}}
+        result = build_integrated_comparison(chart, numerology, palms)
+        communication = next(x for x in result["shared_themes"] if x["theme"] == "communication")
+        self.assertEqual(communication["agreement_count"], 3)
+        self.assertEqual(set(communication["domains"]), {"Astrology","Numerology","Palmistry"})
