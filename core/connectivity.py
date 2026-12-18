@@ -1,26 +1,15 @@
-"""Fail-closed internet availability checks for JyotiSangam.
-
-Android first checks the active network's system validation state. If Android's
-Java connectivity API is unavailable or reports an inconclusive result, a
-bounded HTTPS 204 probe verifies real internet reachability. Desktop uses the
-same bounded probe.
-"""
+"""Android-aware, fail-closed internet checks with user-visible diagnostics."""
 import http.client
 import os
+import socket
 import ssl
 import sys
 
-# Android NetworkCapabilities constants from android.net.NetworkCapabilities.
 NET_CAPABILITY_INTERNET = 12
 NET_CAPABILITY_VALIDATED = 16
 
 
 def _is_android_runtime():
-    """Detect Android using Python-for-Android/Kivy signals, not sys.platform alone.
-
-    CPython builds for Android can report sys.platform == 'linux'. Kivy and
-    python-for-android expose Android-specific environment/platform markers.
-    """
     if sys.platform == "android":
         return True
     if os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE"):
@@ -35,7 +24,6 @@ def _is_android_runtime():
 def _android_internet_validated():
     """Return True only when Android reports an active validated network."""
     from jnius import autoclass
-
     activity = autoclass("org.kivy.android.PythonActivity").mActivity
     if activity is None:
         return False
@@ -54,40 +42,73 @@ def _android_internet_validated():
     )
 
 
-def _https_internet_reachable():
-    """Verify public internet reachability with a short, uncached HTTPS probe."""
-    connection = http.client.HTTPSConnection(
-        "connectivitycheck.gstatic.com",
-        timeout=5,
-        context=ssl.create_default_context(),
-    )
+def _https_probe():
+    """Return status and a concise diagnostic for the bounded HTTPS probe."""
+    connection = None
     try:
-        connection.request(
-            "GET", "/generate_204", headers={"Cache-Control": "no-cache"}
+        connection = http.client.HTTPSConnection(
+            "connectivitycheck.gstatic.com",
+            timeout=5,
+            context=ssl.create_default_context(),
         )
+        connection.request("GET", "/generate_204", headers={"Cache-Control": "no-cache"})
         response = connection.getresponse()
         response.read(1)
-        return response.status == 204
+        return {"reachable": response.status == 204, "status": response.status, "error": ""}
+    except socket.gaierror as exc:
+        return {"reachable": False, "status": None, "error": "DNS: " + str(exc)}
+    except ssl.SSLError as exc:
+        return {"reachable": False, "status": None, "error": "SSL: " + str(exc)}
+    except (TimeoutError, socket.timeout) as exc:
+        return {"reachable": False, "status": None, "error": "Timeout: " + str(exc)}
+    except Exception as exc:
+        return {"reachable": False, "status": None, "error": type(exc).__name__ + ": " + str(exc)}
     finally:
-        connection.close()
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:
+                pass
 
 
-# Keep the previous helper name for callers/tests that may rely on it.
+def _https_internet_reachable():
+    return _https_probe()["reachable"]
+
+
 def _desktop_internet_reachable():
     return _https_internet_reachable()
 
 
-def internet_is_available():
-    """Fail closed unless Android validation or a real HTTPS probe succeeds."""
-    if _is_android_runtime():
+def internet_diagnostics():
+    """Run the same checks as the gate and retain reasons when a check fails."""
+    android = _is_android_runtime()
+    result = {
+        "connected": False,
+        "android_detected": android,
+        "android_validation": "not checked",
+        "android_error": "",
+        "https_reachable": False,
+        "https_status": None,
+        "https_error": "",
+    }
+    if android:
         try:
-            if _android_internet_validated():
-                return True
-        except Exception:
-            # Java bridge/API failures must not falsely label an online phone
-            # as offline; verify actual internet reachability below.
-            pass
-    try:
-        return _https_internet_reachable() is True
-    except Exception:
-        return False
+            validated = _android_internet_validated()
+            result["android_validation"] = "validated" if validated else "not validated"
+            if validated:
+                result["connected"] = True
+                return result
+        except Exception as exc:
+            result["android_validation"] = "check failed"
+            result["android_error"] = type(exc).__name__ + ": " + str(exc)
+    probe = _https_probe()
+    result["https_reachable"] = probe["reachable"]
+    result["https_status"] = probe["status"]
+    result["https_error"] = probe["error"]
+    result["connected"] = probe["reachable"] is True
+    return result
+
+
+def internet_is_available():
+    """Compatibility wrapper; online-only policy remains fail-closed."""
+    return internet_diagnostics()["connected"]
