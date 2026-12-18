@@ -1,4 +1,4 @@
-"""Online-only place resolution for JyotiSangam stability testing."""
+"""Online birthplace lookup and local-time conversion for JyotiSangam."""
 import http.client
 import json
 import re
