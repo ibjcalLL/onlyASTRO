@@ -116,7 +116,7 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     out.extend(["","[b]"+t["problems"]+"[/b]"])
     out.extend("• "+r["planet"]+" / house "+str(r["house"])+": use care with routines, uncertainty, shared resources or expenses." for r in weak if r["house"] in (6,8,12))
     if not any(r["house"] in (6,8,12) for r in weak): out.append("• Avoid overcommitment; review practical constraints before major decisions.")
-    out.extend(["","[b]"+t["systems"]+"[/b]","• "+t["palm"]])
+    out.extend(["","[b]"+t["systems"]+"[/b]","• "+_palm_summary(palms,lang)])
     if numerology:
         p=numerology.get("Pythagorean",{})
         out.append("• Birth numerology: life path "+str(p.get("life_path","not available"))+"; personal-year cycle shown below.")
