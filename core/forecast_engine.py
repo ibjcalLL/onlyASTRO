@@ -1,0 +1,172 @@
+"""Transparent 2027–2030 planning forecast built on JyotiSangam's existing approximate ephemeris.
+
+Forecasts are reflective/traditional, not scientifically validated predictions. Palm observations
+are disclosed as descriptive context only and are never converted into event dates or destiny scores.
+"""
+from datetime import datetime, timezone
+from core.astro_engine import planetary_longitudes, julian_day, sign
+
+MONTHS = {
+ "en":["January","February","March","April","May","June","July","August","September","October","November","December"],
+ "bn":["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"],
+ "hi":["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"]}
+TEXT = {
+"en":{
+"title":"FOUR-YEAR FUTURE GUIDANCE • 2027–2030","strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO ADDRESS",
+"annual":"ANNUAL OUTLOOK","monthly":"MONTHLY ACTION PLAN","career":"Career & job","marriage":"Marriage & relationships","business":"Business & professional growth","money":"Finance","study":"Education & skills","travel":"Travel & relocation",
+"good":"Supportive planning period","mixed":"Mixed period: prepare carefully","care":"Caution: verify details and avoid rushing",
+"apply":"Update your CV, tailor applications and submit to suitable openings; track responses and follow up professionally.",
+"interview":"Practise role-specific questions, prepare evidence of results and confirm interview logistics.",
+"marriage":"Have open conversations, assess compatibility and family expectations, and agree on practical next steps. Do not rush consent.",
+"business":"Validate demand, review costs and contracts, and test on a small scale before committing major capital.",
+"money":"Build an emergency buffer, review obligations and compare options; avoid borrowing or speculation based only on this report.",
+"study":"Set a weekly study plan, complete prerequisites and verify application or examination deadlines.",
+"travel":"Check documents, costs, safety and official requirements before booking or relocating.",
+"avoid":"Avoid impulsive resignation, rushed commitments, large speculative spending and treating a forecast as certainty.",
+"timing":"Timing is a broad month-level planning signal, not an auspicious muhurta or guaranteed event date.",
+"systems":"Astrology transits + birth numerology + user-entered palm observations","palm":"Palmistry: descriptive observations only; no reliable method here can calculate exact future event dates from palm features.",
+"remedies":"PERSONALIZED YANTRA & MANTRA GUIDANCE","remedy_note":"Remedies are optional devotional practices linked to the chart's existing traditional candidates. No expensive purchase is required; a printed diagram or respectful mental focus is sufficient.",
+"method":"Method note: approximate planetary positions and simplified house-based transit scoring. This is not a precision ephemeris, verified dasha forecast, muhurta calculator or scientific prediction.",
+"disclaimer":"For cultural and reflective use only. Job, marriage, money, health and legal decisions should be based on real-world evidence, consent and qualified professional advice.",
+"year":"Year","focus":"Overall focus","actions":"Priority actions","windows":"Most supportive themes","limits":"Use this as a planning prompt, not a promise.",
+"personal":"Personal year","monthnum":"Personal month"},
+"bn":{
+"title":"চার বছরের ভবিষ্যৎ নির্দেশনা • ২০২৭–২০৩০","strong":"শক্তিশালী দিক","weak":"দুর্বল দিক","problems":"সমাধানযোগ্য সমস্যা",
+"annual":"বার্ষিক পর্যালোচনা","monthly":"মাসিক কর্মপরিকল্পনা","career":"কর্মজীবন ও চাকরি","marriage":"বিবাহ ও সম্পর্ক","business":"ব্যবসা ও পেশাগত উন্নতি","money":"অর্থনীতি","study":"শিক্ষা ও দক্ষতা","travel":"ভ্রমণ ও স্থানান্তর",
+"good":"পরিকল্পনার জন্য সহায়ক সময়","mixed":"মিশ্র সময়: সতর্কভাবে প্রস্তুতি নিন","care":"সতর্কতা: তথ্য যাচাই করুন, তাড়াহুড়ো করবেন না",
+"apply":"জীবনবৃত্তান্ত হালনাগাদ করুন, পদের উপযোগী আবেদন জমা দিন, উত্তর নথিবদ্ধ করুন এবং পেশাদারভাবে যোগাযোগ রাখুন।",
+"interview":"পদভিত্তিক প্রশ্ন অনুশীলন করুন, কাজের ফলাফলের প্রমাণ প্রস্তুত রাখুন এবং সাক্ষাৎকারের ব্যবস্থা নিশ্চিত করুন।",
+"marriage":"খোলামেলা আলোচনা করুন, সামঞ্জস্য ও পরিবারের প্রত্যাশা বুঝুন এবং বাস্তবসম্মত পরবর্তী পদক্ষেপ ঠিক করুন। সম্মতি ছাড়া তাড়াহুড়ো করবেন না।",
+"business":"চাহিদা যাচাই করুন, খরচ ও চুক্তি পর্যালোচনা করুন এবং বড় মূলধন বিনিয়োগের আগে ছোট পরিসরে পরীক্ষা করুন।",
+"money":"জরুরি সঞ্চয় গড়ুন, দায় পর্যালোচনা করুন এবং বিকল্প তুলনা করুন; এই প্রতিবেদনের ভিত্তিতে ঋণ বা জল্পনামূলক বিনিয়োগ করবেন না।",
+"study":"সাপ্তাহিক পড়ার পরিকল্পনা করুন, পূর্বশর্ত পূরণ করুন এবং ভর্তি বা পরীক্ষার শেষ তারিখ যাচাই করুন।",
+"travel":"ভ্রমণ বা স্থানান্তরের আগে নথি, ব্যয়, নিরাপত্তা ও সরকারি নিয়ম যাচাই করুন।",
+"avoid":"হঠাৎ চাকরি ছাড়া, তাড়াহুড়ো করে প্রতিশ্রুতি, বড় ঝুঁকিপূর্ণ ব্যয় এবং পূর্বাভাসকে নিশ্চিত ফল মনে করা এড়িয়ে চলুন।",
+"timing":"সময় নির্দেশনা মাসভিত্তিক সাধারণ পরিকল্পনা; এটি শুভ মুহূর্ত বা নিশ্চিত ঘটনার তারিখ নয়।",
+"systems":"জ্যোতিষের গোচর + জন্মসংখ্যাতত্ত্ব + ব্যবহারকারীর দেওয়া হস্তরেখার পর্যবেক্ষণ","palm":"হস্তরেখা: কেবল বর্ণনামূলক পর্যবেক্ষণ; এখানে হাতের বৈশিষ্ট্য থেকে নির্দিষ্ট ভবিষ্যৎ ঘটনার তারিখ গণনার নির্ভরযোগ্য পদ্ধতি নেই।",
+"remedies":"ব্যক্তিগত যন্ত্র ও মন্ত্র নির্দেশনা","remedy_note":"প্রতিকারগুলি বিদ্যমান চার্টভিত্তিক ঐতিহ্যগত প্রার্থনা/ভক্তির ঐচ্ছিক অনুশীলন। ব্যয়বহুল কিছু কেনার প্রয়োজন নেই; মুদ্রিত চিত্র বা মানসিক মনোযোগ যথেষ্ট।",
+"method":"পদ্ধতি: আনুমানিক গ্রহের অবস্থান ও সরলীকৃত ভাবভিত্তিক গোচর স্কোর। এটি নির্ভুল এফেমেরিস, যাচাইকৃত দশা-গণনা, মুহূর্ত গণক বা বৈজ্ঞানিক পূর্বাভাস নয়।",
+"disclaimer":"শুধু সাংস্কৃতিক ও আত্মপর্যালোচনার জন্য। চাকরি, বিবাহ, অর্থ, স্বাস্থ্য ও আইনি সিদ্ধান্ত বাস্তব তথ্য, সম্মতি এবং যোগ্য পেশাদার পরামর্শের ভিত্তিতে নিন।",
+"year":"বছর","focus":"সামগ্রিক লক্ষ্য","actions":"অগ্রাধিকারমূলক কাজ","windows":"সহায়ক বিষয়","limits":"এটিকে পরিকল্পনার সহায়ক হিসেবে নিন, প্রতিশ্রুতি হিসেবে নয়।",
+"personal":"ব্যক্তিগত বছর","monthnum":"ব্যক্তিগত মাস"},
+"hi":{
+"title":"चार-वर्षीय भविष्य मार्गदर्शन • 2027–2030","strong":"मजबूत पक्ष","weak":"कमज़ोर पक्ष","problems":"सुधार के क्षेत्र",
+"annual":"वार्षिक दृष्टि","monthly":"मासिक कार्य योजना","career":"करियर और नौकरी","marriage":"विवाह और संबंध","business":"व्यवसाय और पेशेवर विकास","money":"वित्त","study":"शिक्षा और कौशल","travel":"यात्रा और स्थानांतरण",
+"good":"योजना बनाने के लिए सहायक अवधि","mixed":"मिश्रित अवधि: सावधानी से तैयारी करें","care":"सावधानी: विवरण जाँचें और जल्दबाज़ी न करें",
+"apply":"सीवी अपडेट करें, पद के अनुसार आवेदन भेजें, जवाबों का रिकॉर्ड रखें और पेशेवर ढंग से फॉलो-अप करें।",
+"interview":"भूमिका-विशिष्ट प्रश्नों का अभ्यास करें, उपलब्धियों के प्रमाण तैयार रखें और साक्षात्कार की व्यवस्था जाँचें।",
+"marriage":"खुलकर बात करें, अनुकूलता और परिवार की अपेक्षाएँ समझें तथा व्यावहारिक अगले कदम तय करें। सहमति के बिना जल्दबाज़ी न करें।",
+"business":"मांग जाँचें, लागत और अनुबंध देखें तथा बड़ी पूँजी लगाने से पहले छोटे स्तर पर परीक्षण करें।",
+"money":"आपातकालीन बचत बनाएँ, देनदारियाँ देखें और विकल्पों की तुलना करें; केवल इस रिपोर्ट के आधार पर उधार या सट्टा न करें।",
+"study":"साप्ताहिक अध्ययन योजना बनाएँ, आवश्यक शर्तें पूरी करें और प्रवेश या परीक्षा की अंतिम तिथियाँ जाँचें।",
+"travel":"यात्रा या स्थानांतरण से पहले दस्तावेज़, लागत, सुरक्षा और आधिकारिक नियम जाँचें।",
+"avoid":"आवेग में नौकरी छोड़ना, जल्दबाज़ी में प्रतिबद्धता, बड़ा सट्टात्मक खर्च और पूर्वानुमान को निश्चित मानना टालें।",
+"timing":"समय-संकेत व्यापक मासिक योजना है, शुभ मुहूर्त या निश्चित घटना की तारीख नहीं।",
+"systems":"ज्योतिषीय गोचर + जन्म अंक-ज्योतिष + उपयोगकर्ता द्वारा दर्ज हस्तरेखा अवलोकन","palm":"हस्तरेखा: केवल वर्णनात्मक अवलोकन; यहाँ हथेली की विशेषताओं से सटीक भविष्य की घटना-तिथियाँ निकालने की विश्वसनीय विधि नहीं है।",
+"remedies":"व्यक्तिगत यंत्र और मंत्र मार्गदर्शन","remedy_note":"उपाय मौजूदा कुंडली-आधारित पारंपरिक वैकल्पिक भक्ति अभ्यास हैं। महँगी वस्तु खरीदना आवश्यक नहीं; मुद्रित चित्र या श्रद्धापूर्ण मानसिक ध्यान पर्याप्त है।",
+"method":"विधि: अनुमानित ग्रह स्थितियाँ और सरल भाव-आधारित गोचर स्कोर। यह सटीक एफेमेरिस, सत्यापित दशा-पूर्वानुमान, मुहूर्त गणक या वैज्ञानिक भविष्यवाणी नहीं है।",
+"disclaimer":"केवल सांस्कृतिक और आत्मचिंतन हेतु। नौकरी, विवाह, धन, स्वास्थ्य और कानूनी निर्णय वास्तविक प्रमाण, सहमति और योग्य पेशेवर सलाह पर लें।",
+"year":"वर्ष","focus":"समग्र लक्ष्य","actions":"प्राथमिक कार्य","windows":"सहायक विषय","limits":"इसे योजना का संकेत मानें, वादा नहीं।",
+"personal":"व्यक्तिगत वर्ष","monthnum":"व्यक्तिगत माह"}
+}
+def _root(n):
+    n=abs(int(n))
+    while n>9 and n not in (11,22,33): n=sum(int(x) for x in str(n))
+    return n
+def _personal_year(birth_date, year):
+    return _root(sum(int(c) for c in str(year))+birth_date.month+birth_date.day)
+def _house(lon, asc):
+    return (int(sign(lon) == sign(asc)) if False else (int(lon//30)-int(asc//30))%12+1)
+def _transit_snapshot(year, month, asc):
+    dt=datetime(year,month,15,12,tzinfo=timezone.utc)
+    pos=planetary_longitudes(julian_day(dt))
+    return {p:_house(v,asc) for p,v in pos.items()}
+def _grade(houses, targets, personal):
+    score=0
+    for planet, house in houses.items():
+        if planet=="Jupiter" and house in targets: score+=2
+        elif planet=="Saturn" and house in targets: score+=1
+        elif planet=="Saturn" and house in (6,8,12): score-=1
+    score += 1 if personal in (1,3,5,6,8) else 0
+    return score
+def _palm_summary(palms, lang):
+    if not palms: return TEXT[lang]["palm"]
+    observed=[]
+    for hand in ("left","right"):
+        values=palms.get(hand,{})
+        vals=[f"{k.replace('_',' ')}: {v}" for k,v in values.items()
+              if v not in ("not_observed","unclear",None,[], "")]
+        if vals: observed.append(hand.title()+": "+", ".join(vals))
+    return TEXT[lang]["palm"] + ((" • "+"; ".join(observed)) if observed else "")
+def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedies=None, lang="en"):
+    """Return 4 annual + 48 monthly action plans in en/bn/hi."""
+    from datetime import date
+    lang=lang if lang in TEXT else "en"
+    birth=date.fromisoformat(birth_date) if isinstance(birth_date,str) else birth_date
+    t=TEXT[lang]; asc=float(chart.get("ascendant",0))
+    natal=chart.get("strength_rows",[])
+    strong=[r for r in natal if r.get("score",0)>=2][:3]
+    weak=[r for r in natal if r.get("score",0)<=-1][:3]
+    out=["[b]"+t["title"]+"[/b]","", "[b]"+t["strong"]+"[/b]"]
+    out.extend("• "+r["planet"]+" — "+r["sign"]+", house "+str(r["house"])+": supportive in this simplified natal model." for r in strong)
+    if not strong: out.append("• Strengths develop through consistent effort; no standout placement is flagged.")
+    out.extend(["","[b]"+t["weak"]+"[/b]"])
+    out.extend("• "+r["planet"]+" — "+r["sign"]+", house "+str(r["house"])+": requires deliberate attention." for r in weak)
+    if not weak: out.append("• No major weakness is flagged by this simplified model.")
+    out.extend(["","[b]"+t["problems"]+"[/b]"])
+    out.extend("• "+r["planet"]+" / house "+str(r["house"])+": use care with routines, uncertainty, shared resources or expenses." for r in weak if r["house"] in (6,8,12))
+    if not any(r["house"] in (6,8,12) for r in weak): out.append("• Avoid overcommitment; review practical constraints before major decisions.")
+    out.extend(["","[b]"+t["systems"]+"[/b]","• "+t["palm"]])
+    if numerology:
+        p=numerology.get("Pythagorean",{})
+        out.append("• Birth numerology: life path "+str(p.get("life_path","not available"))+"; personal-year cycle shown below.")
+    else: out.append("• Birth numerology input unavailable; numerology cycle omitted.")
+    out.extend(["","[b]"+t["annual"]+"[/b]"])
+    yearly={}
+    for year in range(2027,2031):
+        py=_personal_year(birth,year)
+        month_scores=[]
+        for month in range(1,13):
+            hs=_transit_snapshot(year,month,asc)
+            month_scores.append({
+              "career":_grade(hs,(2,6,10,11),py),
+              "marriage":_grade(hs,(2,7,11),py),
+              "business":_grade(hs,(7,10,11),py),
+              "money":_grade(hs,(2,8,11),py),
+              "study":_grade(hs,(4,5,9),py),
+              "travel":_grade(hs,(3,9,12),py)})
+        avg={k:sum(x[k] for x in month_scores)/12 for k in month_scores[0]}
+        yearly[year]=(py,avg,month_scores)
+        top=sorted(avg.items(),key=lambda x:x[1],reverse=True)
+        labels={"career":t["career"],"marriage":t["marriage"],"business":t["business"],"money":t["money"],"study":t["study"],"travel":t["travel"]}
+        out.extend(["","[b]"+t["year"]+" "+str(year)+"[/b]","• "+t["personal"]+": "+str(py),
+          "• "+t["focus"]+": "+", ".join(labels[k] for k,v in top[:3]),
+          "• "+t["actions"]+": "+t["apply"]+" "+t["study"],
+          "• "+t["limits"]])
+    out.extend(["","[b]"+t["monthly"]+"[/b]"])
+    for year in range(2027,2031):
+        py,avg,month_scores=yearly[year]
+        for month in range(1,13):
+            hs=_transit_snapshot(year,month,asc)
+            scores=month_scores[month-1]
+            ranked=sorted(scores.items(),key=lambda x:x[1],reverse=True)
+            top=ranked[0][0]
+            status=t["good"] if scores[top]>=3 else t["mixed"] if scores[top]>=1 else t["care"]
+            pm=_root(py+month)
+            out.extend(["","[b]"+MONTHS[lang][month-1]+" "+str(year)+"[/b]  •  "+status,
+              "• "+t["monthnum"]+": "+str(pm),
+              "• "+t["career"]+": "+(t["apply"]+" "+t["interview"] if scores["career"]>=1 else t["interview"]+" "+t["apply"]),
+              "• "+t["marriage"]+": "+t["marriage"]+" "+("Review compatibility and consent; no guaranteed date is implied." if lang=="en" else "সামঞ্জস্য ও সম্মতি যাচাই করুন; নিশ্চিত তারিখ বোঝায় না।" if lang=="bn" else "अनुकूलता और सहमति जाँचें; कोई निश्चित तिथि नहीं।"),
+              "• "+t["business"]+": "+t["business"],
+              "• "+t["money"]+": "+t["money"],
+              "• "+t["study"]+": "+t["study"],
+              "• "+t["travel"]+": "+t["travel"],
+              "• "+t["avoid"]])
+    out.extend(["","[b]"+t["remedies"]+"[/b]",t["remedy_note"]])
+    for item in (remedies or [])[:3]:
+        mantra=item.get("mantra",())
+        out.append("• "+str(item.get("planet","Traditional focus"))+" — "+str(item.get("yantra","")))
+        if mantra: out.extend(["  Mantra: "+str(mantra[0]),"  Bengali: "+str(mantra[1]),"  Roman: "+str(mantra[2]),"  Meaning: "+str(mantra[3])])
+    if not remedies: out.append("• No chart-linked remedy candidate was supplied; no remedy has been invented.")
+    out.extend(["","[b]"+t["method"]+"[/b]","",t["timing"],t["disclaimer"]])
+    return "\n".join(out)
