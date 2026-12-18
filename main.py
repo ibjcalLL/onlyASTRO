@@ -413,7 +413,7 @@ class JyotiSangamApp(App):
         form_card.add_widget(self.report_mode)
         self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
         self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(28),halign="center"))
-        self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),size_hint_y=None,height=dp(44),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp",dropdown_height=dp(220))
+        self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),size_hint_y=None,height=dp(44),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
         self.report_type_panel.add_widget(self.reading_type)
         form_card.add_widget(self.report_type_panel)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
