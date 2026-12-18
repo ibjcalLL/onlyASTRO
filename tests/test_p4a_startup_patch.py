@@ -29,6 +29,13 @@ UPSTREAM_START_C = r'''
 
 
 class P4AStartupPatchTests(unittest.TestCase):
+    def test_android_runtime_and_host_python_versions_match(self):
+        spec = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
+        self.assertIn(
+            "requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1",
+            spec,
+        )
+
     def test_patch_is_applied_and_environment_is_isolated(self):
         with tempfile.TemporaryDirectory() as directory:
             start_c = Path(directory) / "start.c"
