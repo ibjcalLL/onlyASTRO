@@ -1,6 +1,7 @@
 """JyotiSangam Kivy Android application."""
 import threading
 import os
+import shutil
 from datetime import datetime
 from kivy.app import App
 from kivy.metrics import dp
@@ -455,6 +456,41 @@ class JyotiSangamApp(App):
             else:
                 form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
+
+        # Both palm photographs are mandatory at the home-page entry point.
+        self.palm_photo_paths = {"left": None, "right": None}
+        palm_photo_card = self._make_card(home_content, color=(.10,.09,.21,1))
+        palm_photo_card.add_widget(Label(
+            text="[b][color=F5D88B]MANDATORY PALM PHOTOGRAPHS[/color][/b]",
+            markup=True, size_hint_y=None, height=dp(30), halign="center"))
+        palm_photo_card.add_widget(Label(
+            text="Select clear, well-lit, full-palm photos for BOTH hands. Photos are attached as report references; palm-line interpretation is not yet automated.",
+            color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
+            height=dp(48), halign="center", valign="middle"))
+        photo_row = BoxLayout(orientation="horizontal", spacing=dp(8),
+                              size_hint_y=None, height=dp(160))
+        self.palm_photo_status = {}
+        self.palm_photo_preview = {}
+        for hand, label in (("left", "LEFT HAND PHOTO"), ("right", "RIGHT HAND PHOTO")):
+            photo_col = BoxLayout(orientation="vertical", spacing=dp(5))
+            photo_col.add_widget(Label(text=label, color=(.90,.91,.98,1),
+                                       size_hint_y=None, height=dp(24), font_size="11sp"))
+            preview = Image(source="", size_hint_y=None, height=dp(82),
+                            allow_stretch=True, keep_ratio=True)
+            self.palm_photo_preview[hand] = preview
+            photo_col.add_widget(preview)
+            status_label = Label(text="Not selected", color=(.78,.84,.94,1),
+                                 size_hint_y=None, height=dp(20), font_size="10sp")
+            self.palm_photo_status[hand] = status_label
+            photo_col.add_widget(status_label)
+            choose = Button(text="Choose photo", size_hint_y=None, height=dp(34),
+                            background_normal="", background_color=(.16,.17,.32,1),
+                            color=(1,1,1,1), font_size="11sp")
+            choose.bind(on_press=lambda _btn, h=hand: self.select_palm_photo(h))
+            photo_col.add_widget(choose)
+            photo_row.add_widget(photo_col)
+        palm_photo_card.add_widget(photo_row)
+        palm_photo_card.height = dp(260)
         form_card.add_widget(Label(text="[b][color=F5D88B]LOCATION LOOKUP[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         location_note=Label(text="[color=C6D5F0]Online only • An active internet connection is required for place lookup and report generation.[/color]",markup=True,size_hint_y=None,height=dp(48),font_size="10sp",halign="center",valign="middle")
         location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
@@ -552,6 +588,46 @@ class JyotiSangamApp(App):
         if not detailed:
             self.reading_type.text = "Integrated reading"
 
+    def select_palm_photo(self, hand):
+        """Open the native document picker and retain a bounded private app copy."""
+        try:
+            from plyer import filechooser
+            filechooser.open_file(
+                on_selection=lambda selection, selected_hand=hand:
+                    self._on_palm_photo_selected(selected_hand, selection),
+                filters=["*.jpg", "*.jpeg", "*.png"],
+            )
+        except Exception as exc:
+            self.status.text = "Photo picker could not open: " + str(exc)[:120]
+
+    def _on_palm_photo_selected(self, hand, selection):
+        if not selection:
+            return
+        try:
+            source = selection[0] if isinstance(selection, (list, tuple)) else selection
+            source = str(source)
+            extension = os.path.splitext(source.split("?", 1)[0])[1].lower()
+            if extension not in (".jpg", ".jpeg", ".png"):
+                raise ValueError("Choose a JPG or PNG image.")
+            if not os.path.isfile(source):
+                raise ValueError("The selected photo could not be accessed. Please choose it again.")
+            size = os.path.getsize(source)
+            if size <= 0 or size > 12 * 1024 * 1024:
+                raise ValueError("Each palm photo must be between 1 byte and 12 MB.")
+            folder = os.path.join(self.user_data_dir, "palm_photos")
+            os.makedirs(folder, exist_ok=True)
+            destination = os.path.join(folder, hand + "_palm" + extension)
+            shutil.copyfile(source, destination)
+            self.palm_photo_paths[hand] = destination
+            self.palm_photo_preview[hand].source = destination
+            self.palm_photo_preview[hand].reload()
+            self.palm_photo_status[hand].text = "Photo selected"
+            self.status.text = hand.title() + " palm photo attached."
+        except Exception as exc:
+            self.palm_photo_paths[hand] = None
+            self.palm_photo_status[hand].text = "Not selected"
+            self.status.text = "Could not attach " + hand + " palm photo: " + str(exc)[:140]
+
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
         if not self._require_internet():
@@ -568,6 +644,16 @@ class JyotiSangamApp(App):
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM:SS (24-hour) for time."; return
         mode = self.report_mode.text
+        # Both hand photographs are compulsory for every report/search mode.
+        for hand in ("left", "right"):
+            photo_path = (getattr(self, "palm_photo_paths", {}) or {}).get(hand)
+            if not photo_path or not os.path.isfile(photo_path):
+                self.status.text = "Please attach BOTH palm photographs. Missing: " + hand.title() + " hand."
+                return
+            if os.path.getsize(photo_path) > 12 * 1024 * 1024:
+                self.status.text = hand.title() + " palm photo exceeds the 12 MB limit."
+                return
+            data[hand + "_palm_photo"] = photo_path
         reading_type = "Integrated reading" if mode == "Overall prediction" else self.reading_type.text
         # Overall Prediction must be available from the four birth details alone.
         # Palm observations enrich that report when entered, but must never block it.
@@ -643,7 +729,12 @@ class JyotiSangamApp(App):
             elif code == "hi":
                 section = "[font=JyotiDevanagari]" + section + "[/font]"
             location_heading = {"en": "Location mode: Online only (internet connection required).", "bn": "অবস্থানের ধরন: শুধুমাত্র অনলাইন (ইন্টারনেট সংযোগ প্রয়োজন)।", "hi": "स्थान मोड: केवल ऑनलाइन (इंटरनेट कनेक्शन आवश्यक)।"}[code]
-            text = location_heading + "\n\n" + section
+            photo_note = {
+                "en": "Palm photo references attached: Left hand and Right hand. Photos are stored in app storage; line recognition is not automated.",
+                "bn": "হাতের ছবির রেফারেন্স সংযুক্ত: বাম হাত ও ডান হাত। ছবি অ্যাপের সংরক্ষণস্থলে রাখা হয়েছে; রেখা শনাক্তকরণ স্বয়ংক্রিয় নয়।",
+                "hi": "हथेली के फोटो संदर्भ संलग्न: बायाँ और दायाँ हाथ। तस्वीरें ऐप स्टोरेज में रखी गई हैं; रेखाओं की पहचान स्वचालित नहीं है।",
+            }[code]
+            text = location_heading + "\n\n" + photo_note + "\n\n" + section
             if not self._internet_available():
                 raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
@@ -656,7 +747,7 @@ class JyotiSangamApp(App):
         # The worker has already verified connectivity immediately before scheduling
         # this callback. Never perform a blocking network request on the UI thread.
         self.generate_btn.disabled=False; self.report_text=text; self.output.text=text; self.status.text="Report ready • Kept for this session only"; self.screen_manager.current="report"
-        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "ayanamsa": chart.get("ayanamsa", "")}
+        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         self.report_history.insert(0,{"name":data["name"],"date":data["date"],"text":text})
