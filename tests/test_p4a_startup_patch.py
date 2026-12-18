@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 import tempfile
@@ -55,12 +56,36 @@ class P4AStartupPatchTests(unittest.TestCase):
             self.assertIn("preconfig.utf8_mode = 1;", patched)
             self.assertIn("Py_PreInitialize(&preconfig)", patched)
             self.assertIn("PyConfig_InitIsolatedConfig(&config)", patched)
-            self.assertNotIn("config.utf8_mode", patched)
+            self.assertIsNone(re.search(r"\bconfig\.utf8_mode", patched))
             self.assertIn("Py_DecodeLocale(zip_path, NULL)", patched)
             self.assertIn("config.module_search_paths_set = 1;", patched)
             self.assertIn("Python stdlib path:", patched)
             self.assertIn("return -1;", patched)
             self.assertNotIn("swprintf(wchar_zip_path", patched)
+
+            # CPython 3.11 requires UTF-8 mode to be configured before
+            # PyConfig initialization, and Py_DecodeLocale must only run
+            # after Python preinitialization.
+            preinit_index = patched.index("Py_PreInitialize(&preconfig)")
+            config_index = patched.index("PyConfig_InitIsolatedConfig(&config)")
+            decode_index = patched.index("Py_DecodeLocale(zip_path, NULL)")
+            initialize_index = patched.index("Py_InitializeFromConfig(&config)")
+            self.assertLess(preinit_index, config_index)
+            self.assertLess(config_index, decode_index)
+            self.assertLess(decode_index, initialize_index)
+
+    def test_python_version_is_consistent_across_android_workflows(self):
+        expected = "python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1"
+        spec = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
+        android = (ROOT / ".github/workflows/android.yml").read_text(encoding="utf-8")
+        release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertIn(expected, spec)
+        self.assertIn(expected, android)
+        self.assertIn(expected, release)
+        for workflow in (android, release):
+            self.assertIn('grep -q "preconfig.utf8_mode = 1;" "$START_C"', workflow)
+            self.assertIn('grep -q "Py_PreInitialize(&preconfig)" "$START_C"', workflow)
+            self.assertIn('! grep -q "config.utf8_mode" "$START_C"', workflow)
 
     def test_patch_refuses_to_run_twice(self):
         with tempfile.TemporaryDirectory() as directory:

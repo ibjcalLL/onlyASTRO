@@ -90,7 +90,26 @@ jobs:
           grep -q "config.user_site_directory = 0;" "$START_C"
           grep -q "preconfig.utf8_mode = 1;" "$START_C"
           grep -q "Py_PreInitialize(&preconfig)" "$START_C"
-          ! grep -q "config.utf8_mode" "$START_C"
+          ! grep -Eq '(^|[^[:alnum:]_])config\.utf8_mode' "$START_C"
+          python - "$START_C" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          source = Path(sys.argv[1]).read_text(encoding="utf-8")
+          required_order = (
+              "Py_PreInitialize(&preconfig)",
+              "PyConfig_InitIsolatedConfig(&config)",
+              "Py_DecodeLocale(zip_path, NULL)",
+              "Py_InitializeFromConfig(&config)",
+          )
+          positions = [source.index(item) for item in required_order]
+          if positions != sorted(positions):
+              raise SystemExit("CPython startup calls are not in the required preinit/config/path/init order")
+          if re.search(r"\bconfig\.utf8_mode", source):
+              raise SystemExit("Invalid CPython API: utf8_mode must not be assigned through PyConfig")
+          print("Verified CPython 3.11 startup API and call order.")
+          PY
           grep -Fqx 'requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1' <(grep '^requirements =' buildozer.spec)
           ! grep -q 'swprintf(wchar_zip_path' "$START_C"
           grep -Fqx 'p4a.source_dir = .p4a-source' <(grep '^p4a.source_dir' buildozer.spec)
