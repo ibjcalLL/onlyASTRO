@@ -100,7 +100,7 @@ jobs:
               raise SystemExit("Pinned python-for-android ReportLab recipe changed; review the source override.")
           source = source.replace(
               old_version,
-              "version = '4.4.4'\n    sha256sum = 'cb2f658b7f4a15be2cc68f7203aa67faef67213edd4f2d4bdd3eb20dab75a80c'",
+              "version = '4.4.4'\n    sha256sum = 'cb2f658b7f4a15be2cc68f7203aa67faef67213edd4f2d4bdd3eb20dab75a80d'",
               1,
           )
           source = source.replace(
@@ -123,7 +123,7 @@ jobs:
           )
           if "hg.reportlab.com" in source or "www.reportlab.com/ftp" in source:
               raise SystemExit("Obsolete ReportLab download endpoint remains in the recipe.")
-          if "sha256sum = 'cb2f658b7f4a15be2cc68f7203aa67faef67213edd4f2d4bdd3eb20dab75a80c'" not in source:
+          if "sha256sum = 'cb2f658b7f4a15be2cc68f7203aa67faef67213edd4f2d4bdd3eb20dab75a80d'" not in source:
               raise SystemExit("ReportLab sdist checksum pin was not applied.")
           recipe.write_text(source, encoding="utf-8")
           print("Pinned ReportLab 4.4.4 to the checksum-verified PyPI source archive.")
