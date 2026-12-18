@@ -481,6 +481,11 @@ class JyotiSangamApp(App):
                     "Internet is needed only for lookup; time-zone conversion may still be approximate.")
         if hasattr(self, "location_note"):
             self.location_note.text = note
+        if hasattr(self, "fields") and "place" in self.fields:
+            self.fields["place"].hint_text = (
+                "Place of Birth (City or lat, lon, UTC offset)"
+                if value == "Offline" else "Place of Birth (City, Country)"
+            )
         if hasattr(self, "status"):
             self.status.text = "Location mode: " + value + "."
 
