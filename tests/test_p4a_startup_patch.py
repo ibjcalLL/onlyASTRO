@@ -1,0 +1,77 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PATCHER = ROOT / "tools" / "patch_p4a_startup.py"
+
+UPSTREAM_START_C = r'''
+      PyConfig config;
+      PyConfig_InitPythonConfig(&config);
+      config.program_name = L"android_python";
+            wchar_t wchar_zip_path[256];
+            wchar_t wchar_modules_path[256];
+            swprintf(wchar_zip_path, 256, L"%s/stdlib.zip", python_bundle_dir);
+            swprintf(wchar_modules_path, 256, L"%s/modules", python_bundle_dir);
+
+            config.module_search_paths_set = 1;
+            PyWideStringList_Append(&config.module_search_paths, wchar_zip_path);
+            PyWideStringList_Append(&config.module_search_paths, wchar_modules_path);
+    PyStatus status = Py_InitializeFromConfig(&config);
+    if (PyStatus_Exception(status)) {
+        LOGP("Python initialization failed:");
+        LOGP(status.err_msg);
+    }
+'''
+
+
+class P4AStartupPatchTests(unittest.TestCase):
+    def test_patch_is_applied_and_environment_is_isolated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            start_c = Path(directory) / "start.c"
+            start_c.write_text(UPSTREAM_START_C, encoding="utf-8")
+
+            result = subprocess.run(
+                [sys.executable, str(PATCHER), str(start_c)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            patched = start_c.read_text(encoding="utf-8")
+
+            self.assertIn("config.use_environment = 0;", patched)
+            self.assertIn("config.user_site_directory = 0;", patched)
+            self.assertIn("Py_DecodeLocale(zip_path, NULL)", patched)
+            self.assertIn("config.module_search_paths_set = 1;", patched)
+            self.assertIn("Python stdlib path:", patched)
+            self.assertIn("return -1;", patched)
+            self.assertNotIn("swprintf(wchar_zip_path", patched)
+
+    def test_patch_refuses_to_run_twice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            start_c = Path(directory) / "start.c"
+            start_c.write_text(UPSTREAM_START_C, encoding="utf-8")
+            first = subprocess.run(
+                [sys.executable, str(PATCHER), str(start_c)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(first.returncode, 0, first.stderr)
+
+            second = subprocess.run(
+                [sys.executable, str(PATCHER), str(start_c)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(second.returncode, 0)
+            self.assertIn("already present", second.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
