@@ -1,0 +1,84 @@
+import unittest
+
+from core.special_comparative_report import build_special_comparative_report
+
+
+class SpecialComparativeReportTests(unittest.TestCase):
+    def setUp(self):
+        self.chart = {
+            "systems": {
+                "Vedic (Sidereal)": {"ascendant": "Aries", "moon_sign": "Taurus", "nakshatra": "Rohini"},
+                "Western (Tropical)": {"sun_sign": "Leo", "moon_sign": "Gemini"},
+                "KP-inspired": {"nakshatra_lord": "Moon", "sub_lord": "Venus", "note": "Simplified KP layer"},
+                "Jaimini-inspired": {"chara_karakas": [{"role": "Atmakaraka", "planet": "Sun"}]},
+                "Vimshottari Dasha": {"birth_mahadasha": "Moon", "balance_years": 4.2},
+                "Vedic Navamsa (D9)": {"planetary_signs": {"Sun": "Cancer"}},
+                "Western Planetary Aspects": {"aspects": [{"planet_a": "Sun", "planet_b": "Moon", "aspect": "trine"}]},
+                "Parashari Graha Drishti": {"aspects": [{"planet": "Jupiter", "aspect_house": 5}]},
+                "Planetary Dignity": {"placements": [{"planet": "Sun", "dignity": "exalted"}]},
+                "Annual Profection": {"age_years": 30, "activated_house": 7},
+                "Chinese Zodiac": {"animal": "Dragon", "element": "Wood"},
+                "Numerology": {"life_path": 3},
+            },
+            "strength_rows": [{"planet": "Sun", "sign": "Leo", "house": 5, "score": 2},
+                              {"planet": "Saturn", "sign": "Cancer", "house": 8, "score": -1}],
+        }
+        self.numerology = {
+            "Pythagorean": {"life_path": 3, "expression": 5, "method": "Date/name"},
+            "Chaldean": {"name_number": 6, "compound_name_total": 24, "method": "Letter groups"},
+            "Pythagorean Extended": {"soul_urge": 2, "personal_year": 8, "method": "Cycles"},
+            "Birth Weekday Numerology": {"weekday": "Monday", "weekday_lord": "Moon", "method": "Weekday"},
+            "Indian Ank Jyotish (birth-number layer)": {"moolank": 2, "bhagyank": 3, "method": "Birth date"},
+            "Chinese Lo Shu Grid": {"grid": {"1": 1, "2": 0}, "missing_numbers": [2], "method": "Grid"},
+            "Hebrew Gematria (Latin proxy)": {"name_total": 12, "method": "Latin proxy"},
+            "Greek Isopsephy (Latin proxy)": {"name_total": 15, "method": "Latin proxy"},
+        }
+        self.palms = {
+            "left": {"hand_shape": "Earth", "head_line": "straight", "heart_line": "curved",
+                     "life_line": "deep", "fate_line": "clear", "thumb": "firm", "fingers": "balanced"},
+            "right": {"hand_shape": "Air", "head_line": "sloping", "heart_line": "straight",
+                      "life_line": "curved", "fate_line": "faint", "thumb": "flexible", "fingers": "long"},
+        }
+        self.remedies = [{"planet": "Sun", "yantra": "Surya Yantra",
+                          "mantra": ("ॐ सूर्याय नमः", "ওঁ সূর্যায় নমঃ",
+                                     "Om Suryaya Namah", "ॐ सूर्याय नमः")}]
+
+    def test_all_four_comparative_layers_and_four_script_mantra(self):
+        report = build_special_comparative_report(
+            self.chart, self.numerology, self.palms, self.remedies, "en"
+        )
+        for heading in (
+            "ASTROLOGY — METHOD-BY-METHOD COMPARISON",
+            "INTEGRATED ASTROLOGY SYNTHESIS",
+            "NUMEROLOGY — METHOD-BY-METHOD COMPARISON",
+            "INTEGRATED NUMEROLOGY SYNTHESIS",
+            "PALMISTRY — METHOD-BY-METHOD COMPARISON",
+            "INTEGRATED PALMISTRY SYNTHESIS",
+            "ASTROLOGY + NUMEROLOGY + PALMISTRY — COMBINED COMPARISON",
+            "COMPLETE THREE-TRADITION INTEGRATION",
+        ):
+            self.assertIn(heading, report)
+        for method in ("Vedic (Sidereal)", "Western (Tropical)", "KP-inspired",
+                       "Jaimini-inspired", "Vimshottari Dasha", "Vedic Navamsa (D9)",
+                       "Western Planetary Aspects", "Parashari Graha Drishti",
+                       "Planetary Dignity", "Annual Profection", "Chinese Zodiac"):
+            self.assertIn(method, report)
+        for method in self.numerology:
+            self.assertIn(method, report)
+        for mantra in self.remedies[0]["mantra"]:
+            self.assertIn(mantra, report)
+        self.assertLess(report.index("Sanskrit:"), report.index("Bengali:"))
+        self.assertLess(report.index("Bengali:"), report.index("English Roman transliteration:"))
+        self.assertLess(report.index("English Roman transliteration:"), report.index("Hindi Script (Devanagari):"))
+
+    def test_partial_inputs_do_not_crash(self):
+        report = build_special_comparative_report(
+            {}, {}, {"left": {}, "right": {}}, [], "bn"
+        )
+        self.assertIn("সমন্বিত বিশেষ তুলনামূলক", report)
+        self.assertIn("মন্ত্র", report)
+        self.assertIn("কোনো প্রতিকারের প্রস্তাব", report)
+
+
+if __name__ == "__main__":
+    unittest.main()

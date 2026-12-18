@@ -179,13 +179,13 @@ def synthesize(chart):
  agreement=(1 if sign(chart["positions"]["Moon"]) in ("Cancer","Taurus","Pisces") else 0)+(1 if chart["systems"]["Western (Tropical)"]["sun_sign"] in ("Leo","Aries","Sagittarius") else 0)+(1 if chart["systems"]["Numerology"]["life_path"] in (1,3,5,6,9) else 0)
  return {"strong":strong,"weak":weak,"problems":problems,"concordance":agreement,"concordance_label":["Low cross-system agreement","Some cross-system agreement","Moderate cross-system agreement","Several systems echo similar themes"][agreement]}
 MANTRAS={
- "Sun":("ॐ सूर्याय नमः","ওঁ সূর্যায় নমঃ","Om Suryaya Namah","सूर्य देव को नमस्कार।"),
- "Moon":("ॐ सोमाय नमः","ওঁ সোমায় নমঃ","Om Somaya Namah","चन्द्र देव को नमस्कार।"),
- "Mars":("ॐ भौमाय नमः","ওঁ ভৌমায় নমঃ","Om Bhaumaya Namah","मंगल देव को नमस्कार।"),
- "Mercury":("ॐ बुधाय नमः","ওঁ বুধায় নমঃ","Om Budhaya Namah","बुध देव को नमस्कार।"),
- "Jupiter":("ॐ बृहस्पतये नमः","ওঁ বৃহস্পতয়ে নমঃ","Om Brihaspataye Namah","बृहস্পতি देव को नमस्कार।"),
- "Venus":("ॐ शुक्राय नमः","ওঁ শুক্রায় নমঃ","Om Shukraya Namah","शुक्र देव को नमस्कार।"),
- "Saturn":("ॐ शनैश्चराय नमः","ওঁ শনৈশ্চরায় নমঃ","Om Shanaishcharaya Namah","शनि देव को नमस्कार।")}
+ "Sun":("ॐ सूर्याय नमः","ওঁ সূর্যায় নমঃ","Om Suryaya Namah","ॐ सूर्याय नमः"),
+ "Moon":("ॐ सोमाय नमः","ওঁ সোমায় নমঃ","Om Somaya Namah","ॐ सोमाय नमः"),
+ "Mars":("ॐ भौमाय नमः","ওঁ ভৌমায় নমঃ","Om Bhaumaya Namah","ॐ भौमाय नमः"),
+ "Mercury":("ॐ बुधाय नमः","ওঁ বুধায় নমঃ","Om Budhaya Namah","ॐ बुधाय नमः"),
+ "Jupiter":("ॐ बृहस्पतये नमः","ওঁ বৃহস্পতয়ে নমঃ","Om Brihaspataye Namah","ॐ बृहस्पतये नमः"),
+ "Venus":("ॐ शुक्राय नमः","ওঁ শুক্রায় নমঃ","Om Shukraya Namah","ॐ शुक्राय नमः"),
+ "Saturn":("ॐ शनैश्चराय नमः","ওঁ শনৈশ্চরায় নমঃ","Om Shanaishcharaya Namah","ॐ शनैश्चराय नमः")}
 YANTRAS={"Sun":"Surya Yantra: use a respectfully sourced image or plate as a focus for discipline and clarity.","Moon":"Chandra Yantra: use a traditional diagram as a focus for calm reflection and regular routines.","Mars":"Mangal Yantra: devotional focus for patience, courage and constructive action.","Mercury":"Budh Yantra: focus for learning, communication and thoughtful decisions.","Jupiter":"Guru Yantra: devotional reminder of study, generosity and wise counsel.","Venus":"Shukra Yantra: focus for harmony, creativity and respectful relationships.","Saturn":"Shani Yantra: reminder of responsibility, service, consistency and patience."}
 def remedies(chart):
  chosen=[r["planet"] for r in sorted(chart["strength_rows"],key=lambda x:x["score"])[:2]]

@@ -1,0 +1,268 @@
+"""Unified comparative report tables and evidence-labelled synthesis."""
+from core.integrated_engine import build_integrated_comparison
+
+HEADINGS = {
+    "en": {
+        "title": "UNIFIED SPECIAL COMPARATIVE RESULT & PREDICTION",
+        "astro": "1. ASTROLOGY — METHOD-BY-METHOD COMPARISON",
+        "astro_synthesis": "INTEGRATED ASTROLOGY SYNTHESIS",
+        "num": "2. NUMEROLOGY — METHOD-BY-METHOD COMPARISON",
+        "num_synthesis": "INTEGRATED NUMEROLOGY SYNTHESIS",
+        "palm": "3. PALMISTRY — METHOD-BY-METHOD COMPARISON",
+        "palm_synthesis": "INTEGRATED PALMISTRY SYNTHESIS",
+        "combined": "4. ASTROLOGY + NUMEROLOGY + PALMISTRY — COMBINED COMPARISON",
+        "combined_synthesis": "COMPLETE THREE-TRADITION INTEGRATION",
+        "remedy": "5. PERSONALIZED TRADITIONAL YANTRA & MANTRA GUIDANCE",
+        "method": "Method", "result": "Calculated result / evidence", "reading": "Comparative interpretation",
+        "note": "Interpretive note", "no_data": "No usable input is available.",
+        "shared": "Themes echoed by at least two distinct traditions",
+        "distinct": "Themes appearing in one tradition only",
+        "coverage": "Evidence coverage", "limitations": "Important limitations",
+        "mantra_sanskrit": "Sanskrit", "mantra_bengali": "Bengali",
+        "mantra_roman": "English Roman transliteration", "mantra_hindi": "Hindi Script (Devanagari)",
+        "caution": "This is a traditional, reflective framework—not a scientifically validated prediction, probability, diagnosis, or guarantee. Methods within one tradition are not independent confirmations. Palmistry uses manual observations only; palm photographs are not automatically interpreted.",
+        "astro_summary": "Astrology methods are compared below. The synthesis gives greater weight to recurring chart themes while retaining method-specific differences and the model's calculation limits.",
+        "num_summary": "Numerology values are shown side by side without labelling numbers as objectively good or bad. Repeated use of the same birth-date digits is not independent confirmation.",
+        "palm_summary": "Palmistry lenses are descriptive interpretations of the same user-entered left/right hand observations; they are not six independent measurements or photo-derived findings.",
+        "combined_summary": "The combined view counts a theme once per tradition, not once per technique. Shared themes are points of symbolic agreement; single-domain themes remain distinct rather than being forced into agreement.",
+        "yantra": "Yantra", "planet": "Planetary focus", "mantra": "Mantra recitation order",
+        "no_remedies": "No remedy candidate was returned by the current calculation.",
+        "same_observations": "Uses the same bilateral observations; each named tradition is a separate interpretive lens, not an independent calculation.",
+    },
+    "bn": {
+        "title": "সমন্বিত বিশেষ তুলনামূলক ফলাফল ও পূর্বাভাস",
+        "astro": "১. জ্যোতিষ — পদ্ধতিভিত্তিক তুলনা",
+        "astro_synthesis": "সমন্বিত জ্যোতিষ বিশ্লেষণ",
+        "num": "২. সংখ্যাতত্ত্ব — পদ্ধতিভিত্তিক তুলনা",
+        "num_synthesis": "সমন্বিত সংখ্যাতাত্ত্বিক বিশ্লেষণ",
+        "palm": "৩. হস্তরেখা — পদ্ধতিভিত্তিক তুলনা",
+        "palm_synthesis": "সমন্বিত হস্তরেখা বিশ্লেষণ",
+        "combined": "৪. জ্যোতিষ + সংখ্যাতত্ত্ব + হস্তরেখা — সম্মিলিত তুলনা",
+        "combined_synthesis": "তিন ঐতিহ্যের পূর্ণ সমন্বিত ব্যাখ্যা",
+        "remedy": "৫. ঐতিহ্যগত যন্ত্র ও মন্ত্রের নির্দেশনা",
+        "method": "পদ্ধতি", "result": "গণনার ফল / প্রমাণ", "reading": "তুলনামূলক ব্যাখ্যা",
+        "note": "ব্যাখ্যামূলক মন্তব্য", "no_data": "ব্যবহারযোগ্য তথ্য নেই।",
+        "shared": "অন্তত দুটি পৃথক ঐতিহ্যে প্রতিফলিত বিষয়",
+        "distinct": "শুধু একটি ঐতিহ্যে দেখা বিষয়",
+        "coverage": "তথ্যের পরিধি", "limitations": "গুরুত্বপূর্ণ সীমাবদ্ধতা",
+        "mantra_sanskrit": "সংস্কৃত", "mantra_bengali": "বাংলা",
+        "mantra_roman": "ইংরেজি রোমান উচ্চারণ", "mantra_hindi": "হিন্দি লিপি (দেবনাগরী)",
+        "caution": "এটি ঐতিহ্যভিত্তিক চিন্তামূলক কাঠামো—বৈজ্ঞানিকভাবে যাচাইকৃত ভবিষ্যদ্বাণী, সম্ভাবনা, রোগনির্ণয় বা নিশ্চয়তা নয়। একই ঐতিহ্যের একাধিক পদ্ধতি স্বাধীন প্রমাণ নয়। হস্তরেখা কেবল হাতে-লেখা পর্যবেক্ষণ ব্যবহার করে; ছবির স্বয়ংক্রিয় বিশ্লেষণ হয় না।",
+        "astro_summary": "নিচে জ্যোতিষের পদ্ধতিগুলি পাশাপাশি তুলনা করা হয়েছে। সমন্বিত ব্যাখ্যায় পুনরাবৃত্ত বিষয়গুলিকে গুরুত্ব দেওয়া হয়েছে, পাশাপাশি পদ্ধতিগত পার্থক্য ও গণনার সীমাবদ্ধতা বজায় রাখা হয়েছে।",
+        "num_summary": "সংখ্যাগুলি পাশাপাশি দেখানো হয়েছে; কোনো সংখ্যাকে বস্তুনিষ্ঠভাবে ভালো বা খারাপ বলা হয়নি। একই জন্মতারিখের অঙ্ক পুনর্ব্যবহার স্বাধীন নিশ্চিতকরণ নয়।",
+        "palm_summary": "হস্তরেখার বিভিন্ন দৃষ্টিভঙ্গি ব্যবহারকারীর দেওয়া একই বাম/ডান হাতের পর্যবেক্ষণের ব্যাখ্যা; এগুলি ছয়টি স্বাধীন পরিমাপ বা ছবিভিত্তিক ফল নয়।",
+        "combined_summary": "সমন্বিত বিশ্লেষণে প্রতিটি ঐতিহ্যের বিষয় একবার গণনা করা হয়, প্রতিটি কৌশলকে আলাদা ভোট হিসেবে নয়। একাধিক ঐতিহ্যে মিল প্রতীকী সামঞ্জস্য; একক ঐতিহ্যের বিষয় আলাদা রাখা হয়।",
+        "yantra": "যন্ত্র", "planet": "গ্রহ-সংক্রান্ত নির্দেশ", "mantra": "মন্ত্র পাঠের ক্রম",
+        "no_remedies": "বর্তমান গণনা থেকে কোনো প্রতিকারের প্রস্তাব পাওয়া যায়নি।",
+        "same_observations": "একই দুই হাতের পর্যবেক্ষণ ব্যবহৃত হয়েছে; প্রতিটি ঐতিহ্য আলাদা ব্যাখ্যার দৃষ্টিভঙ্গি, স্বাধীন গণনা নয়।",
+    },
+    "hi": {
+        "title": "एकीकृत विशेष तुलनात्मक परिणाम और भविष्य-दृष्टि",
+        "astro": "१. ज्योतिष — पद्धति-वार तुलना",
+        "astro_synthesis": "एकीकृत ज्योतिषीय संश्लेषण",
+        "num": "२. अंक ज्योतिष — पद्धति-वार तुलना",
+        "num_synthesis": "एकीकृत अंक-ज्योतिषीय संश्लेषण",
+        "palm": "३. हस्तरेखा — पद्धति-वार तुलना",
+        "palm_synthesis": "एकीकृत हस्तरेखा संश्लेषण",
+        "combined": "४. ज्योतिष + अंक ज्योतिष + हस्तरेखा — संयुक्त तुलना",
+        "combined_synthesis": "तीनों परंपराओं का पूर्ण एकीकरण",
+        "remedy": "५. पारंपरिक यंत्र और मंत्र मार्गदर्शन",
+        "method": "पद्धति", "result": "गणना परिणाम / साक्ष्य", "reading": "तुलनात्मक व्याख्या",
+        "note": "व्याख्यात्मक टिप्पणी", "no_data": "उपयोगी इनपुट उपलब्ध नहीं है।",
+        "shared": "कम-से-कम दो अलग परंपराओं में दोहराए गए विषय",
+        "distinct": "केवल एक परंपरा में दिखाई देने वाले विषय",
+        "coverage": "साक्ष्य उपलब्धता", "limitations": "महत्वपूर्ण सीमाएँ",
+        "mantra_sanskrit": "संस्कृत", "mantra_bengali": "बंगाली",
+        "mantra_roman": "अंग्रेज़ी रोमन लिप्यंतरण", "mantra_hindi": "हिन्दी लिपि (देवनागरी)",
+        "caution": "यह पारंपरिक चिंतन का ढाँचा है—वैज्ञानिक रूप से प्रमाणित भविष्यवाणी, संभावना, निदान या गारंटी नहीं। एक ही परंपरा की कई विधियाँ स्वतंत्र पुष्टि नहीं हैं। हस्तरेखा केवल मैन्युअल अवलोकनों पर आधारित है; फोटो का स्वचालित विश्लेषण नहीं होता।",
+        "astro_summary": "नीचे ज्योतिषीय विधियों की साथ-साथ तुलना है। संश्लेषण में दोहराए गए संकेतों को महत्व दिया गया है, साथ ही पद्धतिगत अंतर और गणना की सीमाएँ भी रखी गई हैं।",
+        "num_summary": "अंक साथ-साथ दिखाए गए हैं; किसी अंक को वस्तुनिष्ठ रूप से अच्छा या बुरा नहीं कहा गया। जन्म-तिथि के समान अंकों का दोबारा उपयोग स्वतंत्र पुष्टि नहीं है।",
+        "palm_summary": "हस्तरेखा के विभिन्न दृष्टिकोण उपयोगकर्ता द्वारा दिए गए उन्हीं बाएँ/दाएँ हाथ के अवलोकनों की व्याख्या हैं; ये छह स्वतंत्र माप या फोटो-आधारित निष्कर्ष नहीं हैं।",
+        "combined_summary": "संयुक्त विश्लेषण में प्रत्येक परंपरा का विषय केवल एक बार गिना जाता है, हर तकनीक को अलग मत नहीं माना जाता। साझा विषय प्रतीकात्मक सामंजस्य हैं; एकल-परंपरा विषय अलग रखे जाते हैं।",
+        "yantra": "यंत्र", "planet": "ग्रह-संबंधी संकेत", "mantra": "मंत्र पाठ का क्रम",
+        "no_remedies": "वर्तमान गणना से कोई उपाय उम्मीदवार नहीं मिला।",
+        "same_observations": "वही दोनों हाथों के अवलोकन उपयोग किए गए हैं; प्रत्येक परंपरा अलग व्याख्यात्मक दृष्टिकोण है, स्वतंत्र गणना नहीं।",
+    },
+}
+
+
+def _clean(value):
+    if value is None:
+        return "—"
+    if isinstance(value, dict):
+        return "; ".join(f"{k}: {_clean(v)}" for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return ", ".join(_clean(v) for v in value)
+    return str(value)
+
+
+def _table(rows, labels, lang):
+    lines = [
+        f"{labels['method']} | {labels['result']} | {labels['note']}",
+        "--- | --- | ---",
+    ]
+    for method, result, note in rows:
+        lines.append(f"{_clean(method)} | {_clean(result)} | {_clean(note)}")
+    return "\n".join(lines)
+
+
+def _astrology_rows(chart):
+    systems = (chart or {}).get("systems", {})
+    rows = []
+    for method, data in systems.items():
+        if method == "Numerology":
+            continue
+        details = {k: v for k, v in data.items() if k not in ("method", "note")}
+        note = data.get("note") or data.get("method") or "Calculated from the current chart model."
+        rows.append((method, details or "Calculated; no additional detail returned", note))
+    return rows
+
+
+def _numerology_rows(numerology):
+    rows = []
+    for method, data in (numerology or {}).items():
+        details = {k: v for k, v in data.items() if k != "method"}
+        rows.append((method, details, data.get("method", "Tradition-specific calculation.")))
+    return rows
+
+
+def _palm_rows(palms):
+    from core.comparative_readings import compare_palms
+    compared = compare_palms((palms or {}).get("left"), (palms or {}).get("right"))
+    rows = []
+    for method, data in compared.items():
+        details = {
+            "Left": {k: v for k, v in data.get("left", {}).items()
+                     if v not in ("not_observed", "unclear", None, [], "")},
+            "Right": {k: v for k, v in data.get("right", {}).items()
+                      if v not in ("not_observed", "unclear", None, [], "")},
+        }
+        details = {k: v for k, v in details.items() if v}
+        rows.append((method, details or "No clear features entered", data.get("note", HEADINGS["en"]["same_observations"])))
+    return rows
+
+
+def _integration_paragraphs(chart, numerology, palms, lang):
+    labels = HEADINGS[lang]
+    comparison = build_integrated_comparison(chart, numerology, palms)
+    lines = [labels["combined_summary"], "", labels["coverage"] + ": " + comparison["coverage"]]
+    shared = comparison["shared_themes"]
+    unique = comparison["single_domain_themes"]
+    lines.extend(["", labels["shared"] + ":"])
+    if shared:
+        lines.extend("• " + item["label"] + " — " + ", ".join(item["domains"])
+                     for item in shared)
+    else:
+        lines.append("• " + labels["no_data"])
+    lines.extend(["", labels["distinct"] + ":"])
+    if unique:
+        lines.extend("• " + item["label"] + " — " + ", ".join(item["domains"])
+                     for item in unique[:16])
+    else:
+        lines.append("• " + labels["no_data"])
+    lines.extend(["", labels["limitations"] + ":"])
+    lines.extend("• " + item for item in comparison["limitations"])
+    return "\n".join(lines)
+
+
+def build_special_comparative_report(chart, numerology, palms, remedies, lang="en"):
+    """Render all four comparison tables, each domain synthesis, and remedies."""
+    code = lang if lang in ("en", "bn", "hi") else "en"
+    labels = HEADINGS[code]
+    sections = ["[b][color=F4D27A]" + labels["title"] + "[/color][/b]"]
+
+    sections.extend(["", "[b]" + labels["astro"] + "[/b]"])
+    sections.append(_table(_astrology_rows(chart), labels, code) if chart else labels["no_data"])
+    sections.extend(["", "[b]" + labels["astro_synthesis"] + "[/b]", labels["astro_summary"]])
+    if chart:
+        systems = chart.get("systems", {})
+        vedic = systems.get("Vedic (Sidereal)", {})
+        western = systems.get("Western (Tropical)", {})
+        kp = systems.get("KP-inspired", {})
+        sections.append("• Vedic sidereal: Ascendant " + _clean(vedic.get("ascendant")) +
+                        "; Moon " + _clean(vedic.get("moon_sign")) +
+                        "; Nakshatra " + _clean(vedic.get("nakshatra")) + ".")
+        sections.append("• Western tropical: Sun " + _clean(western.get("sun_sign")) +
+                        "; Moon " + _clean(western.get("moon_sign")) + ".")
+        sections.append("• KP layer: star lord " + _clean(kp.get("nakshatra_lord")) +
+                        "; sub-lord " + _clean(kp.get("sub_lord")) +
+                        ". " + _clean(kp.get("note", "")))
+        strengths = [r for r in chart.get("strength_rows", []) if r.get("score", 0) > 0]
+        cautions = [r for r in chart.get("strength_rows", []) if r.get("score", 0) < 0]
+        sections.append("• Supportive chart indicators: " + _clean(strengths[:4]))
+        sections.append("• Indicators calling for attention: " + _clean(cautions[:4]))
+
+    sections.extend(["", "[b]" + labels["num"] + "[/b]"])
+    sections.append(_table(_numerology_rows(numerology), labels, code) if numerology else labels["no_data"])
+    sections.extend(["", "[b]" + labels["num_synthesis"] + "[/b]", labels["num_summary"]])
+    if numerology:
+        key_values = []
+        for method, data in numerology.items():
+            vals = {k: v for k, v in data.items()
+                    if k in ("life_path", "expression", "name_number", "soul_urge",
+                             "personality", "birthday_number", "attitude_number",
+                             "maturity_number", "moolank", "bhagyank", "personal_year")}
+            if vals:
+                sections.append("• " + method + ": " + _clean(vals))
+                for key in ("life_path", "moolank", "bhagyank"):
+                    if isinstance(data.get(key), int):
+                        key_values.append((method, key, data[key]))
+        if key_values:
+            sections.append("• Core-number comparison: " + "; ".join(
+                method + " " + key + "=" + str(value)
+                for method, key, value in key_values
+            ))
+            sections.append("• Integration: where methods reuse the full birth-date digit sum, treat matching values as shared-input agreement rather than independent confirmation.")
+
+    sections.extend(["", "[b]" + labels["palm"] + "[/b]"])
+    palm_rows = _palm_rows(palms)
+    sections.append(_table(palm_rows, labels, code) if palm_rows else labels["no_data"])
+    sections.extend(["", "[b]" + labels["palm_synthesis"] + "[/b]", labels["palm_summary"]])
+    from core.integrated_engine import PALM_THEME, THEME_LABELS
+    hand_theme_sets = {}
+    for hand in ("left", "right"):
+        observed = {k: v for k, v in (palms or {}).get(hand, {}).items()
+                    if v not in ("not_observed", "unclear", None, [], "")}
+        sections.append("• " + hand.title() + " hand: " + _clean(observed or "No clear observations entered."))
+        themes = set()
+        for feature, value in observed.items():
+            if feature == "mounts":
+                continue
+            themes.update(PALM_THEME.get(feature, {}).get(value, set()))
+        hand_theme_sets[hand] = themes
+    shared_palm = sorted(hand_theme_sets["left"] & hand_theme_sets["right"])
+    distinct_palm = sorted(hand_theme_sets["left"] ^ hand_theme_sets["right"])
+    sections.append("• Bilateral themes echoed by both hands: " + _clean(
+        [THEME_LABELS.get(x, x.replace("_", " ")) for x in shared_palm] or "No shared mapped theme."
+    ))
+    sections.append("• Hand-specific themes to keep distinct: " + _clean(
+        [THEME_LABELS.get(x, x.replace("_", " ")) for x in distinct_palm] or "No distinct mapped theme."
+    ))
+    sections.append("• These are traditional descriptive associations only; no line, health, lifespan or event inference is made from photographs.")
+
+    sections.extend(["", "[b]" + labels["combined"] + "[/b]"])
+    combined_rows = []
+    comparison = build_integrated_comparison(chart, numerology, palms)
+    for domain, data in comparison["domains"].items():
+        combined_rows.append((domain, ", ".join(data["themes"]) or "No themes available",
+                              "; ".join(data["evidence"]) or "No usable evidence"))
+    sections.append(_table(combined_rows, labels, code))
+    sections.extend(["", "[b]" + labels["combined_synthesis"] + "[/b]",
+                      _integration_paragraphs(chart, numerology, palms, code)])
+
+    sections.extend(["", "[b]" + labels["remedy"] + "[/b]"])
+    if not remedies:
+        sections.append(labels["no_remedies"])
+    for item in (remedies or [])[:3]:
+        mantra = item.get("mantra", ("", "", "", ""))
+        sections.extend([
+            "• " + labels["planet"] + ": " + _clean(item.get("planet")),
+            "• " + labels["yantra"] + ": " + _clean(item.get("yantra")),
+            labels["mantra"] + ":",
+            labels["mantra_sanskrit"] + ": " + _clean(mantra[0] if len(mantra) > 0 else ""),
+            labels["mantra_bengali"] + ": " + _clean(mantra[1] if len(mantra) > 1 else ""),
+            labels["mantra_roman"] + ": " + _clean(mantra[2] if len(mantra) > 2 else ""),
+            labels["mantra_hindi"] + ": " + _clean(mantra[3] if len(mantra) > 3 else ""),
+        ])
+    sections.extend(["", labels["caution"]])
+    return "\n".join(sections)
