@@ -25,6 +25,7 @@ from core.places import geocode, local_to_utc
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
 from core.forecast_engine import build_future_forecast
+from core.comparative_readings import palm_input_status
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
 PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
@@ -354,7 +355,7 @@ class JyotiSangamApp(App):
             palm_card = self._make_card(content, color=(.10,.09,.21,1))
             palm_card.add_widget(Label(text="[b][color=F5D88B]GUIDED HAND OBSERVATIONS[/color][/b]",
                                        markup=True, size_hint_y=None, height=dp(30), halign="left"))
-            palm_card.add_widget(Label(text="Optional: choose only features you can clearly observe. Leave a hand as not_observed to skip it. No photo analysis is performed.",
+            palm_card.add_widget(Label(text="REQUIRED: record at least one clearly observed feature for BOTH hands. This guided form uses manual observations; photo recognition is not active.",
                                        color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None, height=dp(48),
                                        halign="left", valign="middle"))
             for hand, heading in (("left", "LEFT HAND"), ("right", "RIGHT HAND")):
@@ -440,8 +441,8 @@ class JyotiSangamApp(App):
         form.bind(minimum_height=form.setter("height"))
         self.fields={}
         for key,hint,default in [
-            ("name","Name",""),("date","Date of Birth (YYYY-MM-DD)","1990-01-01"),
-            ("time","Time of Birth (HH:MM, 24h)","12:00"),("place","Place of Birth (City, Country)","Kolkata, India")]:
+            ("name","Name",""),("date","Date of Birth (YYYY-MM-DD)",""),
+            ("time","Time of Birth (HH:MM, 24h)",""),("place","Place of Birth (City, Country)","")]:
             field_label=Label(text=hint,color=(.88,.91,.98,1),halign="left",valign="middle",font_size="12sp",size_hint_y=None,height=dp(28) if compact_layout else 1)
             field_label.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
             field=TextInput(text=default,multiline=False,write_tab=False,size_hint_y=None,height=dp(48),background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
@@ -507,9 +508,9 @@ class JyotiSangamApp(App):
             ("Open birth details","home"))
         self._build_info_dashboard("palmistry","BILATERAL PALMISTRY DASHBOARD",
             "Left and right hands are kept separate in the planned guided reading flow.",
-            [("LEFT HAND","A dedicated place for the user's left-palm observations and, in a later upgrade, an optional photograph."),
-             ("RIGHT HAND","A separate place for right-palm observations and optional photograph. Either hand should be skippable."),
-             ("Transparent status","Photo recognition and in-app palm interpretation are not active yet. This dashboard does not claim to have analysed a hand.")],
+            [("LEFT HAND","Required left-hand observations. Select at least one feature you can clearly observe."),
+             ("RIGHT HAND","Required right-hand observations. Select at least one feature you can clearly observe."),
+             ("Transparent status","Both hands must have at least one manual observation before report generation. No photo recognition is claimed.")],
             ("View reports","report"))
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A simple place to understand how JyotiSangam currently works.",
@@ -545,9 +546,16 @@ class JyotiSangamApp(App):
         try: datetime.strptime(data["date"],"%Y-%m-%d"); datetime.strptime(data["time"],"%H:%M")
         except ValueError:
             self.status.text="Use YYYY-MM-DD for date and HH:MM (24-hour) for time."; return
-        if hasattr(self, "palm_fields"):
-            for hand in ("left", "right"):
-                data[hand+"_palm"] = {key: widget.text for key, widget in self.palm_fields[hand].items()}
+        if not hasattr(self, "palm_fields"):
+            self.status.text="Palmistry input is unavailable. Reopen the Palmistry dashboard and try again."; return
+        for hand in ("left", "right"):
+            data[hand+"_palm"] = {key: widget.text for key, widget in self.palm_fields[hand].items()}
+        palm_status = palm_input_status(data["left_palm"], data["right_palm"])
+        if not palm_status["ready"]:
+            missing = []
+            if not palm_status["left_provided"]: missing.append("Left Palm")
+            if not palm_status["right_provided"]: missing.append("Right Palm")
+            self.status.text="Required palm observations missing: " + " and ".join(missing) + ". Complete both hands first."; return
         self.generate_btn.disabled=True; self.status.text="Resolving place and calculating report…"
         threading.Thread(target=self._calculate,args=(data,self.selected_lang()),daemon=True).start()
     def _calculate(self,data,lang):
