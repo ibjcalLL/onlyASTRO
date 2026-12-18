@@ -587,9 +587,6 @@ class JyotiSangamApp(App):
             numerology, palm_inputs = calculate_report_inputs(data["name"], data["date"], data.get("left_palm"), data.get("right_palm"))
             remedy_list = build_cross_system_remedies(numerology, palm_inputs, remedy_list)
             code = lang if lang in ("en", "bn", "hi") else "en"
-            from core.report_modes import (
-                build_overall_prediction, build_numerology_report, build_palmistry_report,
-            )
             if mode == "Overall prediction":
                 section = build_overall_prediction(chart, numerology, palm_inputs, remedy_list, code)
                 section += "\\n\\n" + build_future_forecast(
