@@ -501,10 +501,10 @@ class JyotiSangamApp(App):
              ("KP-inspired • Jaimini-inspired • Vimshottari","Specialised interpretive lenses. These are clearly labelled as inspired or simplified where full traditional rules are not implemented.")],
             ("Open birth details","home"))
         self._build_info_dashboard("numerology","NUMEROLOGY DASHBOARD",
-            "Six calculation lenses, with the method and limitations shown transparently.",
-            [("Pythagorean • Chaldean","Name-number and birth-date calculations using the documented letter tables."),
-             ("Indian Ank Jyotish • Chinese Lo Shu","Simplified birth-number and date-grid approaches; not a substitute for every regional school."),
-             ("Hebrew Gematria • Greek Isopsephy","Current implementation uses Latin-letter proxies only. It is not authentic Hebrew or Greek language calculation.")],
+            "Eight calculation traditions/lenses plus extended name, cycle and weekday calculations, with method limitations shown transparently.",
+            [("Pythagorean • Chaldean","Core name and birth-date values, plus extended soul-urge, personality, pinnacle, challenge and personal-cycle calculations."),
+             ("Indian Ank Jyotish • Chinese Lo Shu • Weekday Numerology","Birth-number, date-grid and seven-day planetary correspondences; each is separately labelled."),
+             ("Hebrew Gematria • Greek Isopsephy","Current implementation uses Latin-letter proxies only. It is not authentic Hebrew or Greek language calculation. Native-script transliteration remains a limitation.")],
             ("Open birth details","home"))
         self._build_info_dashboard("palmistry","BILATERAL PALMISTRY DASHBOARD",
             "Left and right hands are kept separate in the planned guided reading flow.",
