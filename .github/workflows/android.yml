@@ -44,6 +44,14 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Render logo assets
         run: rsvg-convert -w 512 -h 512 -o assets/jyotisangam_logo.png assets/jyotisangam_logo.svg
+      - name: Bundle Bengali and Devanagari fonts
+        run: |
+          set -euo pipefail
+          mkdir -p assets/fonts
+          curl -fL --retry 3 -o assets/fonts/NotoSansBengali.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansbengali/NotoSansBengali%5Bwdth,wght%5D.ttf"
+          curl -fL --retry 3 -o assets/fonts/NotoSansDevanagari.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth,wght%5D.ttf"
+          test -s assets/fonts/NotoSansBengali.ttf
+          test -s assets/fonts/NotoSansDevanagari.ttf
       - name: Configure Buildozer Android SDK environment
         shell: bash
         run: |
