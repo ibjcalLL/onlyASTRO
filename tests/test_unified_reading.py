@@ -78,3 +78,36 @@ class UnifiedReadingTests(unittest.TestCase):
         text = build_unified_section(self.chart, numerology, palms, self.remedies, "bn")
         self.assertIn("life path=4", text)
         self.assertIn("নামে লাতিন অক্ষর", text)
+
+
+class IntegratedComparisonTests(unittest.TestCase):
+    def test_shared_themes_require_two_distinct_domains(self):
+        from core.integrated_engine import build_integrated_comparison
+        chart = {"strength_rows":[{"planet":"Mercury","sign":"Gemini","house":3,"score":2}]}
+        numerology = {"Pythagorean":{"life_path":5}}
+        palms = {"left":{"head_line":"straight"}, "right":{}}
+        result = build_integrated_comparison(chart, numerology, palms)
+        shared = {item["theme"]: item["domains"] for item in result["shared_themes"]}
+        self.assertIn("communication", shared)
+        self.assertEqual(set(shared["communication"]), {"Astrology", "Numerology"})
+        # A palm observation can add a third-domain vote, but duplicate methods
+        # in one domain can never inflate the agreement count.
+        self.assertEqual(result["available_domains"], 3)
+
+    def test_missing_domains_are_not_treated_as_negative(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison({}, None, {})
+        self.assertEqual(result["available_domains"], 0)
+        self.assertEqual(result["shared_themes"], [])
+        self.assertIn("0/3", result["coverage"])
+
+    def test_report_contains_auditable_integrated_section(self):
+        from core.unified_reading import build_unified_section
+        chart = {"strength_rows":[{"planet":"Mercury","sign":"Gemini","house":3,"score":2}]}
+        numerology = {"Pythagorean":{"life_path":5}}
+        palms = {"left":{"hand_shape":"Air"}, "right":{"hand_shape":"Air"}}
+        report = build_unified_section(chart, numerology, palms, [])
+        self.assertIn("COMPARATIVE COMBINED INTEGRATED ANALYSIS", report)
+        self.assertIn("Evidence coverage: 3/3", report)
+        self.assertIn("communication", report)
+        self.assertIn("not probabilities", report)
