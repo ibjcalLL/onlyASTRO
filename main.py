@@ -313,10 +313,10 @@ class JyotiSangamApp(App):
             "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
         )
         spec_body=Label(text=spec_text,color=(.84,.89,.97,1),font_size="11sp",
-                        size_hint_y=None,height=dp(142),halign="left",valign="top")
+                        size_hint_y=None,height=dp(200),halign="left",valign="top")
         spec_body.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         spec_card.add_widget(spec_body)
-        spec_card.height=dp(182)
+        spec_card.height=dp(240)
 
         mode_card=self._make_card(home_content,color=(.16,.12,.30,1))
         mode_card.add_widget(Label(text="[b][color=F5D88B]LOCATION & CONNECTIVITY MODE[/color][/b]",
@@ -327,10 +327,10 @@ class JyotiSangamApp(App):
         self.location_mode.bind(text=self._update_location_mode)
         mode_card.add_widget(self.location_mode)
         self.location_note=Label(text="",color=(.82,.87,.96,1),font_size="10sp",
-                                 size_hint_y=None,height=dp(38),halign="left",valign="middle")
+                                 size_hint_y=None,height=dp(48),halign="left",valign="middle")
         self.location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         mode_card.add_widget(self.location_note)
-        mode_card.height=dp(132)
+        mode_card.height=dp(142)
         self._update_location_mode(self.location_mode,self.location_mode.text)
 
         form_card=self._make_card(home_content,color=(.10,.09,.21,1))
