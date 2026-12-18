@@ -620,7 +620,8 @@ class JyotiSangamApp(App):
                 section = "[font=JyotiBengali]" + section + "[/font]"
             elif code == "hi":
                 section = "[font=JyotiDevanagari]" + section + "[/font]"
-            text = "Location mode: Online only (internet connection required).\n\n" + section
+            location_heading = {"en": "Location mode: Online only (internet connection required).", "bn": "অবস্থানের ধরন: শুধুমাত্র অনলাইন (ইন্টারনেট সংযোগ প্রয়োজন)।", "hi": "स्थान मोड: केवल ऑनलाइन (इंटरनेट कनेक्शन आवश्यक)।"}[code]
+            text = location_heading + "\n\n" + section
             if not self._internet_available():
                 raise ValueError("Internet connection was lost. Reconnect and generate the report again.")
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
