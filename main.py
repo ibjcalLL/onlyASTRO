@@ -307,7 +307,7 @@ class JyotiSangamApp(App):
             "• Comparative astrology: Vedic, Western, KP-inspired, Jaimini-inspired, "
             "Vimshottari, D9, aspects, dignity and annual profection.\n"
             "• Multi-method numerology with name numbers, life cycles and Lo Shu.\n"
-            "• Bilateral guided palmistry; palm photos are optional references, not AI readings.\n"
+            "• Bilateral guided palmistry; both hand photographs are required report inputs, but are not automatically interpreted.\n"
             "• Unified comparison tables, evidence coverage, transparent limitations and remedies.\n"
             "• Annual/monthly and long-range forecasts with practical action guidance.\n"
             "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
@@ -353,14 +353,14 @@ class JyotiSangamApp(App):
                 form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
 
-        # Palm photographs are optional and appear immediately below birth details.
+        # Both palm photographs are compulsory and appear immediately below birth details.
         self.palm_photo_paths = {"left": None, "right": None}
         palm_photo_card = self._make_card(form_card, color=(.10,.09,.21,1))
         palm_photo_card.add_widget(Label(
-            text="[b][color=F5D88B]OPTIONAL PALM PHOTOGRAPHS[/color][/b]",
+            text="[b][color=F5D88B]REQUIRED PALM PHOTOGRAPHS — BOTH HANDS[/color][/b]",
             markup=True, size_hint_y=None, height=dp(30), halign="center"))
         palm_photo_card.add_widget(Label(
-            text="You may attach clear left- and right-hand photos as report references. Photos are optional; automatic palm-line recognition is not performed.",
+            text="Attach one clear JPG or PNG photograph of EACH hand. Both photographs are compulsory for every report. Photos are references only; automatic palm-line recognition is not performed.",
             color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
             height=dp(48), halign="center", valign="middle"))
         photo_row = BoxLayout(orientation="horizontal", spacing=dp(8),
@@ -402,7 +402,7 @@ class JyotiSangamApp(App):
         form_card.add_widget(self.report_type_panel)
         self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Birth time and place are needed for Astrology, Integrated and Overall reports. Numerology needs name and date. Palmistry observations and photos are optional.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(48),halign="left",valign="middle")
+        hint=Label(text="Both left- and right-hand photographs are compulsory for every report. Birth time/place are needed for Astrology, Integrated and Overall reports; Numerology needs name/date.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(48),halign="left",valign="middle")
         form_card.add_widget(hint)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
@@ -613,23 +613,19 @@ class JyotiSangamApp(App):
             self.status.text = "Check birth details: " + str(exc)[:150]
             return
 
-        # Palm photographs are optional references. Invalid optional files are skipped,
-        # never used as a gate that can prevent any report from being generated.
+        # Both palm photographs are mandatory for every report type.
         for hand in ("left", "right"):
             photo_path = (getattr(self, "palm_photo_paths", {}) or {}).get(hand)
-            if photo_path:
-                try:
-                    valid_photo = os.path.isfile(photo_path) and (
-                        0 < os.path.getsize(photo_path) <= 12 * 1024 * 1024
-                    )
-                except OSError:
-                    valid_photo = False
-                if valid_photo:
-                    data[hand + "_palm_photo"] = photo_path
-                else:
-                    self.palm_photo_paths[hand] = None
-                    if hasattr(self, "palm_photo_status"):
-                        self.palm_photo_status[hand].text = "Skipped (optional)"
+            try:
+                valid_photo = bool(photo_path) and os.path.isfile(photo_path) and (
+                    0 < os.path.getsize(photo_path) <= 12 * 1024 * 1024
+                )
+            except OSError:
+                valid_photo = False
+            if not valid_photo:
+                self.status.text = "Please attach a valid LEFT and RIGHT palm photograph before generating any report."
+                return
+            data[hand + "_palm_photo"] = photo_path
 
         data["location_mode"] = self.location_mode.text if hasattr(self, "location_mode") else "Online"
         data["left_palm"] = {
@@ -669,8 +665,24 @@ class JyotiSangamApp(App):
                         utc_offset_hours=utc_offset,
                     )
                 else:
-                    lat, lon, place_label = geocode(data.get("place", ""))
-                    utc = local_to_utc(data["date"], data["time"], lat, lon, place_label)
+                    try:
+                        lat, lon, place_label = geocode(data.get("place", ""))
+                        utc = local_to_utc(data["date"], data["time"], lat, lon, place_label)
+                    except Exception as online_error:
+                        # If the network or online lookup is unavailable, retry locally.
+                        try:
+                            lat, lon, place_label, utc_offset = offline_geocode(data.get("place", ""))
+                            utc = local_to_utc(
+                                data["date"], data["time"], lat, lon, place_label,
+                                utc_offset_hours=utc_offset,
+                            )
+                            data["location_mode"] = "Offline (automatic fallback)"
+                        except Exception as offline_error:
+                            raise RuntimeError(
+                                "Online lookup failed and this birthplace is not in the offline city list. "
+                                "Select Offline and enter a supported city or latitude, longitude, UTC offset. "
+                                f"Online error: {online_error}; offline error: {offline_error}"
+                            ) from offline_error
 
                 stage = "calculating astrology"
                 chart = calculate_chart(utc, lat, lon)
@@ -719,7 +731,7 @@ class JyotiSangamApp(App):
                     "bn": "এই পাঠের জন্য জন্মস্থানের অনলাইন অনুসন্ধান প্রয়োজন নেই।",
                     "hi": "इस रीडिंग के लिए जन्मस्थान की खोज आवश्यक नहीं है।",
                 }[code]
-            elif data.get("location_mode", "Online") == "Offline":
+            elif str(data.get("location_mode", "Online")).startswith("Offline"):
                 location_heading = {
                     "en": "Location mode: Offline bundled city/coordinate lookup (time-zone estimate may be approximate).",
                     "bn": "অবস্থান মোড: অফলাইন শহর/স্থানাঙ্ক তালিকা (সময়-অঞ্চলের হিসাব আনুমানিক হতে পারে)।",
@@ -739,15 +751,15 @@ class JyotiSangamApp(App):
             if attached:
                 hands = " and ".join(attached)
                 photo_note = {
-                    "en": "Optional palm photo reference(s) attached: " + hands + ". Photos are not automatically interpreted.",
-                    "bn": "ঐচ্ছিক হাতের ছবির রেফারেন্স সংযুক্ত: " + hands + "। ছবির স্বয়ংক্রিয় ব্যাখ্যা করা হয় না।",
-                    "hi": "वैकल्पिक हथेली फोटो संदर्भ संलग्न: " + hands + "। तस्वीरों का स्वचालित विश्लेषण नहीं होता।",
+                    "en": "Required left/right palm photo references attached: " + hands + ". Photos are not automatically interpreted.",
+                    "bn": "বাধ্যতামূলক বাম/ডান হাতের ছবির রেফারেন্স সংযুক্ত: " + hands + "। ছবির স্বয়ংক্রিয় ব্যাখ্যা করা হয় না।",
+                    "hi": "अनिवार्य बाएँ/दाएँ हथेली फोटो संदर्भ संलग्न: " + hands + "। तस्वीरों का स्वचालित विश्लेषण नहीं होता।",
                 }[code]
             else:
                 photo_note = {
-                    "en": "No palm photos attached. Photos are optional; manual palm observations are used when supplied.",
-                    "bn": "কোনো হাতের ছবি সংযুক্ত নেই। ছবি ঐচ্ছিক; ব্যবহারকারীর দেওয়া হস্তরেখার পর্যবেক্ষণ থাকলে তা ব্যবহার করা হয়।",
-                    "hi": "हथेली की कोई फोटो संलग्न नहीं है। फोटो वैकल्पिक हैं; दिए गए मैन्युअल अवलोकन उपयोग किए जाते हैं।",
+                    "en": "No palm photos attached; this should not occur because both are required.",
+                    "bn": "হাতের ছবি সংযুক্ত নেই; উভয় ছবি বাধ্যতামূলক।",
+                    "hi": "हथेली की फोटो संलग्न नहीं हैं; दोनों फोटो अनिवार्य हैं।",
                 }[code]
             text = apply_script_fonts(location_heading + "\n\n" + photo_note + "\n\n" + section)
             Clock.schedule_once(lambda dt:self._show_report(text,data,chart,report,lang),0)
