@@ -46,7 +46,7 @@ rsvg-convert -w 512 -h 512 -o assets/jyotisangam_logo.png assets/jyotisangam_log
 buildozer android debug
 ```
 
-The Android configuration currently targets API 36 and requires Android 12 (API 31) or later. The repository includes a pull-request debug build workflow and a separate signed-release workflow. Signed releases require a persistent keystore and GitHub Actions secrets; see the release workflow instructions in `.github/workflows/release.yml`.
+The Android build uses CPython 3.11.18 for both the target interpreter and hostpython, with Kivy 2.3.1 and the repository-pinned python-for-android checkout. Python 3.11.18 is a source-only security release; python-for-android builds it from source. The Android configuration currently targets API 36 and requires Android 12 (API 31) or later. The repository includes a pull-request debug build workflow and a separate signed-release workflow. Signed releases require a persistent keystore and GitHub Actions secrets; see the release workflow instructions in `.github/workflows/release.yml`.
 
 ## Language support
 
