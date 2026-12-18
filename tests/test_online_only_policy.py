@@ -36,7 +36,7 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         with patch.object(connectivity.sys, "platform", "linux"):
             with patch.dict("os.environ", {"ANDROID_ARGUMENT": "/data/data/org.jyotisangam"}):
                 with patch.object(connectivity, "_android_internet_validated", side_effect=RuntimeError("Java bridge unavailable")):
-                    with patch.object(connectivity, "_https_internet_reachable", return_value=True):
+                    with patch.object(connectivity, "_https_probe", return_value={"reachable": True, "status": 204, "error": ""}):
                         self.assertTrue(connectivity.internet_is_available())
 
         # Keep the online-only gate closed when neither Android validation nor
@@ -44,7 +44,7 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
         with patch.object(connectivity.sys, "platform", "linux"):
             with patch.dict("os.environ", {"ANDROID_ARGUMENT": "/data/data/org.jyotisangam"}):
                 with patch.object(connectivity, "_android_internet_validated", return_value=False):
-                    with patch.object(connectivity, "_https_internet_reachable", return_value=False):
+                    with patch.object(connectivity, "_https_probe", return_value={"reachable": False, "status": None, "error": "test offline"}):
                         self.assertFalse(connectivity.internet_is_available())
 
     def test_offline_mode_is_not_exposed_as_a_localized_feature(self):
@@ -165,3 +165,20 @@ if __name__ == "__main__":
                     result = connectivity.internet_diagnostics()
         self.assertTrue(result["connected"])
         probe.assert_not_called()
+
+
+class MultilingualScriptRenderingTests(unittest.TestCase):
+    def test_bengali_and_hindi_fonts_are_used_in_selector_and_reports(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertIn("class ScriptSpinnerOption(SpinnerOption)", app)
+        self.assertIn('kwargs["font_name"] = "JyotiBengali"', app)
+        self.assertIn('kwargs["font_name"] = "JyotiDevanagari"', app)
+        self.assertIn('self.lang.bind(text=self._update_language_spinner_font)', app)
+        self.assertIn('[font=JyotiBengali]', app)
+        self.assertIn('[font=JyotiDevanagari]', app)
+
+    def test_all_three_languages_receive_full_report_sections(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        self.assertIn('languages = ("en", "bn", "hi") if lang == "multi" else (lang,)', app)
+        self.assertIn("localized_report = self.format_report(", app)
+        self.assertIn("build_unified_section(chart, numerology, palm_inputs, remedy_list, code)", app)
