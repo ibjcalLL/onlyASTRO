@@ -316,7 +316,7 @@ class JyotiSangamApp(App):
                         size_hint_y=None,height=dp(200),halign="left",valign="top")
         spec_body.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         spec_card.add_widget(spec_body)
-        spec_card.height=dp(240)
+        spec_card.height=dp(270)
 
         mode_card=self._make_card(home_content,color=(.16,.12,.30,1))
         mode_card.add_widget(Label(text="[b][color=F5D88B]LOCATION & CONNECTIVITY MODE[/color][/b]",
@@ -330,7 +330,7 @@ class JyotiSangamApp(App):
                                  size_hint_y=None,height=dp(48),halign="left",valign="middle")
         self.location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         mode_card.add_widget(self.location_note)
-        mode_card.height=dp(142)
+        mode_card.height=dp(166)
         self._update_location_mode(self.location_mode,self.location_mode.text)
 
         form_card=self._make_card(home_content,color=(.10,.09,.21,1))
@@ -386,7 +386,7 @@ class JyotiSangamApp(App):
             photo_col.add_widget(choose)
             photo_row.add_widget(photo_col)
         palm_photo_card.add_widget(photo_row)
-        palm_photo_card.height = dp(260)
+        palm_photo_card.height = dp(288)
         form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.report_mode=Spinner(text="Overall prediction",values=("Overall prediction","Detailed report"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="13sp")
         self.report_mode.bind(text=self._update_report_mode)
