@@ -41,3 +41,28 @@ def test_forecast_engine_supports_yearly_and_monthly_output_modes():
     assert 'forecast_kind="both"' in source
     assert 'forecast_kind in ("both", "yearly")' in source
     assert 'forecast_kind in ("both", "monthly")' in source
+
+
+def test_optional_palm_window_is_visible_and_disabled_until_opt_in():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'palm_photo_card.height = dp(288)' in source
+    assert 'self.palm_photo_card.disabled = not active' in source
+    assert 'Optional • not attached' in source
+
+
+def test_trilingual_footer_and_report_use_bundled_unicode_fonts():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'Label(text=apply_script_fonts(self.footer_messages[0])' in source
+    assert 'self.footer_message.text = apply_script_fonts(self.footer_messages[self.footer_message_index])' in source
+    assert 'font_name="JyotiLatin"' in source
+
+
+def test_kundali_reading_uses_astrology_report_path():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'selected_scope == "Kundali Reading" else self.reading_type.text' in source
+
+
+def test_monthly_forecast_does_not_display_annual_heading():
+    source = (Path(__file__).resolve().parents[1] / "core" / "forecast_engine.py").read_text(encoding="utf-8")
+    assert 'if forecast_kind in ("both", "yearly"):' in source
+    assert 'if forecast_kind in ("both", "monthly"):' in source

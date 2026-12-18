@@ -96,7 +96,7 @@ def mantra_welcome_screen():
         markup=True, font_size="23sp", size_hint_y=.15, font_name="JyotiBengali",
         halign="center", valign="middle"))
     layout.add_widget(Label(text="[color=E8E4F4]Om Gam Ganapataye Namah[/color]",
-        markup=True, font_size="20sp", size_hint_y=.13, halign="center", valign="middle"))
+        markup=True, font_size="20sp", font_name="JyotiLatin", size_hint_y=.13, halign="center", valign="middle"))
     layout.add_widget(Label(text="[color=C8C5DC]An auspicious beginning • Wisdom • Clarity • New beginnings[/color]",
         markup=True, font_size="11sp", size_hint_y=.10, halign="center", valign="middle"))
     screen.add_widget(layout)
@@ -411,7 +411,7 @@ class JyotiSangamApp(App):
                             allow_stretch=True, keep_ratio=True)
             self.palm_photo_preview[hand] = preview
             photo_col.add_widget(preview)
-            status_label = Label(text="Required • not selected", color=(.78,.84,.94,1),
+            status_label = Label(text="Optional • not attached", color=(.78,.84,.94,1),
                                  size_hint_y=None, height=dp(20), font_size="10sp")
             self.palm_photo_status[hand] = status_label
             photo_col.add_widget(status_label)
@@ -422,8 +422,9 @@ class JyotiSangamApp(App):
             photo_col.add_widget(choose)
             photo_row.add_widget(photo_col)
         palm_photo_card.add_widget(photo_row)
-        palm_photo_card.height = 0
-        palm_photo_card.opacity = 0
+        # Keep the upload area visible; controls are disabled until opt-in.
+        palm_photo_card.height = dp(288)
+        palm_photo_card.opacity = 1
         palm_photo_card.disabled = True
         self.palm_photo_card = palm_photo_card
         form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
@@ -467,7 +468,7 @@ class JyotiSangamApp(App):
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
         report_card.size_hint_y=1
         report_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
-        self.output=Label(text="[color=F5D88B]Your comparative report will appear here after calculation.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
+        self.output=Label(text="[color=F5D88B]Your comparative report will appear here after calculation.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",font_name="JyotiLatin",color=(.93,.95,1,1))
         self.output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(22)))
         self.output.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         report_scroll.add_widget(self.output); report_card.add_widget(report_scroll)
@@ -481,7 +482,7 @@ class JyotiSangamApp(App):
         history_card=self._make_card(history_box,padding=dp(12),color=(.10,.09,.21,1))
         history_card.size_hint_y=1
         history_scroll=ScrollView(do_scroll_x=False)
-        self.history_output=Label(text="Your saved reports will appear here.",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",color=(.93,.95,1,1))
+        self.history_output=Label(text="Your saved reports will appear here.",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",font_name="JyotiLatin",color=(.93,.95,1,1))
         self.history_output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(20)))
         self.history_output.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         history_scroll.add_widget(self.history_output); history_card.add_widget(history_scroll)
@@ -508,7 +509,7 @@ class JyotiSangamApp(App):
             "सब एक साथ: ज्योतिष, अंक-ज्योतिष, हस्तरेखा - सभी विधियों का एकीकृत और तुलनात्मक अध्ययन तथा पूर्वानुमान।",
         ]
         self.footer_message_index = 0
-        self.footer_message = Label(text=self.footer_messages[0], size_hint_y=None, height=dp(44), color=(1,.88,.55,1), font_size="10sp", halign="center", valign="middle", bold=True)
+        self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]), size_hint_y=None, height=dp(44), color=(1,.88,.55,1), font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
         self.footer_message.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
         with self.footer_message.canvas.before:
             Color(.24,.15,.34,.98)
@@ -530,7 +531,7 @@ class JyotiSangamApp(App):
     def _rotate_footer_message(self, _dt):
         if hasattr(self, "footer_message"):
             self.footer_message_index = (self.footer_message_index + 1) % len(self.footer_messages)
-            self.footer_message.text = self.footer_messages[self.footer_message_index]
+            self.footer_message.text = apply_script_fonts(self.footer_messages[self.footer_message_index])
 
     # Astrology-based reports resolve birthplace online or from the offline gazetteer.
     def _update_language_spinner_font(self, spinner, value):
@@ -572,8 +573,8 @@ class JyotiSangamApp(App):
 
     def _toggle_palm_photos(self, checkbox, active):
         self.palm_photo_enabled = bool(active)
-        self.palm_photo_card.height = dp(288) if active else 0
-        self.palm_photo_card.opacity = 1 if active else 0
+        self.palm_photo_card.height = dp(288)
+        self.palm_photo_card.opacity = 1
         self.palm_photo_card.disabled = not active
         if not active:
             self.palm_photo_paths = {"left": None, "right": None}
@@ -710,7 +711,7 @@ class JyotiSangamApp(App):
         forecast_scope = selected_scope in ("Yearly Forecast", "Monthly Forecast", "All 5-Year Forecast Prediction")
         detailed_scope = selected_scope in ("Kundali Reading", "Details prediction")
         mode = "Overall prediction" if selected_scope == "Overall prediction" else "Detailed report"
-        reading_type = self.reading_type.text if detailed_scope else "Integrated reading"
+        reading_type = ("Astrology" if selected_scope == "Kundali Reading" else self.reading_type.text) if detailed_scope else "Integrated reading"
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
         data["forecast_year"] = int(self.forecast_year.text) if hasattr(self, "forecast_year") else datetime.now().year
