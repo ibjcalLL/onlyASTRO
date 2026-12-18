@@ -9,7 +9,7 @@ icon.filename = assets/jyotisangam_logo.png
 requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1
 orientation = portrait
 fullscreen = 0
-android.permissions = INTERNET
+android.permissions = INTERNET, ACCESS_NETWORK_STATE
 android.api = 36
 android.minapi = 31
 android.ndk = 28c

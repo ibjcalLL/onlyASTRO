@@ -6,6 +6,30 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class OnlineOnlyPolicyTests(unittest.TestCase):
+    def test_app_requires_validated_internet_for_entire_runtime(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        connectivity = (ROOT / "core" / "connectivity.py").read_text(encoding="utf-8")
+        spec = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
+        self.assertIn("def on_start(self):", app)
+        self.assertIn("Clock.schedule_interval(self._refresh_connectivity, 3.0)", app)
+        self.assertIn("def on_resume(self):", app)
+        self.assertIn("def _require_internet(self):", app)
+        self.assertIn("if not self._require_internet():", app)
+        self.assertIn("NET_CAPABILITY_VALIDATED", connectivity)
+        self.assertIn("NET_CAPABILITY_INTERNET", connectivity)
+        self.assertIn("ACCESS_NETWORK_STATE", spec)
+        self.assertIn("def _android_internet_validated", connectivity)
+        self.assertIn("def _desktop_internet_reachable", connectivity)
+
+    def test_runtime_connectivity_fails_closed(self):
+        from unittest.mock import patch
+        from core import connectivity
+        with patch.object(connectivity.sys, "platform", "android"):
+            with patch.object(connectivity, "_android_internet_validated", return_value=True):
+                self.assertTrue(connectivity.internet_is_available())
+            with patch.object(connectivity, "_android_internet_validated", side_effect=RuntimeError("denied")):
+                self.assertFalse(connectivity.internet_is_available())
+
     def test_report_history_is_not_persisted_to_disk(self):
         source = (ROOT / "main.py").read_text(encoding="utf-8")
         self.assertNotIn("reports.json", source)

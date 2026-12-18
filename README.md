@@ -22,7 +22,10 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 
 - Birth name, date, local time, and birthplace input
 - Selectable English, Bengali, and Hindi reports (birth-detail input remains in English)
-- Online-only place lookup and report generation; an active internet connection is required
+- Standalone Android APK; no browser is required
+- Mandatory validated internet connection to open and use the app; dashboards remain locked while offline
+- Continuous connectivity checks, reconnect/retry gate, and report cancellation when internet is lost
+- Online-only place lookup and report generation; no offline or hybrid runtime
 - No offline or hybrid location mode, saved-place cache, or manual-coordinate bypass
 - Session-only report history; reports are not persisted to local storage
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
@@ -54,7 +57,7 @@ The report-language selector supports English, বাংলা (Bengali), and �
 
 ## Location and privacy notes
 
-Every report requires a live HTTPS place lookup. If the phone is offline or the place service is unavailable, report generation stops with an error and asks the user to reconnect and retry. There is no offline or hybrid lookup, saved-place cache, or manual-coordinate bypass. Report history is kept in memory for the current app session only and is cleared when the app closes. Only the birthplace query is sent to the place-lookup service; other birth details are processed by the app.
+The entire application requires a validated active internet connection. On Android, JyotiSangam checks the active network for both INTERNET and VALIDATED capabilities, checks again when the app resumes, and rechecks every three seconds while running. If connectivity is lost, a non-dismissible connection gate blocks use until the user reconnects. Report generation checks connectivity before work, after place lookup, and before displaying results. If the phone is offline or the place service is unavailable, the app asks the user to reconnect and retry. There is no offline or hybrid lookup, saved-place cache, or manual-coordinate bypass. Report history is kept in memory for the current app session only and is cleared when the app closes. Only the birthplace query is sent to the place-lookup service; other birth details are processed by the app.
 
 ## Roadmap
 
