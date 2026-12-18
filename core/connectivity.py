@@ -1,1 +1,62 @@
-"""Fail-closed internet availability checks for JyotiSangam.\n\nAndroid requires a system-validated network, not just an enabled radio or captive\nportal. Desktop development uses a small HTTPS 204 connectivity probe.\n"""\nimport http.client\nimport ssl\nimport sys\n\n\ndef _android_internet_validated():\n    from jnius import autoclass\n    activity = autoclass(\"org.kivy.android.PythonActivity\").mActivity\n    manager = activity.getSystemService(\"connectivity\")\n    if manager is None:\n        return False\n    network = manager.getActiveNetwork()\n    if network is None:\n        return False\n    capabilities = manager.getNetworkCapabilities(network)\n    if capabilities is None:\n        return False\n    # Android NetworkCapabilities: INTERNET=12, VALIDATED=16.\n    return bool(capabilities.hasCapability(12) and capabilities.hasCapability(16))\n\n\ndef _desktop_internet_reachable():\n    connection = http.client.HTTPSConnection(\"connectivitycheck.gstatic.com\", timeout=3, context=ssl.create_default_context())\n    try:\n        connection.request(\"GET\", \"/generate_204\", headers={\"Cache-Control\": \"no-cache\"})\n        response = connection.getresponse()\n        response.read(1)\n        return response.status == 204\n    finally:\n        connection.close()\n\n\ndef internet_is_available():\n    \"\"\"Fail closed: inability to verify internet means the app stays locked.\"\"\"\n    try:\n        if sys.platform == \"android\":\n            return _android_internet_validated() is True\n        return _desktop_internet_reachable() is True\n    except Exception:\n        return False\n
+"""Fail-closed internet availability checks for JyotiSangam.
+
+Android requires an active network reported by Android as both internet-capable
+and system-validated. Desktop development uses a bounded HTTPS 204 probe.
+"""
+import http.client
+import ssl
+import sys
+
+# Android NetworkCapabilities constants from android.net.NetworkCapabilities.
+NET_CAPABILITY_INTERNET = 12
+NET_CAPABILITY_VALIDATED = 16
+
+
+def _android_internet_validated():
+    """Return True only for Android's active, system-validated network."""
+    from jnius import autoclass
+
+    activity = autoclass("org.kivy.android.PythonActivity").mActivity
+    if activity is None:
+        return False
+    manager = activity.getSystemService("connectivity")
+    if manager is None:
+        return False
+    network = manager.getActiveNetwork()
+    if network is None:
+        return False
+    capabilities = manager.getNetworkCapabilities(network)
+    if capabilities is None:
+        return False
+    return bool(
+        capabilities.hasCapability(NET_CAPABILITY_INTERNET)
+        and capabilities.hasCapability(NET_CAPABILITY_VALIDATED)
+    )
+
+
+def _desktop_internet_reachable():
+    """Verify public internet reachability with a short, uncached HTTPS probe."""
+    connection = http.client.HTTPSConnection(
+        "connectivitycheck.gstatic.com",
+        timeout=3,
+        context=ssl.create_default_context(),
+    )
+    try:
+        connection.request(
+            "GET", "/generate_204", headers={"Cache-Control": "no-cache"}
+        )
+        response = connection.getresponse()
+        response.read(1)
+        return response.status == 204
+    finally:
+        connection.close()
+
+
+def internet_is_available():
+    """Fail closed: inability to verify internet keeps the application locked."""
+    try:
+        if sys.platform == "android":
+            return _android_internet_validated() is True
+        return _desktop_internet_reachable() is True
+    except Exception:
+        return False
