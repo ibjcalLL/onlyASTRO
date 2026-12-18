@@ -9,6 +9,8 @@ from core.comparative_readings import (
     calculate_numerology, compare_palms, palm_input_status,
 )
 
+from core.integrated_engine import build_integrated_comparison
+
 LABELS = {
     "en": {
         "title": "UNIFIED THREE-SYSTEM ASSESSMENT",
@@ -253,6 +255,27 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
     else:
         lines.append("• " + t["no_remedy"])
     lines.extend(["• " + t["remedy_basis"], "", t["note"]])
+    integrated = build_integrated_comparison(chart, numerology, palms)
+    lines.extend(["", "[b]COMPARATIVE COMBINED INTEGRATED ANALYSIS[/b]"])
+    lines.append("Evidence coverage: " + integrated["coverage"])
+    lines.append(integrated["agreement_rule"])
+    if integrated["shared_themes"]:
+        lines.append("Themes echoed by at least two distinct domains:")
+        for item in integrated["shared_themes"]:
+            lines.append("• " + item["label"] + " — " + ", ".join(item["domains"])
+                         + " (" + str(item["agreement_count"]) + "/3 domains)")
+    else:
+        lines.append("No shared theme is currently supported by two distinct domains. This is not a negative finding; cross-domain agreement is not established from the supplied inputs.")
+    if integrated["single_domain_themes"]:
+        lines.append("Single-domain themes (not cross-confirmed):")
+        for item in integrated["single_domain_themes"][:12]:
+            lines.append("• " + item["label"] + " — " + ", ".join(item["domains"]))
+    lines.append("Domain evidence trail:")
+    for domain, details in integrated["domains"].items():
+        lines.append("• " + domain + ": " + ("; ".join(details["evidence"]) if details["evidence"] else "no usable input"))
+    lines.append("Interpretation limits:")
+    for limitation in integrated["limitations"]:
+        lines.append("• " + limitation)
     return "\n".join(lines)
 
 
