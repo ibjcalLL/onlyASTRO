@@ -69,12 +69,21 @@ def offline_geocode(place):
     query = str(place or "").strip()
     if not query:
         raise ValueError("Enter a city name or latitude, longitude for Offline mode.")
-    coords = re.fullmatch(r"\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*", query)
+    coords = re.fullmatch(
+        r"\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)"
+        r"(?:\s*,\s*(-?\d+(?:\.\d+)?))?\s*",
+        query,
+    )
     if coords:
         lat, lon = float(coords.group(1)), float(coords.group(2))
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError("Coordinates must be within latitude ±90 and longitude ±180.")
-        offset = max(-12.0, min(14.0, round((lon / 15.0) * 2.0) / 2.0))
+        if coords.group(3) is not None:
+            offset = float(coords.group(3))
+            if not -12 <= offset <= 14:
+                raise ValueError("UTC offset must be between -12 and +14 hours.")
+        else:
+            offset = max(-12.0, min(14.0, round((lon / 15.0) * 2.0) / 2.0))
         return lat, lon, f"Offline coordinates ({lat:.4f}, {lon:.4f})", offset
 
     key = _normalise(query)
