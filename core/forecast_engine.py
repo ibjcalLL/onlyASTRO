@@ -147,7 +147,7 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
           "• "+t["actions"]+": "+t["apply"]+" "+t["study"],
           "• "+t["limits"]])
     out.extend(["","[b]"+t["monthly"]+"[/b]"])
-    for year in range(2027,2031):
+    for year in forecast_years:
         py,avg,month_scores=yearly[year]
         for month in range(1,13):
             hs=_transit_snapshot(year,month,asc)
