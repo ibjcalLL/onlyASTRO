@@ -25,6 +25,12 @@ class OfflinePlaceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             offline_geocode("100, 200")
 
+    def test_explicit_utc_offset_for_manual_coordinates(self):
+        lat, lon, _label, offset = offline_geocode("22.5726, 88.3639, 5.5")
+        self.assertAlmostEqual(lat, 22.5726)
+        self.assertAlmostEqual(lon, 88.3639)
+        self.assertEqual(offset, 5.5)
+
     def test_unknown_city_has_actionable_error(self):
         with self.assertRaisesRegex(ValueError, "not in the offline city list"):
             offline_geocode("Unknownville")
