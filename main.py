@@ -894,25 +894,50 @@ class JyotiSangamApp(App):
     
         out.append(h["note"]); out.append(h["approx"])
         return "\n".join(out)
+    def _show_xml_fallback(self, folder, safe_name, stamp, pdf_error):
+        """Display the complete XML report when PDF generation is unavailable."""
+        xml_path = os.path.join(folder, "JyotiSangam_" + safe_name + "_" + stamp + ".xml")
+        try:
+            export_xml(self.report_text, self.last_report_metadata, xml_path)
+            with open(xml_path, "r", encoding="utf-8") as handle:
+                xml_text = handle.read()
+            self.output.text = xml_text
+            self.screen_manager.current = "report"
+            for key, button in self.nav_buttons.items():
+                button.background_color = (.88, .70, .39, 1) if key == "report" else (.16, .17, .32, 1)
+            self.status.text = "PDF unavailable; showing XML report. XML saved: " + xml_path
+        except Exception as xml_error:
+            self.status.text = (
+                "PDF failed: " + str(pdf_error)[:90]
+                + " • XML fallback failed: " + str(xml_error)[:90]
+            )
+
     def export_report(self, format_name):
         if not self.report_text:
             self.status.text = "Generate a report before exporting."
             return
-        try:
-            folder = os.path.join(self.user_data_dir, "reports")
-            os.makedirs(folder, exist_ok=True)
-            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            safe_name = "".join(ch for ch in self.last_report_metadata.get("name", "report") if ch.isalnum() or ch in "-_")[:40] or "report"
-            path = os.path.join(folder, "JyotiSangam_" + safe_name + "_" + stamp + "." + format_name)
-            if format_name == "xml":
+        folder = os.path.join(self.user_data_dir, "reports")
+        os.makedirs(folder, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        safe_name = "".join(ch for ch in self.last_report_metadata.get("name", "report") if ch.isalnum() or ch in "-_")[:40] or "report"
+        path = os.path.join(folder, "JyotiSangam_" + safe_name + "_" + stamp + "." + format_name)
+        if format_name == "xml":
+            try:
                 export_xml(self.report_text, self.last_report_metadata, path)
-            elif format_name == "pdf":
+                with open(path, "r", encoding="utf-8") as handle:
+                    self.output.text = handle.read()
+                self.screen_manager.current = "report"
+                self.status.text = "XML report saved and displayed: " + path
+            except Exception as exc:
+                self.status.text = "XML export failed: " + str(exc)[:140]
+        elif format_name == "pdf":
+            try:
                 export_pdf(self.report_text, self.last_report_metadata, path, self.last_report_metadata.get("language", "en"))
-            else:
-                raise ValueError("Unsupported report format.")
-            self.status.text = format_name.upper() + " saved: " + path
-        except Exception as exc:
-            self.status.text = "Export failed: " + str(exc)[:140]
+                self.status.text = "PDF saved: " + path
+            except Exception as exc:
+                self._show_xml_fallback(folder, safe_name, stamp, exc)
+        else:
+            self.status.text = "Unsupported report format."
 
     def copy_report(self,*_):
         if not self._require_internet(): return
