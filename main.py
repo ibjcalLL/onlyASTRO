@@ -121,7 +121,7 @@ class JyotiSangamApp(App):
         self.title="JyotiSangam"
         self.report_text=""
         self.report_history=[]
-        # Location lookup is online-only during the stability phase.
+        # JyotiSangam has one permanent operating mode: online-only.
         self.nav_buttons={}
         root=BoxLayout(orientation="vertical",padding=[dp(12),dp(10)],spacing=dp(9))
         with root.canvas.before:
@@ -228,14 +228,14 @@ class JyotiSangamApp(App):
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A simple place to understand how JyotiSangam currently works.",
             [("Language","Report languages: English, বাংলা and हिन्दी. The interface is being progressively localised."),
-             ("Connection","Online-only mode is active during stability testing. A live internet connection is required for place lookup."),
+             ("Connection","Online-only mode is permanent. A live internet connection is required for every place lookup and report."),
              ("Privacy","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to overview","home"))
         root.add_widget(self.screen_manager)
         self.status=Label(text="Welcome to JyotiSangam. Enter birth details to begin.",size_hint_y=None,height=dp(32),color=(.80,.86,.96,1),font_size="11sp")
         root.add_widget(self.status)
         return root
-    # The location resolver is deliberately online-only while Android stability is tested.
+    # All reports resolve birthplace coordinates through a live HTTPS lookup.
     def selected_lang(self):
         return normalize_language(self.lang.text)
     def generate(self,*_):
