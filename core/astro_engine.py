@@ -72,6 +72,72 @@ def _scores(pos,asc):
   s=sign(v); h=_house(v,asc); score=(2 if s in own.get(p,[]) else 0)+(2 if s==exalt.get(p) else 0)+(1 if h in (1,4,5,7,9,10,11) else -1 if h in (6,8,12) else 0)
   rows.append({"planet":p,"sign":s,"house":h,"score":score})
  return rows
+
+def _navamsa_sign(longitude):
+    """Calculate D9 sign from each 3°20′ navamsa segment."""
+    sign_index = int(norm(longitude) // 30)
+    segment = int((norm(longitude) % 30) / (30 / 9))
+    # Movable, fixed and dual signs begin D9 sequences from different signs.
+    start = sign_index if sign_index % 3 == 0 else (sign_index + 8) % 12 if sign_index % 3 == 1 else (sign_index + 4) % 12
+    return SIGNS[(start + segment) % 12]
+
+def _western_aspects(positions):
+    """Major Ptolemaic aspects with explicit angular orbs."""
+    aspects = ((0, "conjunction", 8), (60, "sextile", 4),
+               (90, "square", 6), (120, "trine", 6), (180, "opposition", 8))
+    planets = list(positions)
+    found = []
+    for i, first in enumerate(planets):
+        for second in planets[i + 1:]:
+            delta = abs(norm(positions[first] - positions[second]))
+            separation = min(delta, 360 - delta)
+            for angle, name, orb_limit in aspects:
+                orb = abs(separation - angle)
+                if orb <= orb_limit:
+                    found.append({"planet_a": first, "planet_b": second,
+                                  "aspect": name, "orb": round(orb, 2)})
+                    break
+    return found
+
+def _vedic_graha_drishti(positions, ascendant_longitude):
+    """Parashari sign-based planetary aspects, excluding nodes not calculated here."""
+    special = {"Mars": (4, 7, 8), "Jupiter": (5, 7, 9),
+               "Saturn": (3, 7, 10)}
+    asc_sign = int(norm(ascendant_longitude) // 30)
+    results = []
+    for planet, longitude in positions.items():
+        source_sign = int(norm(longitude) // 30)
+        source_house = (source_sign - asc_sign) % 12 + 1
+        for target_house in special.get(planet, (7,)):
+            target_sign = SIGNS[(source_sign + target_house - 1) % 12]
+            results.append({"planet": planet, "from_house": source_house,
+                            "aspect_house": (source_house + target_house - 2) % 12 + 1,
+                            "target_sign": target_sign,
+                            "traditional_offset": target_house})
+    return results
+
+def _dignity_table(positions):
+    own = {"Mars": ("Aries", "Scorpio"), "Venus": ("Taurus", "Libra"),
+           "Mercury": ("Gemini", "Virgo"), "Moon": ("Cancer",),
+           "Sun": ("Leo",), "Jupiter": ("Sagittarius", "Pisces"),
+           "Saturn": ("Capricorn", "Aquarius")}
+    exalted = {"Sun": "Aries", "Moon": "Taurus", "Mars": "Capricorn",
+               "Mercury": "Virgo", "Jupiter": "Cancer", "Venus": "Pisces",
+               "Saturn": "Libra"}
+    rows = []
+    for planet, longitude in positions.items():
+        current = sign(longitude)
+        if current in own.get(planet, ()):
+            status = "domicile"
+        elif current == exalted.get(planet):
+            status = "exalted"
+        elif current == SIGNS[(SIGNS.index(exalted[planet]) + 6) % 12]:
+            status = "in_fall"
+        else:
+            status = "peregrine_or_other"
+        rows.append({"planet": planet, "sign": current, "dignity": status})
+    return rows
+
 def calculate_chart(birth_utc,latitude,longitude):
  jd=julian_day(birth_utc); trop=planetary_longitudes(jd); asc_t=ascendant(jd,latitude,longitude); ay=ayanamsa(jd)
  sid={p:norm(v-ay) for p,v in trop.items()}; asc_s=norm(asc_t-ay); nk,pada,nlord,sub=nak_info(sid["Moon"])
@@ -92,7 +158,12 @@ def calculate_chart(birth_utc,latitude,longitude):
  "Jaimini-inspired":{"chara_karakas":[{"role":r,"planet":p,"degree":round(deg,2)} for r,(p,deg) in zip(roles,ordered)],"note":"Seven-karaka ranking approximation; full Jaimini techniques are not included."},
  "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"note":"Birth-starting Mahadasha balance derived from Moon Nakshatra; later dates need a complete period calculator."},
  "Numerology":{"life_path":life,"birth_number":bn},
- "Chinese Zodiac":{"animal":ANIMALS[(birth_utc.year-4)%12],"element":["Wood","Wood","Fire","Fire","Earth","Earth","Metal","Metal","Water","Water"][(birth_utc.year-4)%10]}}
+ "Chinese Zodiac":{"animal":ANIMALS[(birth_utc.year-4)%12],"element":["Wood","Wood","Fire","Fire","Earth","Earth","Metal","Metal","Water","Water"][(birth_utc.year-4)%10]},
+ "Vedic Navamsa (D9)":{"planetary_signs":{p:_navamsa_sign(v) for p,v in sid.items()},"method":"Nine-part sign division; derived from the app's approximate sidereal longitudes."},
+ "Western Planetary Aspects":{"aspects":_western_aspects(trop),"method":"Major conjunction, sextile, square, trine and opposition aspects with stated angular orbs."},
+ "Parashari Graha Drishti":{"aspects":_vedic_graha_drishti(sid,asc_s),"method":"Sign-based 7th aspects plus traditional Mars, Jupiter and Saturn special aspects."},
+ "Planetary Dignity":{"placements":_dignity_table(sid),"method":"Own-sign, exaltation and fall checks; other dignity conditions are not inferred."},
+ "Annual Profection":{"age_years":max(0,__import__("datetime").date.today().year-birth_utc.year),"activated_house":(max(0,__import__("datetime").date.today().year-birth_utc.year)%12)+1,"method":"Simple annual profection house count by completed calendar-year age; exact birthday boundary needs local-date refinement."}}
  return {"julian_day":jd,"ayanamsa":round(ay,4),"ascendant":asc_s,"positions":sid,"systems":systems,"strength_rows":_scores(sid,asc_s)}
 def synthesize(chart):
  rows=chart["strength_rows"]; pos=[r for r in rows if r["score"]>=2]; neg=[r for r in rows if r["score"]<=-1]
