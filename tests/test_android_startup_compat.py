@@ -66,3 +66,26 @@ def test_monthly_forecast_does_not_display_annual_heading():
     source = (Path(__file__).resolve().parents[1] / "core" / "forecast_engine.py").read_text(encoding="utf-8")
     assert 'if forecast_kind in ("both", "yearly"):' in source
     assert 'if forecast_kind in ("both", "monthly"):' in source
+
+
+
+def test_palm_photo_description_wraps_and_explains_optional_reference_only_use():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "OPTIONAL PALM PHOTOGRAPHS • BOTH HANDS" in source
+    assert "photographs.\\nImages are reference material only" in source
+    assert "palm_description.bind(width=" in source
+    assert "Optional left- and right-hand photo references" in source
+
+
+def test_android_photo_picker_falls_back_to_content_resolver_for_uri_paths():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'raw_source.startswith("file://")' in source
+    assert "Some Android providers return a URI-like path" in source
+    assert "resolver.openInputStream(uri)" in source
+    assert "maximum 20 MB each" in source
+
+
+def test_footer_has_room_for_multiline_trilingual_text():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'height=dp(58), color=(1,.88,.55,1)' in source
+    assert "def _rotate_footer_message" in source
