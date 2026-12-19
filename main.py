@@ -392,12 +392,6 @@ class JyotiSangamApp(App):
         self.location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         mode_card.add_widget(self.location_note)
         mode_card.height=dp(112)
-        self.location_note=Label(text="",color=(.82,.87,.96,1),font_size="10sp",
-                                 size_hint_y=None,height=dp(48),halign="left",valign="middle")
-        self.location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
-        mode_card.add_widget(self.location_note)
-        mode_card.height=dp(166)
-        self._update_location_mode(self.location_mode,self.location_mode.text)
 
         form_card=self._make_card(home_content,color=(.10,.09,.21,1))
         form_card.bind(minimum_height=form_card.setter("height"))
@@ -965,7 +959,7 @@ class JyotiSangamApp(App):
         data["forecast_scope"] = forecast_scope
         data["forecast_years"] = 5 if selected_scope == "Advanced Forecast - Next 5 year Prediction" else 1
         self.generate_btn.disabled=True
-        self.status.text="Calculating report • " + data["location_mode"] + " mode…"
+        self.status.text="Calculating report • Online birthplace lookup…"
         threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode,reading_type),daemon=True).start()
 
     def _calculate(self,data,lang,mode="Detailed report",reading_type="Integrated reading"):
@@ -1056,12 +1050,6 @@ class JyotiSangamApp(App):
                     "bn": "এই পাঠের জন্য জন্মস্থানের অনলাইন অনুসন্ধান প্রয়োজন নেই।",
                     "hi": "इस रीडिंग के लिए जन्मस्थान की खोज आवश्यक नहीं है।",
                 }[code]
-            elif data.get("resolved_location_mode", data.get("location_mode", "Online")) != "Online":
-                location_heading = {
-                    "en": "Location mode: " + data.get("resolved_location_mode", "Offline") + " bundled city/coordinate lookup (time-zone estimate may be approximate).",
-                    "bn": "অবস্থান মোড: " + data.get("resolved_location_mode", "Offline") + " শহর/স্থানাঙ্ক তালিকা (সময়-অঞ্চলের হিসাব আনুমানিক হতে পারে)।",
-                    "hi": "स्थान मोड: " + data.get("resolved_location_mode", "Offline") + " शहर/निर्देशांक सूची (समय-क्षेत्र का अनुमान लगभग हो सकता है)।",
-                }[code]
             else:
                 location_heading = {
                     "en": "Location mode: Online place lookup; time-zone conversion may be approximate.",
@@ -1142,7 +1130,7 @@ class JyotiSangamApp(App):
             "Report ready • Normal Text View. XML/PDF are optional exports."
         )
         self.screen_manager.current="report"
-        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("resolved_location_mode", data.get("location_mode", "Not required")), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
+        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": "Online" if chart else "Not required", "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})
