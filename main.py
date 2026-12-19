@@ -97,7 +97,8 @@ class ReportModeSelector(Button):
         self.values = tuple(values)
         self._options_popup = None
         self.on_value_selected = None
-        kwargs.setdefault("text", self.values[0] if self.values else "Choose report")
+        self.selected_value = kwargs.pop("text", self.values[0] if self.values else "Choose report")
+        kwargs.setdefault("text", self._display_text(self.selected_value))
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", dp(48))
         kwargs.setdefault("background_normal", "")
@@ -107,6 +108,14 @@ class ReportModeSelector(Button):
         kwargs.setdefault("font_size", "13sp")
         super().__init__(**kwargs)
         self.bind(on_release=self.open_options)
+
+    @staticmethod
+    def _display_text(value):
+        return str(value) + "    ▾"
+
+    def set_value(self, value):
+        self.selected_value = value
+        self.text = self._display_text(value)
 
     def open_options(self, *_):
         if self._options_popup is not None:
@@ -133,7 +142,7 @@ class ReportModeSelector(Button):
         popup.open()
 
     def _select_option(self, value):
-        self.text = value
+        self.set_value(value)
         if self._options_popup is not None:
             self._options_popup.dismiss()
         callback = self.on_value_selected
@@ -570,7 +579,7 @@ class JyotiSangamApp(App):
         self.forecast_period=ReportModeSelector(text="Yearly",values=("Yearly","Monthly"),height=dp(42),font_size="12sp")
         self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
         form_card.add_widget(self.forecast_panel)
-        self._update_report_mode(self.report_mode, self.report_mode.text)
+        self._update_report_mode(self.report_mode, self.report_mode.selected_value)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.lang=Spinner(text="English",values=("English","Bengali","Hindi"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_name="JyotiLatin")
         self.lang_script_preview=Image(source="",size_hint=(None,1),width=dp(78),allow_stretch=True,keep_ratio=True)
@@ -1053,13 +1062,13 @@ class JyotiSangamApp(App):
         self.forecast_panel.opacity = 1 if forecast else 0
         self.forecast_panel.disabled = not forecast
         if remedy_only:
-            self.reading_type.text = "Traditional Remedies & Guidance"
+            self.reading_type.set_value("Traditional Remedies & Guidance")
         elif not detailed:
-            self.reading_type.text = "Integrated reading"
+            self.reading_type.set_value("Integrated reading")
         if value in ("Yearly Predictions - current year", "Advanced Forecast - Next 5 year Prediction"):
-            self.forecast_period.text = "Yearly"
+            self.forecast_period.set_value("Yearly")
         elif value == "Monthly Prediction - current year":
-            self.forecast_period.text = "Monthly"
+            self.forecast_period.set_value("Monthly")
         if hasattr(self, "status"):
             self.status.text = "Report scope selected: " + value + "."
 
@@ -1288,17 +1297,17 @@ class JyotiSangamApp(App):
 
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
-        selected_scope = self.report_mode.text
+        selected_scope = self.report_mode.selected_value
         forecast_scope = selected_scope in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
         detailed_scope = selected_scope == "Details Report"
         mode = "Overall prediction" if selected_scope == "Overall Prediction" else "Detailed report"
         remedy_only_scope = selected_scope == "Traditional Remedies & Guidance"
         reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else
-                        self.reading_type.text if detailed_scope else "Integrated reading")
+                        self.reading_type.selected_value if detailed_scope else "Integrated reading")
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
-        data["forecast_year"] = int(self.forecast_year.text) if hasattr(self, "forecast_year") else datetime.now().year
-        data["forecast_period"] = self.forecast_period.text.lower() if hasattr(self, "forecast_period") else "yearly"
+        data["forecast_year"] = int(self.forecast_year.selected_value) if hasattr(self, "forecast_year") else datetime.now().year
+        data["forecast_period"] = self.forecast_period.selected_value.lower() if hasattr(self, "forecast_period") else "yearly"
         required = missing_report_fields(data, mode, reading_type)
         if required:
             self.status.text = "Required for this report: " + ", ".join(required) + "."
