@@ -273,7 +273,7 @@ class JyotiSangamApp(App):
             except Exception as exc:
                 print("JYOTISANGAM_SETTINGS_NATIVE_TEXT_FALLBACK: " + str(exc), flush=True)
             if body is None:
-                body = Label(text=apply_script_fonts(description), markup=True,
+                body = Label(text=description, markup=False,
                              color=(.86,.90,.97,1), font_size="12sp",
                              size_hint_y=None, height=dp(48), halign="left", valign="top",
                              font_name="JyotiLatin")
@@ -578,8 +578,8 @@ class JyotiSangamApp(App):
             else:
                 raise RuntimeError("Use Kivy markup fallback outside Android.")
         except Exception:
-            self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]),
-                markup=True, size_hint_y=None, height=dp(58), color=(1,.88,.55,1),
+            self.footer_message = Label(text=self.footer_messages[0],
+                markup=False, size_hint_y=None, height=dp(58), color=(1,.88,.55,1),
                 font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
             self.footer_message.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
         with self.footer_message.canvas.before:
@@ -615,7 +615,7 @@ class JyotiSangamApp(App):
                 except Exception as exc:
                     self.status.text = "Footer native text fallback: " + str(exc)[:100]
             else:
-                self.footer_message.text = apply_script_fonts(message)
+                self.footer_message.text = message
 
     # Astrology-based reports resolve birthplace online or from the offline gazetteer.
     def _update_language_spinner_font(self, spinner, value):
@@ -771,7 +771,7 @@ class JyotiSangamApp(App):
         mime = ""
         if source.startswith("content://"):
             try:
-                from jnius import autoclass, jarray
+                from jnius import autoclass
                 PythonActivity = autoclass("org.kivy.android.PythonActivity")
                 Uri = autoclass("android.net.Uri")
                 resolver = PythonActivity.mActivity.getContentResolver()
@@ -783,17 +783,19 @@ class JyotiSangamApp(App):
                 if stream is None:
                     raise ValueError("Android could not open this image. Please select it again.")
                 total = 0
-                buffer = jarray("b")(8192)
                 try:
+                    # Read with InputStream.read() rather than importing jnius.jarray.
+                    # Some packaged PyJNIus builds do not expose jarray as an import,
+                    # which caused valid SAF selections to fail on-device.
                     with open(destination, "wb") as target:
                         while True:
-                            count = stream.read(buffer)
-                            if count < 0:
+                            value = int(stream.read())
+                            if value < 0:
                                 break
-                            total += count
+                            total += 1
                             if total > 20 * 1024 * 1024:
                                 raise ValueError("Each palm image must be 20 MB or smaller.")
-                            target.write(bytes((value & 255 for value in buffer[:count])))
+                            target.write(bytes((value,)))
                 finally:
                     stream.close()
             except ImportError as exc:
@@ -813,7 +815,7 @@ class JyotiSangamApp(App):
                 # Some Android providers return a URI-like path rather than a
                 # readable filesystem path. Resolve it through ContentResolver.
                 try:
-                    from jnius import autoclass, jarray
+                    from jnius import autoclass
                     PythonActivity = autoclass("org.kivy.android.PythonActivity")
                     Uri = autoclass("android.net.Uri")
                     resolver = PythonActivity.mActivity.getContentResolver()
@@ -825,17 +827,16 @@ class JyotiSangamApp(App):
                     if stream is None:
                         raise ValueError("Android could not open this image. Please choose it again.")
                     total = 0
-                    buffer = jarray("b")(8192)
                     try:
                         with open(destination, "wb") as target:
                             while True:
-                                count = stream.read(buffer)
-                                if count < 0:
+                                value = int(stream.read())
+                                if value < 0:
                                     break
-                                total += count
+                                total += 1
                                 if total > 20 * 1024 * 1024:
                                     raise ValueError("Each palm image must be 20 MB or smaller.")
-                                target.write(bytes((value & 255 for value in buffer[:count])))
+                                target.write(bytes((value,)))
                     finally:
                         stream.close()
                 except ImportError as exc:
