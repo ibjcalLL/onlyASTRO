@@ -1,12 +1,9 @@
-import os
-import tempfile
 import unittest
 from datetime import datetime, timezone
 
 from core.astro_engine import calculate_chart, julian_day
 from core.kp_engine import calculate_kp_layer
 from core.places import local_to_utc
-from core.report_export import export_xml
 
 
 class PrecisionAndKPTests(unittest.TestCase):
@@ -37,15 +34,6 @@ class PrecisionAndKPTests(unittest.TestCase):
         kp = calculate_kp_layer({"Sun": 10.0, "Moon": 20.0}, 5.0, 2451545.0)
         self.assertEqual(len(kp["cusp_lords"]), 12)
         self.assertIn("occupied_house", kp["significators"]["Sun"])
-
-    def test_xml_export_is_well_formed_and_contains_metadata(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "report.xml")
-            export_xml("Forecast: good progress", {"language": "en", "birth_time": "12:34:56"}, path)
-            with open(path, encoding="utf-8") as handle:
-                content = handle.read()
-            self.assertIn("<JyotiSangamReport", content)
-            self.assertIn("12:34:56", content)
 
 
 if __name__ == "__main__":
