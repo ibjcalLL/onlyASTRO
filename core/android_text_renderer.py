@@ -1,20 +1,90 @@
-"""Android-native text shaping for Bengali and Devanagari in the Kivy app.
+"""Android-native mixed-script text rendering with bundled Noto fonts.
 
-Android TextView uses HarfBuzz shaping and bundled Unicode Noto fonts.
-The shared registry selects NotoSansBengali.ttf and matching script faces
-for all supported Indic scripts, including Hindi and Sanskrit.
-Font registry entries include NotoSansDevanagari.ttf for Hindi and Sanskrit.
+Android TextView/HarfBuzz shapes Indic conjuncts. TypefaceSpan applies the
+matching bundled font to each script run, rather than choosing one font for
+the first Indic character and silently dropping all later script choices.
 """
 import html
 import os
 import re
 
-from core.indic_languages import detect_scripts, font_for_text
+from core.indic_languages import SCRIPT_RANGES, font_for_text
+
+
+SCRIPT_LOCALES = {
+    "Arabic": "ur-IN",
+    "Bengali": "bn-IN",
+    "Devanagari": "hi-IN",
+    "Gujarati": "gu-IN",
+    "Gurmukhi": "pa-IN",
+    "Kannada": "kn-IN",
+    "Malayalam": "ml-IN",
+    "MeeteiMayek": "mni-IN",
+    "OlChiki": "sat-IN",
+    "Oriya": "or-IN",
+    "Tamil": "ta-IN",
+    "Telugu": "te-IN",
+}
+
+
+def _script_for_char(char):
+    code = ord(char)
+    for script, ranges in SCRIPT_RANGES.items():
+        if any(start <= code <= end for start, end in ranges):
+            return script
+    return None
+
+
+def script_font_runs(value):
+    """Return (UTF-16 start, end, font filename, locale) for each script run."""
+    source = str(value or "")
+    targets = [_script_for_char(char) for char in source]
+
+    # Keep spaces with the preceding script, or with the next script at a
+    # paragraph start. This avoids tiny isolated spans around native words.
+    for index, char in enumerate(source):
+        if not char.isspace() or targets[index] is not None:
+            continue
+        previous = targets[index - 1] if index else None
+        following = next((item for item in targets[index + 1:] if item), None)
+        targets[index] = previous or following
+
+    runs = []
+    offset = 0
+    run_start = None
+    run_script = None
+    run_end = 0
+    run_start_char = 0
+    run_end_char = 0
+
+    def flush():
+        if run_script is None or run_start is None:
+            return
+        sample = source[run_start_char:run_end_char]
+        language = "sa" if any(0x1CD0 <= ord(ch) <= 0x1CFF for ch in sample) else None
+        runs.append((run_start, run_end, font_for_text(sample, language),
+                     SCRIPT_LOCALES.get(run_script, "en-IN")))
+
+    for index, char in enumerate(source):
+        target = targets[index]
+        units = 2 if ord(char) > 0xFFFF else 1
+        if target != run_script:
+            flush()
+            run_script = target
+            run_start = offset if target else None
+            run_start_char = index
+        offset += units
+        run_end = offset
+        run_end_char = index + 1
+    flush()
+    return runs
 
 
 def kivy_markup_to_html(value):
     """Convert the small Kivy markup subset used by reports into safe HTML."""
     text = html.escape(str(value or ""), quote=False)
+    # Script fonts are applied after HTML parsing with TypefaceSpan, using
+    # Unicode ranges in the resulting text (HTML tags have no text offsets).
     text = re.sub(r"\[font=[^\]]+\]", "", text)
     text = text.replace("[/font]", "")
     text = text.replace("[b]", "<b>").replace("[/b]", "</b>")
@@ -30,44 +100,38 @@ def kivy_markup_to_html(value):
 
 
 def _script_locale(value):
-    """Return a locale tag for the first detected Indic writing system."""
-    locales = {
-        "Arabic": "ur-IN",
-        "Bengali": "bn-IN",
-        "Devanagari": "hi-IN",
-        "Gujarati": "gu-IN",
-        "Gurmukhi": "pa-IN",
-        "Kannada": "kn-IN",
-        "Malayalam": "ml-IN",
-        "MeeteiMayek": "mni-IN",
-        "OlChiki": "sat-IN",
-        "Oriya": "or-IN",
-        "Tamil": "ta-IN",
-        "Telugu": "te-IN",
-    }
-    scripts = detect_scripts(value)
-    return locales.get(scripts[0], "en-IN") if scripts else "en-IN"
+    """Return a locale tag for the first detected script (base TextView locale)."""
+    for char in str(value or ""):
+        script = _script_for_char(char)
+        if script:
+            return SCRIPT_LOCALES.get(script, "en-IN")
+    return "en-IN"
 
 
-def _android_typeface(value, Typeface):
-    """Load the bundled Unicode font selected by the shared script registry."""
-    source = str(value or "")
-    # Vedic extension marks identify Sanskrit text and select its serif face.
-    language = "sa" if any(0x1CD0 <= ord(char) <= 0x1CFF for char in source) else None
-    filename = font_for_text(source, language)
-    font_path = os.path.join(os.getcwd(), "assets", "fonts", filename)
-    if os.path.isfile(font_path):
-        return Typeface.createFromFile(font_path)
-    return Typeface.create("sans-serif", Typeface.NORMAL)
+def _font_path_for_filename(filename):
+    """Resolve bundled assets from the app's working directory."""
+    return os.path.join(os.getcwd(), "assets", "fonts", filename)
+
+
+def _load_typeface(filename, Typeface):
+    path = _font_path_for_filename(filename)
+    if os.path.isfile(path):
+        return Typeface.createFromFile(path)
+    return None
+
 
 def render_android_text_bitmap(markup_text, output_path, width_px,
                                font_size_sp=13, text_color="#EEF0F8"):
-    """Render UTF-8 text with Android-native Indic shaping and script fallback."""
+    """Render mixed Unicode scripts with per-run Noto fonts and native shaping."""
     from jnius import autoclass
 
     PythonActivity = autoclass("org.kivy.android.PythonActivity")
     TextView = autoclass("android.widget.TextView")
     Html = autoclass("android.text.Html")
+    SpannableStringBuilder = autoclass("android.text.SpannableStringBuilder")
+    Spanned = autoclass("android.text.Spanned")
+    TypefaceSpan = autoclass("android.text.style.TypefaceSpan")
+    LocaleSpan = autoclass("android.text.style.LocaleSpan")
     MeasureSpec = autoclass("android.view.View$MeasureSpec")
     Bitmap = autoclass("android.graphics.Bitmap")
     Canvas = autoclass("android.graphics.Canvas")
@@ -80,13 +144,30 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     activity = PythonActivity.mActivity
     view = TextView(activity)
     source = str(markup_text or "")
-    # TextView accepts Java Unicode strings; Kivy/Python strings are Unicode.
-    view.setText(Html.fromHtml(kivy_markup_to_html(source), Html.FROM_HTML_MODE_LEGACY))
+    parsed = Html.fromHtml(kivy_markup_to_html(source), Html.FROM_HTML_MODE_LEGACY)
+    styled = SpannableStringBuilder(parsed)
+
+    base_face = _load_typeface("NotoSans.ttf", Typeface)
+    if base_face is not None:
+        view.setTypeface(base_face)
+    else:
+        view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
+
+    # Android API 31+ supports TypefaceSpan(Typeface). Apply each font span
+    # using UTF-16 offsets, as required by SpannableStringBuilder.
+    plain_text = str(parsed.toString())
+    for start, end, filename, locale_tag in script_font_runs(plain_text):
+        face = _load_typeface(filename, Typeface)
+        if face is None:
+            continue
+        styled.setSpan(TypefaceSpan(face), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        styled.setSpan(LocaleSpan(Locale.forLanguageTag(locale_tag)),
+                       start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+
+    view.setText(styled)
     view.setTextSize(float(font_size_sp))
     view.setTextColor(Color.parseColor(text_color))
-    view.setTypeface(_android_typeface(source, Typeface))
-    # Locale-aware shaping handles mixed-script fallback and Indic conjuncts.
-    view.setTextLocale(Locale.forLanguageTag(_script_locale(source)))
+    view.setTextLocale(Locale.forLanguageTag(_script_locale(plain_text)))
     view.setBackgroundColor(Color.TRANSPARENT)
     view.setPadding(14, 12, 14, 12)
     view.setLineSpacing(2.0, 1.12)
@@ -125,11 +206,11 @@ def split_markup_pages(markup_text, max_chars=4200):
     for line in lines:
         line_size = len(line) + 1
         if current and current_size + line_size > max_chars:
-            pages.append("\\n".join(current))
+            pages.append("\n".join(current))
             current = []
             current_size = 0
         current.append(line)
         current_size += line_size
     if current or not pages:
-        pages.append("\\n".join(current))
+        pages.append("\n".join(current))
     return pages
