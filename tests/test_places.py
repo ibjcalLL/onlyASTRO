@@ -46,6 +46,18 @@ class OnlineOnlyLocationTests(unittest.TestCase):
             geocode("Kolkata, India")
 
     @patch("core.places._online_lookup")
+    def test_pincode_office_label_is_cleaned_for_geocoding(self):
+        self.assertEqual(
+            places.normalize_pincode_place(
+                "Kolkata G.P.O. (H.O.) — Delivery, KOLKATA, WEST BENGAL, India"
+            ),
+            "Kolkata G.P.O., KOLKATA, WEST BENGAL, India",
+        )
+        self.assertEqual(
+            places.normalize_pincode_place("Alipore, West Bengal, India"),
+            "Alipore, West Bengal, India",
+        )
+
     def test_coordinate_pair_is_rejected_as_place_name(self, lookup):
         with self.assertRaisesRegex(ValueError, "Enter a named birthplace rather than a coordinate pair"):
             geocode("22.5726,88.3639")

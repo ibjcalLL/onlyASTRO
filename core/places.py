@@ -93,6 +93,25 @@ def reverse_geocode(lat, lon, timeout=10):
     return label[:300]
 
 
+def normalize_pincode_place(place):
+    """Remove postal-office metadata from a PIN suggestion before geocoding."""
+    if not isinstance(place, str):
+        raise ValueError("Select a valid birthplace locality.")
+    parts = [part.strip() for part in place.split(",") if part.strip()]
+    if not parts:
+        raise ValueError("Select a valid birthplace locality.")
+    locality = parts[0].split(" — ", 1)[0].strip()
+    locality = re.sub(
+        r"\s*\((?:B\.?O\.?|S\.?O\.?|H\.?O\.?|BO|SO|HO|Branch Office|Sub Office|Head Office)\)\s*$",
+        "", locality, flags=re.IGNORECASE,
+    ).strip()
+    parts[0] = locality
+    query = ", ".join(parts)
+    if not locality or len(query) > MAX_PLACE_LENGTH:
+        raise ValueError("Selected PIN locality is not a valid birthplace name.")
+    return query
+
+
 def geocode(place):
     """Resolve a named birthplace through the live place service."""
     if not isinstance(place, str) or not place.strip():

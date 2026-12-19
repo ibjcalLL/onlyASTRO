@@ -967,13 +967,21 @@ class JyotiSangamApp(App):
         self.status.text = f"{len(places)} locality suggestion(s) found. Select the correct birthplace."
 
     def _select_pincode_place(self, place):
-        self.fields["place"].text = place
+        # PIN suggestions include office type / delivery metadata for display.
+        # Strip postal metadata before passing the selected locality to geocoding.
+        from core.places import normalize_pincode_place
+        try:
+            query = normalize_pincode_place(place)
+        except ValueError as exc:
+            self.status.text = "Could not use selected PIN locality: " + str(exc)[:120]
+            return
+        self.fields["place"].text = query
         popup = getattr(self, "_pincode_popup", None)
         if popup is not None:
             popup.dismiss()
         self.status.text = (
-            "Selected birthplace suggestion: " + place
-            + " • Online coordinate lookup runs when the report is generated."
+            "Selected birthplace: " + query
+            + " • Ready for online coordinate lookup."
         )
 
     def selected_lang(self):
