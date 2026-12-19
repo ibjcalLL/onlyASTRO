@@ -333,7 +333,7 @@ class JyotiSangamApp(App):
             "• Comparative astrology: Vedic, Western, KP-inspired, Jaimini-inspired, "
             "Vimshottari, D9, aspects, dignity and annual profection.\n"
             "• Multi-method numerology with name numbers, life cycles and Lo Shu.\n"
-            "• Mandatory left- and right-hand photo references plus guided observations; photos are not automatically interpreted.\n"
+            "• Optional left- and right-hand photo references plus guided observations; photos are not automatically interpreted.\n"
             "• Unified comparison tables, evidence coverage, transparent limitations and remedies.\n"
             "• Annual/monthly and long-range forecasts with practical action guidance.\n"
             "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
@@ -395,10 +395,13 @@ class JyotiSangamApp(App):
         palm_photo_card.add_widget(Label(
             text="[b][color=F5D88B]OPTIONAL PALM PHOTOGRAPHS • BOTH HANDS[/color][/b]",
             markup=True, size_hint_y=None, height=dp(30), halign="center"))
-        palm_photo_card.add_widget(Label(
-            text="Tick the option above to attach left and right palm photographs. Images are reference material only; automatic palm-line recognition is not performed.",
+        palm_description = Label(
+            text="Tick the option above to attach left and right palm photographs.\\nImages are reference material only; automatic palm-line recognition is not performed.",
             color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
-            height=dp(48), halign="center", valign="middle"))
+            height=dp(58), halign="center", valign="middle")
+        palm_description.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w-dp(12)),None)))
+        palm_description.bind(texture_size=lambda inst,size:setattr(inst,"height",max(dp(58),size[1]+dp(8))))
+        palm_photo_card.add_widget(palm_description)
         photo_row = BoxLayout(orientation="horizontal", spacing=dp(8),
                               size_hint_y=None, height=dp(160))
         self.palm_photo_status = {}
@@ -509,7 +512,7 @@ class JyotiSangamApp(App):
             "सब एक साथ: ज्योतिष, अंक-ज्योतिष, हस्तरेखा - सभी विधियों का एकीकृत और तुलनात्मक अध्ययन तथा पूर्वानुमान।",
         ]
         self.footer_message_index = 0
-        self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]), size_hint_y=None, height=dp(44), color=(1,.88,.55,1), font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
+        self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]), size_hint_y=None, height=dp(58), color=(1,.88,.55,1), font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
         self.footer_message.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
         with self.footer_message.canvas.before:
             Color(.24,.15,.34,.98)
@@ -635,16 +638,47 @@ class JyotiSangamApp(App):
             except ImportError as exc:
                 raise ValueError("Android image access is unavailable. Reopen the picker and try again.") from exc
         else:
-            path = unquote(source.split("?", 1)[0])
-            if not os.path.isfile(path):
-                raise ValueError("Android did not grant access to this image. Please choose it again.")
-            total = os.path.getsize(path)
-            if total <= 0 or total > 20 * 1024 * 1024:
-                raise ValueError("Each palm image must be between 1 byte and 20 MB.")
-            mime = mimetypes.guess_type(path)[0] or ""
-            if mime and not mime.startswith("image/"):
-                raise ValueError("Please select an image file, not a document.")
-            shutil.copyfile(path, destination)
+            raw_source = unquote(source.split("?", 1)[0])
+            path = raw_source[7:] if raw_source.startswith("file://") else raw_source
+            if os.path.isfile(path):
+                total = os.path.getsize(path)
+                if total <= 0 or total > 20 * 1024 * 1024:
+                    raise ValueError("Each palm image must be between 1 byte and 20 MB.")
+                mime = mimetypes.guess_type(path)[0] or ""
+                if mime and not mime.startswith("image/"):
+                    raise ValueError("Please select an image file, not a document.")
+                shutil.copyfile(path, destination)
+            else:
+                # Some Android providers return a URI-like path rather than a
+                # readable filesystem path. Resolve it through ContentResolver.
+                try:
+                    from jnius import autoclass, jarray
+                    PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                    Uri = autoclass("android.net.Uri")
+                    resolver = PythonActivity.mActivity.getContentResolver()
+                    uri = Uri.parse(raw_source)
+                    mime = str(resolver.getType(uri) or "")
+                    if mime and not mime.startswith("image/"):
+                        raise ValueError("Please select an image file, not a document.")
+                    stream = resolver.openInputStream(uri)
+                    if stream is None:
+                        raise ValueError("Android could not open this image. Please choose it again.")
+                    total = 0
+                    buffer = jarray("b")(8192)
+                    try:
+                        with open(destination, "wb") as target:
+                            while True:
+                                count = stream.read(buffer)
+                                if count < 0:
+                                    break
+                                total += count
+                                if total > 20 * 1024 * 1024:
+                                    raise ValueError("Each palm image must be 20 MB or smaller.")
+                                target.write(bytes((value & 255 for value in buffer[:count])))
+                    finally:
+                        stream.close()
+                except ImportError as exc:
+                    raise ValueError("Android image access is unavailable. Please choose the image again.") from exc
         if total <= 0:
             raise ValueError("The selected image is empty.")
         # Verify/decode and normalize common image formats so the in-app preview is reliable.
@@ -749,7 +783,7 @@ class JyotiSangamApp(App):
             if not valid_photo:
                 if hasattr(self, "palm_photo_status"):
                     self.palm_photo_status[hand].text = "Choose a valid image"
-                self.status.text = "Palm photos are enabled: select valid LEFT and RIGHT images (maximum 12 MB each)."
+                self.status.text = "Palm photos are enabled: select valid LEFT and RIGHT images (maximum 20 MB each)."
                 return
             data[hand + "_palm_photo"] = photo_path
 
