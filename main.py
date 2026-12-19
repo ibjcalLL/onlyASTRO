@@ -465,9 +465,14 @@ class JyotiSangamApp(App):
         self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
         form_card.add_widget(self.forecast_panel)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.lang=Spinner(text="English",values=("English","বাংলা","हिन्दी"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),option_cls=ScriptSpinnerOption,font_name="JyotiLatin")
+        self.lang=Spinner(text="English",values=("English","Bengali","Hindi"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_name="JyotiLatin")
+        self.lang_script_preview=Image(source="",size_hint=(None,1),width=dp(78),allow_stretch=True,keep_ratio=True)
+        language_row=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(45),spacing=dp(6))
+        language_row.add_widget(self.lang)
+        language_row.add_widget(self.lang_script_preview)
         self.lang.bind(text=self._update_language_spinner_font)
-        form_card.add_widget(self.lang)
+        form_card.add_widget(language_row)
+        self._update_language_spinner_font(self.lang,self.lang.text)
         self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
         hint=Label(text="Palm photos are optional. Choose Kundali, overall, detailed or forecast reports. English, বাংলা and हिन्दी are supported.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(58),halign="left",valign="middle")
@@ -559,8 +564,32 @@ class JyotiSangamApp(App):
 
     # Astrology-based reports resolve birthplace online or from the offline gazetteer.
     def _update_language_spinner_font(self, spinner, value):
+        # Keep dropdown choices legible in Latin and render the selected native
+        # script label with Android's shaping engine beside the selector.
         code = normalize_language(value)
-        spinner.font_name = "JyotiBengali" if code == "bn" else "JyotiDevanagari" if code == "hi" else "JyotiLatin"
+        spinner.font_name = "JyotiLatin"
+        preview = getattr(self, "lang_script_preview", None)
+        if preview is None:
+            return
+        if code == "en":
+            preview.source = ""
+            preview.reload()
+            return
+        try:
+            from kivy.utils import platform
+            if platform == "android":
+                from core.android_text_renderer import render_android_text_bitmap
+                label = "বাংলা" if code == "bn" else "हिन्दी"
+                path = os.path.join(self.user_data_dir, "native_text", "language_" + code + ".png")
+                render_android_text_bitmap(label, path, int(dp(78)), font_size_sp=16,
+                                           text_color="#FFF3D2")
+                preview.source = path
+                preview.reload()
+            else:
+                preview.source = ""
+        except Exception as exc:
+            preview.source = ""
+            self.status.text = "Native language label fallback: " + str(exc)[:100]
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
