@@ -49,5 +49,22 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         self.assertIn("&amp; text", rendered)
 
 
+    def test_bengali_conjunct_and_marks_stay_in_one_font_run(self):
+        rendered = "বাংলা ক্ষ জ্ঞ শ্রদ্ধা"
+        runs = script_font_runs(rendered)
+        bengali = [run for run in runs if run[2] == "NotoSansBengali.ttf"]
+        self.assertEqual(len(bengali), 1)
+        self.assertEqual(bengali[0][0], 0)
+        self.assertEqual(bengali[0][1], len(rendered))
+
+    def test_devanagari_matras_and_joiners_stay_with_script_font(self):
+        rendered = "हिन्दी कि की कृ प्रार्थना क्\u200dष"
+        runs = script_font_runs(rendered)
+        devanagari = [run for run in runs if run[2] == "NotoSansDevanagari.ttf"]
+        self.assertEqual(len(devanagari), 1)
+        self.assertEqual(devanagari[0][0], 0)
+        self.assertEqual(devanagari[0][1], len(rendered))
+
+
 if __name__ == "__main__":
     unittest.main()
