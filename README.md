@@ -24,7 +24,8 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - Selectable English, Bengali, and Hindi reports (birth-detail input remains in English)
 - Standalone Android APK; no browser is required
 - Birthplace dropdowns use the Government of India Census 2011 town/village directory (State → District → Birthplace); online geocoding resolves coordinates after selection
-- Post-office/PIN-code names are not used as birthplace options; manual birthplace entry remains available for places missing from the historical Census directory\n- GPS/mobile-network location can suggest a readable current place, which the user must confirm or edit as the actual birthplace
+- Manual birthplace entry remains available for places missing from the historical Census directory
+- GPS/mobile-network location can suggest a readable current place, which the user must confirm or edit as the actual birthplace
 - The app and non-location screens can open without an internet connection; astrology-based report generation requires successful birthplace resolution
 - Six report scopes: Overall Prediction, Details Report, current-year Yearly Predictions, current-year Monthly Prediction, Advanced Forecast (next five years), and Traditional Remedies & Guidance
 - Normal in-app Text View is the required primary report; PDF export is optional
