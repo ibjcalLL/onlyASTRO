@@ -801,6 +801,8 @@ class JyotiSangamApp(App):
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
         pdf_button=Button(text="PDF (optional)",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         pdf_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(pdf_button)
+        history_button=Button(text="Report history",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
+        history_button.bind(on_press=self.show_history); report_actions.add_widget(history_button)
         report_box.add_widget(report_actions)
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
         report_card.add_widget(Label(text="[b][color=F5D88B]REPORT • NORMAL TEXT VIEW[/color][/b]",markup=True,
