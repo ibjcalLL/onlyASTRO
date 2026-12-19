@@ -166,6 +166,46 @@ def _bundled_pincode_lookup(pin):
     return candidates
 
 
+
+def list_indian_pincode_states():
+    """Return distinct State / Union Territory names from the bundled directory."""
+    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
+    if not database.is_file():
+        return []
+    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
+        return tuple(row[0] for row in db.execute(
+            "SELECT DISTINCT state_name FROM post_offices WHERE state_name <> '' ORDER BY state_name"
+        ))
+
+
+def list_indian_pincode_districts(state):
+    """Return districts for a selected State / Union Territory."""
+    if not isinstance(state, str) or not state.strip():
+        return []
+    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
+    if not database.is_file():
+        return []
+    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
+        return tuple(row[0] for row in db.execute(
+            "SELECT DISTINCT district FROM post_offices WHERE state_name = ? AND district <> '' ORDER BY district",
+            (state.strip(),),
+        ))
+
+
+def list_indian_pincode_codes(state, district):
+    """Return six-digit PIN codes for the selected State and District."""
+    if not isinstance(state, str) or not state.strip() or not isinstance(district, str) or not district.strip():
+        return []
+    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
+    if not database.is_file():
+        return []
+    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
+        return tuple(row[0] for row in db.execute(
+            "SELECT DISTINCT pincode FROM post_offices WHERE state_name = ? AND district = ? ORDER BY pincode",
+            (state.strip(), district.strip()),
+        ))
+
+
 def lookup_indian_pincode(pin, timeout=10):
     """Return all matching postal offices from the bundled India directory.
 
