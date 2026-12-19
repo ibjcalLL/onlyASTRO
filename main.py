@@ -50,6 +50,7 @@ PALETTE = {
 }
 FONT_BENGALI = "assets/fonts/NotoSansBengali.ttf"
 FONT_DEVANAGARI = "assets/fonts/NotoSansDevanagari.ttf"
+FONT_SANSKRIT = "assets/fonts/NotoSerifDevanagari.ttf"
 FONT_LATIN = "assets/fonts/NotoSans.ttf"
 
 def register_ui_fonts():
@@ -61,6 +62,10 @@ def register_ui_fonts():
         LabelBase.register(name="JyotiDevanagari", fn_regular=FONT_DEVANAGARI)
     else:
         print("JYOTISANGAM_FONT_MISSING Devanagari: " + FONT_DEVANAGARI, flush=True)
+    if os.path.isfile(FONT_SANSKRIT):
+        LabelBase.register(name="JyotiSanskrit", fn_regular=FONT_SANSKRIT)
+    else:
+        print("JYOTISANGAM_FONT_MISSING Sanskrit: " + FONT_SANSKRIT, flush=True)
     if os.path.isfile(FONT_LATIN):
         LabelBase.register(name="JyotiLatin", fn_regular=FONT_LATIN)
     else:
@@ -162,7 +167,7 @@ def mantra_welcome_screen(app=None):
     layout.add_widget(Label(text="[color=E6C77A]✦  J Y O T I S A N G A M  ✦[/color]",
         markup=True, font_size="15sp", size_hint_y=.22, halign="center", valign="middle"))
     layout.add_widget(_welcome_script_widget(app, "ॐ", "welcome_om", 58, .23, "F3D58A", "JyotiDevanagari"))
-    layout.add_widget(_welcome_script_widget(app, "ॐ गं गणपतये नमः", "welcome_sanskrit", 27, .18, "FFF3D2", "JyotiDevanagari", True))
+    layout.add_widget(_welcome_script_widget(app, "ॐ गं गणपतये नमः", "welcome_sanskrit", 27, .18, "FFF3D2", "JyotiSanskrit", True))
     layout.add_widget(_welcome_script_widget(app, "ওঁ গং গণপতয়ে নমঃ", "welcome_bengali", 23, .15, "E7C987", "JyotiBengali"))
     layout.add_widget(Label(text="[color=E8E4F4]Om Gam Ganapataye Namah[/color]",
         markup=True, font_size="20sp", font_name="JyotiLatin", size_hint_y=.13, halign="center", valign="middle"))
