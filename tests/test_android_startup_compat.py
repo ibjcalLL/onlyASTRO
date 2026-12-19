@@ -89,3 +89,19 @@ def test_footer_has_room_for_multiline_trilingual_text():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert 'height=dp(58), color=(1,.88,.55,1)' in source
     assert "def _rotate_footer_message" in source
+
+
+
+def test_android_location_uses_gps_and_network_providers():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert '("gps", "network")' in source
+    assert "manager.requestLocationUpdates(" in source
+    assert "manager.getLastKnownLocation(provider)" in source
+    assert "Location services and allow precise or approximate location" in source
+
+
+def test_android_location_listener_is_removed_after_one_shot_request():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "manager.removeUpdates(listener)" in source
+    assert "self._location_timeout_event = Clock.schedule_once(" in source
+    assert "self._reverse_current_location" in source
