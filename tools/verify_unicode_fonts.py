@@ -21,6 +21,19 @@ REQUIRED = {
     "NotoSansTelugu.ttf": {0x0C05, 0x0C15, 0x0C30, 0x0C3E, 0x0C4D},
 }
 
+UI_REQUIRED = {
+    "NotoSansArabicUI.ttf": REQUIRED["NotoSansArabic.ttf"],
+    "NotoSansBengaliUI.ttf": REQUIRED["NotoSansBengali.ttf"],
+    "NotoSansDevanagariUI.ttf": REQUIRED["NotoSansDevanagari.ttf"],
+    "NotoSansGujaratiUI.ttf": REQUIRED["NotoSansGujarati.ttf"],
+    "NotoSansGurmukhiUI.ttf": REQUIRED["NotoSansGurmukhi.ttf"],
+    "NotoSansKannadaUI.ttf": REQUIRED["NotoSansKannada.ttf"],
+    "NotoSansMalayalamUI.ttf": REQUIRED["NotoSansMalayalam.ttf"],
+    "NotoSansOriyaUI.ttf": REQUIRED["NotoSansOriya.ttf"],
+    "NotoSansTamilUI.ttf": REQUIRED["NotoSansTamil.ttf"],
+    "NotoSansTeluguUI.ttf": REQUIRED["NotoSansTelugu.ttf"],
+}
+
 if len(LANGUAGES) != 22:
     raise SystemExit(f"Expected exactly 22 Scheduled Languages; found {len(LANGUAGES)}")
 if set(FONT_FILES.values()) - set(REQUIRED):
@@ -41,4 +54,28 @@ for filename, codepoints in REQUIRED.items():
         raise SystemExit(f"{filename} is missing required script glyphs: {formatted}")
     print(f"Verified {filename}: {len(codepoints)} required glyphs present.")
 
+for filename, codepoints in UI_REQUIRED.items():
+    path = ROOT / "assets" / "fonts" / filename
+    if not path.is_file() or path.stat().st_size < 30_000:
+        raise SystemExit(f"Noto UI font is missing or unexpectedly small: {path}")
+    font = TTFont(str(path), lazy=True)
+    cmap = set()
+    for table in font["cmap"].tables:
+        cmap.update(table.cmap)
+    missing = sorted(codepoints - cmap)
+    font.close()
+    if missing:
+        formatted = ", ".join(f"U+{point:04X}" for point in missing)
+        raise SystemExit(f"{filename} is missing required UI glyphs: {formatted}")
+    print(f"Verified UI font {filename}: {len(codepoints)} required glyphs present.")
+
+symbols = ROOT / "assets" / "fonts" / "NotoSansSymbols2.ttf"
+if not symbols.is_file() or symbols.stat().st_size < 30_000:
+    raise SystemExit(f"Noto symbols fallback is missing or unexpectedly small: {symbols}")
+license_dir = ROOT / "assets" / "fonts" / "licenses"
+licenses = list(license_dir.glob("*-OFL.txt"))
+if len(licenses) < 20 or any(item.stat().st_size < 500 for item in licenses):
+    raise SystemExit("Noto Open Font License files are missing or incomplete.")
+print(f"Verified Noto Sans Symbols 2 and {len(licenses)} OFL license files.")
 print("Verified registry: all 22 Scheduled Languages are mapped to supported script fonts.")
+
