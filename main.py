@@ -126,14 +126,19 @@ class ReportModeSelector(Button):
         options.bind(minimum_height=options.setter("height"))
         scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
         scroll.add_widget(options)
-        popup = Popup(title="Choose your report", content=scroll,
-                      size_hint=(.94, .72), auto_dismiss=True,
+        # Give the six report choices a larger Android-safe viewport.
+        # On compact screens the ScrollView remains available, but on normal
+        # phones all six rows fit without requiring a swipe.
+        popup_height = min(Window.height * .92, dp(520))
+        popup = Popup(title="Choose your report (6 options)", content=scroll,
+                      size_hint=(.96, None), height=popup_height,
+                      auto_dismiss=True,
                       separator_color=(.88, .70, .39, 1))
         self._options_popup = popup
         for choice in self.values:
-            item = Button(text=choice, size_hint_y=None, height=dp(54),
+            item = Button(text=choice, size_hint_y=None, height=dp(52),
                           font_size="12sp", halign="center", valign="middle",
-                          text_size=(Window.width * .82, None),
+                          text_size=(Window.width * .84, None),
                           background_normal="", background_down="",
                           background_color=(.16, .17, .32, 1),
                           color=(1, 1, 1, 1))
