@@ -130,7 +130,6 @@ def local_to_utc(date_text, time_text, lat, lon, place, utc_offset_hours=None):
     return (local - timedelta(hours=max(-12, min(14, round(lon / 15))))).replace(tzinfo=timezone.utc)
 
 
-def resolve_birthplace(place, mode="Online"):
-    """Resolve birthplace coordinates online only; legacy mode is ignored."""
-    lat, lon, label = geocode(place)
-    return lat, lon, label, None, "Online", None
+def resolve_birthplace(place):
+    """Resolve birthplace coordinates through the required online place service."""
+    return geocode(place)
