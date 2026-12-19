@@ -28,15 +28,11 @@ from core.script_fonts import apply_script_fonts
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
 from core.forecast_engine import build_future_forecast
-from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report
+from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report, build_astro_bullet
 from core.output_localization import localize_report_output
 from core.report_export import export_pdf
 from core.special_comparative_report import build_special_comparative_report
 
-PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
-PLANET_HI={"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"}
-SIGN_BN=["মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা","বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"]
-SIGN_HI=["मेष","वृषभ","मिथुन","कर्क","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुंभ","मीन"]
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 
 PALETTE = {
@@ -221,21 +217,6 @@ def safe_markup(value):
     """Escape untrusted values before inserting them into Kivy markup labels."""
     return str(value).replace("&", "&amp;").replace("[", "&bl;").replace("]", "&br;")
 
-def translated_bullet(kind,row,lang):
-    p=row["planet"]; s=row["sign"]; h=row["house"]
-    if lang=="bn":
-        pn=PLANET_BN[p]; sn=SIGN_BN[SIGNS.index(s)]
-        if kind=="strong": return f"ভাব {h}-এ {sn} রাশিতে {pn}-এর অবস্থান সহায়ক হতে পারে।"
-        if kind=="weak": return f"ভাব {h}-এ {sn} রাশিতে {pn}-এর ক্ষেত্রে সচেতন প্রচেষ্টা প্রয়োজন হতে পারে।"
-        return f"{pn}-সম্পর্কিত বিষয়ে ভাব {h}-এর ক্ষেত্রগুলি—ধৈর্য ও যত্নের সঙ্গে সামলান।"
-    if lang=="hi":
-        pn=PLANET_HI[p]; sn=SIGN_HI[SIGNS.index(s)]
-        if kind=="strong": return f"भाव {h} में {sn} राशि का {pn} सहायक स्थिति दर्शाता है।"
-        if kind=="weak": return f"भाव {h} में {sn} राशि के {pn} से जुड़े विषयों पर सचेत प्रयास उपयोगी हो सकता है।"
-        return f"{pn} से जुड़े भाव {h} के विषयों में धैर्य और सावधानी रखें।"
-    if kind=="strong": return f'{p} has a supportive placement in {s} (house {h}).'
-    if kind=="weak": return f'{p} may need conscious development in {s} (house {h}).'
-    return f'{p}-related themes in house {h} may call for care and patience.'
 class JyotiSangamApp(App):
     def on_start(self):
         # App opens normally; astrology calculations require online geocoding.
@@ -1294,7 +1275,7 @@ class JyotiSangamApp(App):
                 out.append(f"[b][color=F4D27A]{h[key]}[/color][/b]")
                 relevant=([r for r in chart["strength_rows"] if r["score"]>=2] if key=="strong" else [r for r in chart["strength_rows"] if r["score"]<=-1])
                 if relevant:
-                    for row in relevant[:4]: out.append("• "+translated_bullet(key,row,lang))
+                    for row in relevant[:4]: out.append("• "+build_astro_bullet(key,row,lang))
                 elif key=="strong":
                     out.append("• "+{"en":"Strengths can emerge through consistent effort and context.","bn":"নিয়মিত প্রচেষ্টা ও বাস্তব প্রেক্ষাপটে শক্তি বিকশিত হতে পারে।","hi":"निरंतर प्रयास और परिस्थिति से क्षमताएँ विकसित हो सकती हैं।"}[lang])
                 elif key=="weak":
