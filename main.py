@@ -252,10 +252,33 @@ class JyotiSangamApp(App):
             card=self._make_card(content,color=(.10,.09,.21,1))
             card.add_widget(Label(text="[b][color=F5D88B]"+heading+"[/color][/b]",markup=True,
                                   size_hint_y=None,height=dp(27),font_size="13sp",halign="left"))
-            body=Label(text=description,color=(.86,.90,.97,1),font_size="12sp",
-                       size_hint_y=None,height=dp(48),halign="left",valign="top")
-            body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
-            body.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(8)))
+            # Android's Kivy/SDL provider does not shape Indic conjuncts reliably.
+            # Render mixed-script settings copy through native Android TextView.
+            body = None
+            try:
+                from kivy.utils import platform
+                if platform == "android":
+                    from core.android_text_renderer import render_android_text_bitmap
+                    native_dir = os.path.join(self.user_data_dir, "native_text")
+                    os.makedirs(native_dir, exist_ok=True)
+                    safe_key = "".join(ch for ch in name + "_" + heading if ch.isalnum())[:48]
+                    native_path = os.path.join(native_dir, safe_key + ".png")
+                    native_height = render_android_text_bitmap(
+                        description, native_path, max(240, int(Window.width - dp(76))),
+                        font_size_sp=12, text_color="#DCE6F7",
+                    )
+                    body = Image(source=native_path, size_hint_y=None,
+                                 height=max(dp(40), native_height), allow_stretch=True,
+                                 keep_ratio=True)
+            except Exception as exc:
+                print("JYOTISANGAM_SETTINGS_NATIVE_TEXT_FALLBACK: " + str(exc), flush=True)
+            if body is None:
+                body = Label(text=apply_script_fonts(description), markup=True,
+                             color=(.86,.90,.97,1), font_size="12sp",
+                             size_hint_y=None, height=dp(48), halign="left", valign="top",
+                             font_name="JyotiLatin")
+                body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+                body.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(8)))
             card.add_widget(body)
             card.bind(minimum_height=card.setter("height"))
             card.height=dp(118)
@@ -456,6 +479,7 @@ class JyotiSangamApp(App):
         self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(28),halign="center"))
         self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),size_hint_y=None,height=dp(44),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
         self.report_type_panel.add_widget(self.reading_type)
+        self.reading_type.bind(text=self._update_reading_type)
         form_card.add_widget(self.report_type_panel)
         self.forecast_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0),opacity=0,disabled=True)
         self.forecast_panel.add_widget(Label(text="[b][color=F5D88B]FORECAST YEAR / PERIOD[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="center"))
@@ -464,6 +488,7 @@ class JyotiSangamApp(App):
         self.forecast_period=Spinner(text="Yearly",values=("Yearly","Monthly"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
         self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
         form_card.add_widget(self.forecast_panel)
+        self._update_report_mode(self.report_mode, self.report_mode.text)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.lang=Spinner(text="English",values=("English","Bengali","Hindi"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_name="JyotiLatin")
         self.lang_script_preview=Image(source="",size_hint=(None,1),width=dp(78),allow_stretch=True,keep_ratio=True)
@@ -653,6 +678,11 @@ class JyotiSangamApp(App):
         if not detailed: self.reading_type.text = "Integrated reading"
         if value == "Yearly Forecast": self.forecast_period.text = "Yearly"
         elif value == "Monthly Forecast": self.forecast_period.text = "Monthly"
+
+    def _update_reading_type(self, spinner, value):
+        if hasattr(self, "status"):
+            self.status.text = "Reading type selected: " + value + "."
+
 
     def _toggle_palm_photos(self, checkbox, active):
         self.palm_photo_enabled = bool(active)
