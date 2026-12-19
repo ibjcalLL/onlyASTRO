@@ -544,7 +544,7 @@ class JyotiSangamApp(App):
             ("Return to Home","home"))
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A compact control centre for language, connectivity and privacy.",
-            [("LANGUAGE","Choose English, Bengali or Hindi reports, or generate all three together."),
+            [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
              ("ONLINE BIRTHPLACE LOOKUP","Online lookup resolves the birthplace and local birth time. An active internet connection is required for astrology-based reports."),
              ("PRIVACY & REPORT HISTORY","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to Home","home"))
