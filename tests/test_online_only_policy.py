@@ -42,9 +42,11 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
     def test_settings_and_footer_use_native_android_text(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         renderer = (ROOT / "core" / "android_text_renderer.py").read_text(encoding="utf-8")
+        registry = (ROOT / "core" / "indic_languages.py").read_text(encoding="utf-8")
         self.assertIn("render_android_text_bitmap", app)
-        self.assertIn("NotoSansBengali.ttf", renderer)
-        self.assertIn("NotoSansDevanagari.ttf", renderer)
+        self.assertIn("font_for_text", renderer)
+        self.assertIn('"Bengali": "NotoSansBengali.ttf"', registry)
+        self.assertIn('"Devanagari": "NotoSansDevanagari.ttf"', registry)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,8 @@ from core.report_modes import build_numerology_report, build_palmistry_report
 from core.special_comparative_report import build_special_comparative_report
 from core.unified_reading import calculate_report_inputs
 
-class OfflineReportModeTests(unittest.TestCase):
+
+class IndependentReportModeTests(unittest.TestCase):
     def test_numerology_report_builds_without_astrology_or_location(self):
         numerology, palms = calculate_report_inputs("Test User", "2000-01-01", {}, {})
         self.assertIsNotNone(numerology)
@@ -19,6 +20,7 @@ class OfflineReportModeTests(unittest.TestCase):
         self.assertIn("DETAILED PALMISTRY REPORT", report)
         combined = build_special_comparative_report({}, numerology, palms, [], "en")
         self.assertIn("PALMISTRY", combined)
+
 
 if __name__ == "__main__":
     unittest.main()

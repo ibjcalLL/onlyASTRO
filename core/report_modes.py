@@ -46,13 +46,13 @@ def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
     positives = [row for row in rows if row.get("score", 0) >= 2][:2]
     challenges = [row for row in rows if row.get("score", 0) <= -1][:2]
     lines = ["[b][color=F4D27A]" + title + "[/color][/b]", "", "[b]" + strong + "[/b]"]
-    lines.extend("• " + _astro_bullet("strong", row, lang) for row in positives)
+    lines.extend("• " + build_astro_bullet("strong", row, lang) for row in positives)
     if not positives:
         lines.append("• " + {"en":"Build strengths through consistent effort.",
                              "bn":"নিয়মিত প্রচেষ্টায় শক্তি গড়ে তুলুন।",
                              "hi":"निरंतर प्रयास से क्षमताएँ विकसित करें।"}[lang])
     lines.extend(["", "[b]" + growth + "[/b]"])
-    lines.extend("• " + _astro_bullet("weak", row, lang) for row in challenges)
+    lines.extend("• " + build_astro_bullet("weak", row, lang) for row in challenges)
     if not challenges:
         lines.append("• " + {"en":"No major challenge is flagged by this simplified model.",
                              "bn":"এই সরল মডেলে বড় কোনো চ্যালেঞ্জ চিহ্নিত হয়নি।",
