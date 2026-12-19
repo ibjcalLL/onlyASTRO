@@ -7,6 +7,7 @@ the first Indic character and silently dropping all later script choices.
 import html
 import os
 import re
+import unicodedata
 
 from core.indic_languages import SCRIPT_RANGES, font_for_text
 
@@ -39,6 +40,21 @@ def script_font_runs(value):
     """Return (UTF-16 start, end, font filename, locale) for each script run."""
     source = str(value or "")
     targets = [_script_for_char(char) for char in source]
+
+    # Keep Unicode combining marks and shaping joiners inside the surrounding
+    # Indic font run. Some marks (and ZWJ/ZWNJ) are outside the main script
+    # block; leaving them unspanned can make Android fall back mid-grapheme.
+    for index, char in enumerate(source):
+        if targets[index] is not None:
+            continue
+        category = unicodedata.category(char)
+        is_shaping_continuation = category.startswith("M") or char in ("\\u200c", "\\u200d", "\\ufe0e", "\\ufe0f")
+        if is_shaping_continuation:
+            previous = next((targets[pos] for pos in range(index - 1, -1, -1)
+                             if targets[pos]), None)
+            following = next((targets[pos] for pos in range(index + 1, len(targets))
+                              if targets[pos]), None)
+            targets[index] = previous or following
 
     # Keep spaces with the preceding script, or with the next script at a
     # paragraph start. This avoids tiny isolated spans around native words.
@@ -170,7 +186,10 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     view.setTextLocale(Locale.forLanguageTag(_script_locale(plain_text)))
     view.setBackgroundColor(Color.TRANSPARENT)
     view.setPadding(14, 12, 14, 12)
-    view.setLineSpacing(2.0, 1.12)
+    # Use the font's script-aware vertical metrics. Extra synthetic line
+    # spacing can make Devanagari vowel signs appear detached or uneven.
+    view.setElegantTextHeight(True)
+    view.setLineSpacing(0.0, 1.0)
     view.setIncludeFontPadding(True)
 
     width_spec = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
