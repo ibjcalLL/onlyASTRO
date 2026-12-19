@@ -133,3 +133,54 @@ def local_to_utc(date_text, time_text, lat, lon, place, utc_offset_hours=None):
 def resolve_birthplace(place):
     """Resolve birthplace coordinates through the required online place service."""
     return geocode(place)
+
+
+def lookup_indian_pincode(pin, timeout=10):
+    """Return confirmed-place candidates for a six-digit Indian PIN code.
+
+    Uses the public Zippopotam.us HTTPS postal lookup. Returned coordinates
+    are intentionally not used directly: the user selects a locality and the
+    normal online birthplace geocoder resolves that named place afterwards.
+    """
+    if not isinstance(pin, str) or not re.fullmatch(r"[1-9][0-9]{5}", pin.strip()):
+        raise ValueError("Enter a valid six-digit Indian PIN code.")
+    pin = pin.strip()
+    connection = http.client.HTTPSConnection(
+        "api.zippopotam.us", timeout=timeout,
+        context=ssl.create_default_context()
+    )
+    try:
+        connection.request(
+            "GET", "/IN/" + pin,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        response = connection.getresponse()
+        if response.status == 404:
+            raise ValueError("No Indian postal locality was found for this PIN code.")
+        if response.status != 200:
+            raise ValueError(f"PIN code service returned HTTP {response.status}.")
+        content_type = (response.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise ValueError("PIN code service returned an unexpected content type.")
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise ValueError("PIN code service response exceeded the permitted size.")
+        result = json.loads(body.decode("utf-8"))
+    finally:
+        connection.close()
+
+    if not isinstance(result, dict) or not isinstance(result.get("places"), list):
+        raise ValueError("PIN code service returned an invalid result.")
+    candidates = []
+    for row in result["places"]:
+        if not isinstance(row, dict):
+            continue
+        locality = str(row.get("place name") or "").strip()
+        state = str(row.get("state") or "").strip()
+        if locality and state:
+            label = f"{locality}, {state}, India"
+            if label not in candidates:
+                candidates.append(label)
+    if not candidates:
+        raise ValueError("No readable locality was returned for this PIN code.")
+    return sorted(candidates)

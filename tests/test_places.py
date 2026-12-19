@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from core.places import geocode, _online_lookup
+from core.places import geocode, _online_lookup, lookup_indian_pincode
 
 
 class FakeResponse:
@@ -87,6 +87,35 @@ class OnlineOnlyLocationTests(unittest.TestCase):
         with patch("core.places.http.client.HTTPSConnection", return_value=connection):
             with self.assertRaisesRegex(ValueError, "exceeded"):
                 _online_lookup("Kolkata")
+
+
+    def test_indian_pincode_lookup_returns_unique_locality_labels(self):
+        payload = (
+            b'{"places":['
+            b'{"place name":"Kolkata","state":"West Bengal"},'
+            b'{"place name":"Kolkata","state":"West Bengal"},'
+            b'{"place name":"Alipore","state":"West Bengal"}]}'
+        )
+        connection = FakeHTTPSConnection(FakeResponse(payload))
+        with patch("core.places.http.client.HTTPSConnection", return_value=connection) as factory:
+            results = lookup_indian_pincode("700027")
+        self.assertEqual(factory.call_args.args[0], "api.zippopotam.us")
+        self.assertEqual(results, ["Alipore, West Bengal, India", "Kolkata, West Bengal, India"])
+        self.assertTrue(connection.closed)
+
+    def test_indian_pincode_lookup_rejects_invalid_codes_without_network(self):
+        with patch("core.places.http.client.HTTPSConnection") as factory:
+            for pin in ("12345", "012345", "12A456", ""):
+                with self.assertRaisesRegex(ValueError, "six-digit Indian PIN"):
+                    lookup_indian_pincode(pin)
+            factory.assert_not_called()
+
+    def test_indian_pincode_lookup_reports_unknown_code(self):
+        connection = FakeHTTPSConnection(FakeResponse(b"{}", status=404))
+        with patch("core.places.http.client.HTTPSConnection", return_value=connection):
+            with self.assertRaisesRegex(ValueError, "No Indian postal locality"):
+                lookup_indian_pincode("999999")
+
 
 
 if __name__ == "__main__":
