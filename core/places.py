@@ -2,6 +2,8 @@
 import http.client
 import json
 import re
+import sqlite3
+from pathlib import Path
 import ssl
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
@@ -135,16 +137,45 @@ def resolve_birthplace(place):
     return geocode(place)
 
 
-def lookup_indian_pincode(pin, timeout=10):
-    """Return confirmed-place candidates for a six-digit Indian PIN code.
+def _bundled_pincode_lookup(pin):
+    """Read postal-office candidates from the bundled India Post snapshot."""
+    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
+    if not database.is_file():
+        return None
+    try:
+        with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
+            rows = db.execute(
+                """SELECT office_name, district, state_name
+                   FROM post_offices WHERE pincode = ?
+                   ORDER BY state_name, district, office_name""",
+                (pin,),
+            ).fetchall()
+    except sqlite3.Error:
+        return None
+    candidates = []
+    for office, district, state in rows:
+        parts = [str(value).strip() for value in (office, district, state, "India") if value]
+        label = ", ".join(parts)
+        if label not in candidates:
+            candidates.append(label)
+    return candidates
 
-    Uses the public Zippopotam.us HTTPS postal lookup. Returned coordinates
-    are intentionally not used directly: the user selects a locality and the
-    normal online birthplace geocoder resolves that named place afterwards.
+
+def lookup_indian_pincode(pin, timeout=10):
+    """Return all matching postal offices from the bundled India directory.
+
+    The bundled directory is a postal-place index only. It is never used as
+    an offline coordinate source; the selected named place still passes
+    through the existing online birthplace geocoder.
     """
     if not isinstance(pin, str) or not re.fullmatch(r"[1-9][0-9]{5}", pin.strip()):
         raise ValueError("Enter a valid six-digit Indian PIN code.")
     pin = pin.strip()
+    local = _bundled_pincode_lookup(pin)
+    if local:
+        return local
+
+    # Online lookup is a fallback for a missing/older bundled directory.
     connection = http.client.HTTPSConnection(
         "api.zippopotam.us", timeout=timeout,
         context=ssl.create_default_context()

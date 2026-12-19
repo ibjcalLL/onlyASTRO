@@ -97,14 +97,14 @@ class OnlineOnlyLocationTests(unittest.TestCase):
             b'{"place name":"Alipore","state":"West Bengal"}]}'
         )
         connection = FakeHTTPSConnection(FakeResponse(payload))
-        with patch("core.places.http.client.HTTPSConnection", return_value=connection) as factory:
+        with patch("core.places._bundled_pincode_lookup", return_value=None), patch("core.places.http.client.HTTPSConnection", return_value=connection) as factory:
             results = lookup_indian_pincode("700027")
         self.assertEqual(factory.call_args.args[0], "api.zippopotam.us")
         self.assertEqual(results, ["Alipore, West Bengal, India", "Kolkata, West Bengal, India"])
         self.assertTrue(connection.closed)
 
     def test_indian_pincode_lookup_rejects_invalid_codes_without_network(self):
-        with patch("core.places.http.client.HTTPSConnection") as factory:
+        with patch("core.places._bundled_pincode_lookup", return_value=None), patch("core.places.http.client.HTTPSConnection") as factory:
             for pin in ("12345", "012345", "12A456", ""):
                 with self.assertRaisesRegex(ValueError, "six-digit Indian PIN"):
                     lookup_indian_pincode(pin)
@@ -112,9 +112,20 @@ class OnlineOnlyLocationTests(unittest.TestCase):
 
     def test_indian_pincode_lookup_reports_unknown_code(self):
         connection = FakeHTTPSConnection(FakeResponse(b"{}", status=404))
-        with patch("core.places.http.client.HTTPSConnection", return_value=connection):
+        with patch("core.places._bundled_pincode_lookup", return_value=None), patch("core.places.http.client.HTTPSConnection", return_value=connection):
             with self.assertRaisesRegex(ValueError, "No Indian postal locality"):
                 lookup_indian_pincode("999999")
+
+
+    def test_bundled_directory_is_used_when_present(self):
+        with patch("core.places._bundled_pincode_lookup", return_value=[
+            "Kolkata G.P.O., Kolkata, WEST BENGAL, India",
+            "Alipore S.O., Kolkata, WEST BENGAL, India",
+        ]) as local, patch("core.places.http.client.HTTPSConnection") as network:
+            results = lookup_indian_pincode("700001")
+        local.assert_called_once_with("700001")
+        network.assert_not_called()
+        self.assertEqual(len(results), 2)
 
 
 

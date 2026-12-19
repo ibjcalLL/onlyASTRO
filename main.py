@@ -484,7 +484,7 @@ class JyotiSangamApp(App):
         pin_row.add_widget(self.pincode_btn)
         form_card.add_widget(pin_row)
         form_card.add_widget(Label(
-            text="Alternatively enter an Indian PIN code. Select the correct locality from online results; the selected place is then used for coordinate lookup.",
+            text="Alternatively enter an Indian PIN code. Search the bundled India postal directory; select the correct post office/locality. The selected place is then resolved online for coordinates.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(42),
         ))
@@ -857,7 +857,7 @@ class JyotiSangamApp(App):
             )
 
     def lookup_pincode(self, *_):
-        """Look up an Indian PIN code online and ask the user to select a locality."""
+        """Search the bundled India PIN directory and let the user select a locality."""
         pin = self.pincode_input.text.strip()
         if len(pin) != 6 or not pin.isdigit() or pin.startswith("0"):
             self.status.text = "Enter a valid six-digit Indian PIN code."
@@ -866,7 +866,7 @@ class JyotiSangamApp(App):
             return
         self._pincode_lookup_active = True
         self.pincode_btn.disabled = True
-        self.status.text = "Searching Indian postal localities online…"
+        self.status.text = "Searching the India postal directory…"
         threading.Thread(
             target=self._lookup_pincode_worker, args=(pin,), daemon=True
         ).start()
