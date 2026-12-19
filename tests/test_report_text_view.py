@@ -13,6 +13,7 @@ def test_report_screen_is_a_markup_enabled_normal_text_view():
     assert 'markup=True' in source
     assert 'self.output.text = text' in source
     assert 'Report ready • Normal Text View.' in source
+    assert 'render_android_text_bitmap(text, preview_path' in source
 
 
 def test_report_generation_does_not_create_xml_as_the_default_view():
@@ -31,4 +32,7 @@ def test_optional_export_does_not_replace_the_normal_text_view():
 
 def test_footer_renders_script_font_markup_instead_of_showing_raw_tags():
     source = _source()
-    assert 'self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]), markup=True' in source
+    assert 'Label(text=apply_script_fonts(self.footer_messages[0])' in source
+    assert 'markup=True' in source
+    assert 'footer_message_native' in source
+    assert 'render_android_text_bitmap(message, path' in source
