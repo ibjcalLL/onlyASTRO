@@ -464,6 +464,30 @@ class JyotiSangamApp(App):
         )
         self.current_location_btn.bind(on_press=self.use_current_location)
         form_card.add_widget(self.current_location_btn)
+        pin_row = BoxLayout(orientation="horizontal", spacing=dp(8),
+                            size_hint_y=None, height=dp(46))
+        self.pincode_input = TextInput(
+            hint_text="Indian PIN code (6 digits)", multiline=False,
+            input_filter="int", write_tab=False, size_hint_x=.58,
+            background_normal="", background_active="",
+            background_color=(.16,.17,.32,1), foreground_color=(1,1,1,1),
+            cursor_color=(.98,.82,.48,1), padding=[dp(9),dp(13)],
+            font_size="13sp", input_type="number",
+        )
+        self.pincode_btn = Button(
+            text="Find birthplace by PIN", size_hint_x=.42,
+            background_normal="", background_color=(.25,.28,.43,1),
+            color=(1,1,1,1), font_size="11sp",
+        )
+        self.pincode_btn.bind(on_press=self.lookup_pincode)
+        pin_row.add_widget(self.pincode_input)
+        pin_row.add_widget(self.pincode_btn)
+        form_card.add_widget(pin_row)
+        form_card.add_widget(Label(
+            text="Alternatively enter an Indian PIN code. Select the correct locality from online results; the selected place is then used for coordinate lookup.",
+            color=(.72,.78,.90,1), font_size="10sp", halign="left",
+            valign="middle", size_hint_y=None, height=dp(42),
+        ))
         form_card.add_widget(Label(
             text="Use this only if the person was born at the current location. "
                  "The suggested place can be edited manually.",
@@ -831,6 +855,81 @@ class JyotiSangamApp(App):
             self._location_failed(
                 "Could not get a location within 25 seconds. Enable GPS / location services and try again."
             )
+
+    def lookup_pincode(self, *_):
+        """Look up an Indian PIN code online and ask the user to select a locality."""
+        pin = self.pincode_input.text.strip()
+        if len(pin) != 6 or not pin.isdigit() or pin.startswith("0"):
+            self.status.text = "Enter a valid six-digit Indian PIN code."
+            return
+        if getattr(self, "_pincode_lookup_active", False):
+            return
+        self._pincode_lookup_active = True
+        self.pincode_btn.disabled = True
+        self.status.text = "Searching Indian postal localities online…"
+        threading.Thread(
+            target=self._lookup_pincode_worker, args=(pin,), daemon=True
+        ).start()
+
+    def _lookup_pincode_worker(self, pin):
+        try:
+            from core.places import lookup_indian_pincode
+            places = lookup_indian_pincode(pin)
+            Clock.schedule_once(
+                lambda _dt, results=places, code=pin: self._show_pincode_results(code, results), 0
+            )
+        except Exception as exc:
+            message = str(exc)[:150]
+            Clock.schedule_once(
+                lambda _dt, error=message: self._pincode_lookup_failed(error), 0
+            )
+
+    def _pincode_lookup_failed(self, message):
+        self._pincode_lookup_active = False
+        self.pincode_btn.disabled = False
+        self.status.text = "PIN code lookup failed: " + message
+
+    def _show_pincode_results(self, pin, places):
+        self._pincode_lookup_active = False
+        self.pincode_btn.disabled = False
+        content = BoxLayout(orientation="vertical", spacing=dp(7), padding=dp(10))
+        content.add_widget(Label(
+            text="Select the actual birthplace locality for PIN " + pin,
+            size_hint_y=None, height=dp(42), color=(.15,.15,.2,1),
+            halign="center", valign="middle",
+        ))
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
+        options = BoxLayout(orientation="vertical", spacing=dp(6), size_hint_y=None)
+        options.bind(minimum_height=options.setter("height"))
+        scroll.add_widget(options)
+        popup = Popup(
+            title="Indian PIN code results", content=content,
+            size_hint=(.94,.78), auto_dismiss=True,
+            separator_color=(.88,.70,.39,1),
+        )
+        self._pincode_popup = popup
+        content.add_widget(scroll)
+        for place in places:
+            item = Button(
+                text=place, size_hint_y=None, height=dp(48),
+                background_normal="", background_color=(.16,.17,.32,1),
+                color=(1,1,1,1), font_size="12sp",
+            )
+            item.bind(on_release=lambda _button, value=place: self._select_pincode_place(value))
+            options.add_widget(item)
+        popup.bind(on_dismiss=lambda *_: setattr(self, "_pincode_popup", None))
+        popup.open()
+        self.status.text = f"{len(places)} locality suggestion(s) found. Select the correct birthplace."
+
+    def _select_pincode_place(self, place):
+        self.fields["place"].text = place
+        popup = getattr(self, "_pincode_popup", None)
+        if popup is not None:
+            popup.dismiss()
+        self.status.text = (
+            "Selected birthplace suggestion: " + place
+            + " • Confirm or edit it. Online coordinate lookup runs when the report is generated."
+        )
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
