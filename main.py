@@ -396,7 +396,7 @@ class JyotiSangamApp(App):
             text="[b][color=F5D88B]OPTIONAL PALM PHOTOGRAPHS • BOTH HANDS[/color][/b]",
             markup=True, size_hint_y=None, height=dp(30), halign="center"))
         palm_description = Label(
-            text="Tick the option above to attach left and right palm photographs.\\nImages are reference material only; automatic palm-line recognition is not performed.",
+            text="Tick the option above to attach left and right palm photographs.\nImages are reference material only; automatic palm-line recognition is not performed.",
             color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
             height=dp(58), halign="center", valign="middle")
         palm_description.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w-dp(12)),None)))
