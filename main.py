@@ -519,6 +519,27 @@ class JyotiSangamApp(App):
             card.add_widget(body)
             card.bind(minimum_height=card.setter("height"))
             card.height = dp(96)
+        group2_title = self._make_card(content, color=(.16,.12,.30,1))
+        group2_title.add_widget(Label(text="[b][color=F5D88B]AREAS YOU CAN EXPLORE WITH YOUR KUNDLI[/color][/b]", markup=True, size_hint_y=None, height=dp(32), font_size="14sp"))
+        group2 = [
+            ("1. LIFE & PERSONALITY PREDICTION", "Inherent nature, strengths, weaknesses and personal patterns."),
+            ("2. LIFE REPORT FORECAST", "Life themes, opportunities, challenges and important milestones."),
+            ("3. MARRIAGE & RELATIONSHIP REPORT", "Relationship patterns, marriage prospects and relevant Kundli factors."),
+            ("4. CAREER / JOB PREDICTION", "Career traits, job and business possibilities and professional turning points."),
+            ("5. FINANCE PREDICTION", "Financial tendencies, wealth indicators and periods of change."),
+            ("6. HEALTH, FITNESS & WELLNESS PREDICTION", "Traditional astrological wellness indicators; not a medical assessment."),
+            ("7. DASHA & IMPORTANT LIFE PERIODS PREDICTION", "Planetary Dasha periods and their traditional interpretations."),
+            ("8. DOSHA & REMEDIES", "Traditional Dosha indications and optional prayers or spiritual practices."),
+        ]
+        for heading, description in group2:
+            card = self._make_card(content, color=(.10,.09,.21,1))
+            card.add_widget(Label(text="[b][color=F5D88B]" + heading + "[/color][/b]", markup=True, size_hint_y=None, height=dp(30), halign="left"))
+            body = Label(text=description, color=(.86,.90,.97,1), font_size="12sp", size_hint_y=None, height=dp(48), halign="left", valign="middle")
+            body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+            body.bind(texture_size=lambda inst,size:setattr(inst,"height",max(dp(44),size[1]+dp(8))))
+            card.add_widget(body)
+            card.bind(minimum_height=card.setter("height"))
+            card.height = dp(82)
         note = self._make_card(content, color=(.16,.12,.30,1))
         note.add_widget(Label(text="CALCULATION TRANSPARENCY", markup=True,
                               size_hint_y=None, height=dp(28), color=(.96,.84,.55,1)))
@@ -537,12 +558,14 @@ class JyotiSangamApp(App):
         self.screen_manager.add_widget(screen)
 
     def _launch_kundali_report(self, *_):
+        # Reuse the one set of birth details collected on Home.
         self.report_mode.set_value("Details Report")
         self.reading_type.set_value("Astrology")
         self._update_report_mode(self.report_mode, "Details Report")
         self._kundali_mode_requested = True
-        self.status.text = "Kundali selected. Confirm birth details on Home and generate the report."
-        self._switch_screen("home")
+        self._switch_screen("report")
+        self.status.text = "Generating Kundali from the birth details entered on Home…"
+        self.generate()
 
     def build(self):
         self.title="JyotiSangam"
@@ -731,43 +754,52 @@ class JyotiSangamApp(App):
         palm_photo_card.opacity = 1
         palm_photo_card.disabled = True
         self.palm_photo_card = palm_photo_card
-        form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.report_mode=ReportModeSelector(values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction","Traditional Remedies & Guidance"),height=dp(48))
-        self.report_mode.on_value_selected = self._update_report_mode
-        form_card.add_widget(self.report_mode)
-        self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
-        self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(28),halign="center"))
-        self.reading_type=ReportModeSelector(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),height=dp(44),font_size="12sp")
-        self.report_type_panel.add_widget(self.reading_type)
-        self.reading_type.on_value_selected = self._update_reading_type
-        form_card.add_widget(self.report_type_panel)
-        self.forecast_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0),opacity=0,disabled=True)
-        self.forecast_panel.add_widget(Label(text="[b][color=F5D88B]FORECAST YEAR / PERIOD[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="center"))
-        current_year=datetime.now().year
-        self.forecast_year=ReportModeSelector(text=str(current_year),values=tuple(str(y) for y in range(current_year,current_year+6)),height=dp(42),font_size="12sp")
-        self.forecast_period=ReportModeSelector(text="Yearly",values=("Yearly","Monthly"),height=dp(42),font_size="12sp")
-        self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
-        form_card.add_widget(self.forecast_panel)
-        self._update_report_mode(self.report_mode, self.report_mode.selected_value)
-        form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.lang=Spinner(text="English",values=("English","Bengali","Hindi"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_name="JyotiLatin")
-        self.lang_script_preview=Image(source="",size_hint=(None,1),width=dp(78),allow_stretch=True,keep_ratio=True)
-        language_row=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(45),spacing=dp(6))
-        language_row.add_widget(self.lang)
-        language_row.add_widget(self.lang_script_preview)
-        self.lang.bind(text=self._update_language_spinner_font)
-        form_card.add_widget(language_row)
-        self._update_language_spinner_font(self.lang,self.lang.text)
-        self.generate_btn=Button(text="✦   Generate Report",size_hint_y=None,height=dp(52),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
-        self.generate_btn.bind(on_press=self.generate); form_card.add_widget(self.generate_btn)
-        hint=Label(text="Palm photos are optional. Choose Kundali, overall, detailed or forecast reports. English, বাংলা and हिन्दी are supported.",color=(.68,.75,.88,1),font_size="11sp",size_hint_y=None,height=dp(58),halign="left",valign="middle")
-        hint.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
-        form_card.add_widget(hint)
+        # Report controls are provided on the independent Report Dashboard.
+        home_actions = self._make_card(home_content, color=(.16,.12,.30,1))
+        home_actions.add_widget(Label(text="[b][color=F5D88B]CONTINUE WITH YOUR BIRTH DETAILS[/color][/b]", markup=True, size_hint_y=None, height=dp(30), halign="center"))
+        kundali_button = Button(text="Open Kundali Dashboard", size_hint_y=None, height=dp(48), background_normal="", background_color=(.88,.70,.39,1), color=(.08,.08,.12,1), bold=True)
+        kundali_button.bind(on_press=lambda *_: self._switch_screen("kundali"))
+        report_button = Button(text="Open Report Dashboard", size_hint_y=None, height=dp(48), background_normal="", background_color=(.22,.30,.48,1), color=(1,1,1,1), bold=True)
+        report_button.bind(on_press=lambda *_: self._switch_screen("report"))
+        home_actions.add_widget(kundali_button); home_actions.add_widget(report_button)
+        home_actions.height = dp(142)
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
         add_dashamahavidya_watermark(report_screen)
         report_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
         self._add_brand_intro(report_box)
+        report_setup = self._make_card(report_box, padding=dp(10), spacing=dp(5), color=(.16,.12,.30,1))
+        report_setup.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]", markup=True, size_hint_y=None, height=dp(28), halign="center"))
+        self.report_mode=ReportModeSelector(values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction","Traditional Remedies & Guidance"),height=dp(46))
+        self.report_mode.on_value_selected = self._update_report_mode
+        report_setup.add_widget(self.report_mode)
+        self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(4),size_hint_y=None,height=dp(0))
+        self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="center"))
+        self.reading_type=ReportModeSelector(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),height=dp(42),font_size="12sp")
+        self.report_type_panel.add_widget(self.reading_type)
+        self.reading_type.on_value_selected = self._update_reading_type
+        report_setup.add_widget(self.report_type_panel)
+        self.forecast_panel=BoxLayout(orientation="vertical",spacing=dp(4),size_hint_y=None,height=dp(0),opacity=0,disabled=True)
+        self.forecast_panel.add_widget(Label(text="[b][color=F5D88B]FORECAST YEAR / PERIOD[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="center"))
+        current_year=datetime.now().year
+        self.forecast_year=ReportModeSelector(text=str(current_year),values=tuple(str(y) for y in range(current_year,current_year+6)),height=dp(40),font_size="12sp")
+        self.forecast_period=ReportModeSelector(text="Yearly",values=("Yearly","Monthly"),height=dp(40),font_size="12sp")
+        self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
+        report_setup.add_widget(self.forecast_panel)
+        self._update_report_mode(self.report_mode, self.report_mode.selected_value)
+        report_setup.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(26),halign="center"))
+        self.lang=Spinner(text="English",values=("English","Bengali","Hindi"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_name="JyotiLatin")
+        self.lang_script_preview=Image(source="",size_hint=(None,1),width=dp(72),allow_stretch=True,keep_ratio=True)
+        language_row=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(42),spacing=dp(6))
+        language_row.add_widget(self.lang); language_row.add_widget(self.lang_script_preview)
+        self.lang.bind(text=self._update_language_spinner_font)
+        report_setup.add_widget(language_row)
+        self._update_language_spinner_font(self.lang,self.lang.text)
+        self.generate_btn=Button(text="Generate Prediction Report",size_hint_y=None,height=dp(48),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="13sp")
+        self.generate_btn.bind(on_press=self.generate)
+        report_setup.add_widget(self.generate_btn)
+        report_setup.bind(minimum_height=report_setup.setter("height"))
+        report_setup.height=dp(300)
         report_actions=BoxLayout(size_hint_y=None,height=dp(38),spacing=dp(6))
         copy=Button(text="Copy text",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
