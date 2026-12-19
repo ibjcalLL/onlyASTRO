@@ -33,6 +33,7 @@ from core.output_localization import localize_report_output
 from core.report_export import export_pdf
 from core.special_comparative_report import build_special_comparative_report
 from core.traditional_remedy_report import build_traditional_remedy_report
+from core.kundali_report import build_kundali_report
 
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 
@@ -377,6 +378,68 @@ class JyotiSangamApp(App):
         outer.add_widget(scroll)
         screen.add_widget(outer)
         self.screen_manager.add_widget(screen)
+    def _build_kundali_dashboard(self):
+        """Dedicated entry point for the eight-section birth-chart report."""
+        screen = Screen(name="kundali")
+        add_dashamahavidya_watermark(screen)
+        outer = BoxLayout(orientation="vertical", spacing=dp(8), padding=[dp(2), dp(4)])
+        self._add_brand_intro(outer)
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(3))
+        content = BoxLayout(orientation="vertical", spacing=dp(10), size_hint_y=None)
+        content.bind(minimum_height=content.setter("height"))
+        intro = self._make_card(content, color=(.16,.12,.30,1))
+        intro.add_widget(Label(text="[b][color=F5D88B]KUNDALI GENERATION[/color][/b]",
+                               markup=True, size_hint_y=None, height=dp(34), font_size="16sp"))
+        intro.add_widget(Label(text="Generate a structured Vedic birth-chart report with eight dedicated sections. Enter the person's birth details on Home first.",
+                               color=(.84,.89,.97,1), font_size="12sp", size_hint_y=None,
+                               height=dp(58), halign="left", valign="middle"))
+        intro.height = dp(116)
+        sections = [
+            ("1. RASHI CHART (D1)", "Main whole-sign birth chart showing the 12 houses, signs and planetary placements."),
+            ("2. NAVAMSA CHART (D9)", "Navamsa sign placements for traditional relationship and deeper-strength reflection."),
+            ("3. PLANETARY POSITIONS", "Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu and Ketu with sign, degree and house."),
+            ("4. LAGNA", "Ascendant sign and sidereal degree."),
+            ("5. NAKSHATRA", "Birth Nakshatra and Pada from the Moon placement."),
+            ("6. VIMSHOTTARI DASHA", "Birth Mahadasha balance, approximate Mahadasha date ranges and Antardasha periods within the birth Mahadasha."),
+            ("7. YOGAS", "Selected traditional yoga indications with transparent rule notes; this is not an exhaustive yoga catalogue."),
+            ("8. BHAVA ANALYSIS", "All 12 whole-sign houses with their sign, occupants and traditional life themes."),
+        ]
+        for heading, description in sections:
+            card = self._make_card(content, color=(.10,.09,.21,1))
+            card.add_widget(Label(text="[b][color=F5D88B]" + heading + "[/color][/b]",
+                                  markup=True, size_hint_y=None, height=dp(28), halign="left"))
+            body = Label(text=description, color=(.86,.90,.97,1), font_size="12sp",
+                         size_hint_y=None, height=dp(54), halign="left", valign="middle")
+            body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+            body.bind(texture_size=lambda inst,size:setattr(inst,"height",max(dp(48),size[1]+dp(8))))
+            card.add_widget(body)
+            card.bind(minimum_height=card.setter("height"))
+            card.height = dp(96)
+        note = self._make_card(content, color=(.16,.12,.30,1))
+        note.add_widget(Label(text="CALCULATION TRANSPARENCY", markup=True,
+                              size_hint_y=None, height=dp(28), color=(.96,.84,.55,1)))
+        note.add_widget(Label(text="Current astrology calculations are approximate. Rahu/Ketu use a mean-node approximation; houses use whole-sign layout; yoga checks are limited. Important placements and timing should be verified with a precision ephemeris.",
+                              color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
+                              height=dp(76), halign="left", valign="middle"))
+        note.height = dp(124)
+        generate = Button(text="✦  Generate 8-Section Kundali",
+                          size_hint_y=None, height=dp(50), background_normal="",
+                          background_color=(.88,.70,.39,1), color=(.08,.08,.12,1), bold=True)
+        generate.bind(on_press=self._launch_kundali_report)
+        content.add_widget(generate)
+        scroll.add_widget(content)
+        outer.add_widget(scroll)
+        screen.add_widget(outer)
+        self.screen_manager.add_widget(screen)
+
+    def _launch_kundali_report(self, *_):
+        self.report_mode.set_value("Details Report")
+        self.reading_type.set_value("Astrology")
+        self._update_report_mode(self.report_mode, "Details Report")
+        self._kundali_mode_requested = True
+        self.status.text = "Kundali selected. Confirm birth details on Home and generate the report."
+        self._switch_screen("home")
+
     def build(self):
         self.title="JyotiSangam"
         self.report_text=""
@@ -400,7 +463,7 @@ class JyotiSangamApp(App):
         nav=BoxLayout(size_hint=(None,None),height=dp(43),spacing=dp(6),padding=[0,0,dp(4),0])
         nav.bind(minimum_width=nav.setter("width"))
         self.screen_manager=ScreenManager()
-        nav_items=(("home","Home"),("insights","Insights"),("report","Reports"),("history","History"),("settings","Settings"))
+        nav_items=(("home","Home"),("insights","Insights"),("report","Reports"),("kundali","Kundali"),("history","History"),("settings","Settings"))
         for name,label in nav_items:
             b=Button(text=label,size_hint=(None,None),size=(dp(104),dp(43)),font_size="11sp",bold=True,
                      background_normal="",background_color=(.88,.70,.39,1) if name=="home" else (.16,.17,.32,1),color=(1,1,1,1))
@@ -639,6 +702,7 @@ class JyotiSangamApp(App):
              ("COMBINED SANGAM ANALYSIS","One integrated summary of strengths, growth areas, practical concerns, cross-system themes, evidence coverage and transparent disagreements. No false probability score."),
              ("PREMIUM REPORT EXPERIENCE","Generate multilingual reports with detailed charts, annual and monthly forecasts, five-year outlook, remedies and practical action plans.")],
             ("Return to Home","home"))
+        self._build_kundali_dashboard()
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A compact control centre for language, connectivity and privacy.",
             [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
@@ -1304,6 +1368,8 @@ class JyotiSangamApp(App):
         remedy_only_scope = selected_scope == "Traditional Remedies & Guidance"
         reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else
                         self.reading_type.selected_value if detailed_scope else "Integrated reading")
+        data["kundali_mode"] = bool(getattr(self, "_kundali_mode_requested", False))
+        self._kundali_mode_requested = False
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
         data["forecast_year"] = int(self.forecast_year.selected_value) if hasattr(self, "forecast_year") else datetime.now().year
@@ -1394,6 +1460,8 @@ class JyotiSangamApp(App):
                     start_year=data.get("forecast_year"), years=data.get("forecast_years", 1),
                     forecast_kind=data.get("forecast_period", "yearly"),
                 )
+            elif data.get("kundali_mode"):
+                section = build_kundali_report(chart, data.get("date", ""), code)
             elif reading_type == "Traditional Remedies & Guidance":
                 section = build_traditional_remedy_report(chart, code)
             elif mode == "Overall prediction":
