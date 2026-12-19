@@ -44,18 +44,30 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Render logo assets
         run: rsvg-convert -w 512 -h 512 -o assets/jyotisangam_logo.png assets/jyotisangam_logo.svg
-      - name: Bundle Sanskrit, Bengali and Hindi Unicode fonts
+      - name: Bundle Unicode fonts for all 22 Scheduled Languages
         run: |
           set -euo pipefail
           mkdir -p assets/fonts
-          curl -fL --retry 3 -o assets/fonts/NotoSansBengali.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansbengali/NotoSansBengali%5Bwdth,wght%5D.ttf"
-          curl -fL --retry 3 -o assets/fonts/NotoSansDevanagari.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth,wght%5D.ttf"
-          curl -fL --retry 3 -o assets/fonts/NotoSerifDevanagari.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifdevanagari/NotoSerifDevanagari%5Bwght%5D.ttf"
-          curl -fL --retry 3 -o assets/fonts/NotoSans.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf"
-          test -s assets/fonts/NotoSansBengali.ttf
-          test -s assets/fonts/NotoSansDevanagari.ttf
-          test -s assets/fonts/NotoSerifDevanagari.ttf
-          test -s assets/fonts/NotoSans.ttf
+          BASE="https://raw.githubusercontent.com/google/fonts/main/ofl"
+          fetch_font() {
+            local family="$1" filename="$2" upstream="$3"
+            curl -fL --retry 3 "$BASE/$family/$upstream" -o "assets/fonts/$filename"
+            test -s "assets/fonts/$filename"
+          }
+          fetch_font notosans "NotoSans.ttf" "NotoSans%5Bwdth,wght%5D.ttf"
+          fetch_font notosansarabic "NotoSansArabic.ttf" "NotoSansArabic%5Bwdth,wght%5D.ttf"
+          fetch_font notosansbengali "NotoSansBengali.ttf" "NotoSansBengali%5Bwdth,wght%5D.ttf"
+          fetch_font notosansdevanagari "NotoSansDevanagari.ttf" "NotoSansDevanagari%5Bwdth,wght%5D.ttf"
+          fetch_font notoserifdevanagari "NotoSerifDevanagari.ttf" "NotoSerifDevanagari%5Bwght%5D.ttf"
+          fetch_font notosansgujarati "NotoSansGujarati.ttf" "NotoSansGujarati%5Bwdth,wght%5D.ttf"
+          fetch_font notosansgurmukhi "NotoSansGurmukhi.ttf" "NotoSansGurmukhi%5Bwdth,wght%5D.ttf"
+          fetch_font notosanskannada "NotoSansKannada.ttf" "NotoSansKannada%5Bwdth,wght%5D.ttf"
+          fetch_font notosansmalayalam "NotoSansMalayalam.ttf" "NotoSansMalayalam%5Bwdth,wght%5D.ttf"
+          fetch_font notosansmeeteimayek "NotoSansMeeteiMayek.ttf" "NotoSansMeeteiMayek%5Bwght%5D.ttf"
+          fetch_font notosansolchiki "NotoSansOlChiki.ttf" "NotoSansOlChiki%5Bwght%5D.ttf"
+          fetch_font notosansoriya "NotoSansOriya.ttf" "NotoSansOriya%5Bwdth,wght%5D.ttf"
+          fetch_font notosanstamil "NotoSansTamil.ttf" "NotoSansTamil%5Bwdth,wght%5D.ttf"
+          fetch_font notosanstelugu "NotoSansTelugu.ttf" "NotoSansTelugu%5Bwdth,wght%5D.ttf"
           python -m pip install fonttools
           python tools/verify_unicode_fonts.py
       - name: Configure Buildozer Android SDK environment

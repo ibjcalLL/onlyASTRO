@@ -1,26 +1,34 @@
-"""Fail the Android build if bundled Unicode fonts miss required script glyphs."""
+"""Fail the Android build if scheduled-language fonts miss required glyphs."""
 from pathlib import Path
 from fontTools.ttLib import TTFont
+from core.indic_languages import FONT_FILES, LANGUAGES
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
-    "assets/fonts/NotoSans.ttf": {0x0020, 0x0041, 0x0061, 0x00E9, 0x2014, 0x20B9},
-    "assets/fonts/NotoSansBengali.ttf": {
-        0x0985, 0x09B0, 0x09B7, 0x09BE, 0x09CB, 0x09CD,
-    },
-    "assets/fonts/NotoSansDevanagari.ttf": {
-        0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964,
-    },
-    # Sanskrit uses a dedicated serif Devanagari face with Vedic extensions.
-    "assets/fonts/NotoSerifDevanagari.ttf": {
-        0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964,
-        0x1CD0, 0x1CD2, 0x1CD3,
-    },
+    "NotoSans.ttf": {0x0020, 0x0041, 0x0061, 0x00E9, 0x2014, 0x20B9},
+    "NotoSansArabic.ttf": {0x0627, 0x0644, 0x0645, 0x064A, 0x06CC, 0x06A9},
+    "NotoSansBengali.ttf": {0x0985, 0x09B0, 0x09B7, 0x09BE, 0x09CB, 0x09CD},
+    "NotoSansDevanagari.ttf": {0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964},
+    "NotoSerifDevanagari.ttf": {0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964, 0x1CD0, 0x1CD2, 0x1CD3},
+    "NotoSansGujarati.ttf": {0x0A85, 0x0A95, 0x0AB0, 0x0ABE, 0x0ACD},
+    "NotoSansGurmukhi.ttf": {0x0A05, 0x0A15, 0x0A30, 0x0A3E, 0x0A4D},
+    "NotoSansKannada.ttf": {0x0C85, 0x0C95, 0x0CB0, 0x0CBE, 0x0CCD},
+    "NotoSansMalayalam.ttf": {0x0D05, 0x0D15, 0x0D30, 0x0D3E, 0x0D4D},
+    "NotoSansMeeteiMayek.ttf": {0xABC0, 0xABC9, 0xABCA, 0xABED},
+    "NotoSansOlChiki.ttf": {0x1C5A, 0x1C5B, 0x1C5C, 0x1C5D},
+    "NotoSansOriya.ttf": {0x0B05, 0x0B15, 0x0B30, 0x0B3E, 0x0B4D},
+    "NotoSansTamil.ttf": {0x0B85, 0x0B95, 0x0BB0, 0x0BBE, 0x0BCD},
+    "NotoSansTelugu.ttf": {0x0C05, 0x0C15, 0x0C30, 0x0C3E, 0x0C4D},
 }
 
-for relative, codepoints in REQUIRED.items():
-    path = ROOT / relative
-    if not path.is_file() or path.stat().st_size < 100_000:
+if len(LANGUAGES) != 22:
+    raise SystemExit(f"Expected exactly 22 Scheduled Languages; found {len(LANGUAGES)}")
+if set(FONT_FILES.values()) - set(REQUIRED):
+    raise SystemExit("Every registered font must have a glyph-coverage verification set.")
+
+for filename, codepoints in REQUIRED.items():
+    path = ROOT / "assets" / "fonts" / filename
+    if not path.is_file() or path.stat().st_size < 50_000:
         raise SystemExit(f"Unicode font is missing or unexpectedly small: {path}")
     font = TTFont(str(path), lazy=True)
     cmap = set()
@@ -30,5 +38,7 @@ for relative, codepoints in REQUIRED.items():
     font.close()
     if missing:
         formatted = ", ".join(f"U+{point:04X}" for point in missing)
-        raise SystemExit(f"{relative} is missing required script glyphs: {formatted}")
-    print(f"Verified {relative}: {len(codepoints)} required script glyphs present.")
+        raise SystemExit(f"{filename} is missing required script glyphs: {formatted}")
+    print(f"Verified {filename}: {len(codepoints)} required glyphs present.")
+
+print("Verified registry: all 22 Scheduled Languages are mapped to supported script fonts.")

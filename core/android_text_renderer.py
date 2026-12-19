@@ -8,6 +8,8 @@ import html
 import os
 import re
 
+from core.indic_languages import detect_scripts, font_for_text
+
 
 def kivy_markup_to_html(value):
     """Convert the small Kivy markup subset used by reports into safe HTML."""
@@ -27,33 +29,35 @@ def kivy_markup_to_html(value):
 
 
 def _script_locale(value):
-    """Return an Android locale tag for the first Indic script present."""
-    for char in str(value or ""):
-        code = ord(char)
-        if 0x0980 <= code <= 0x09FF:
-            return "bn-IN"
-        if 0x0900 <= code <= 0x097F or 0x1CD0 <= code <= 0x1CFF:
-            return "hi-IN"
-    return "en-IN"
+    """Return a locale tag for the first detected Indic writing system."""
+    locales = {
+        "Arabic": "ur-IN",
+        "Bengali": "bn-IN",
+        "Devanagari": "hi-IN",
+        "Gujarati": "gu-IN",
+        "Gurmukhi": "pa-IN",
+        "Kannada": "kn-IN",
+        "Malayalam": "ml-IN",
+        "MeeteiMayek": "mni-IN",
+        "OlChiki": "sat-IN",
+        "Oriya": "or-IN",
+        "Tamil": "ta-IN",
+        "Telugu": "te-IN",
+    }
+    scripts = detect_scripts(value)
+    return locales.get(scripts[0], "en-IN") if scripts else "en-IN"
 
 
 def _android_typeface(value, Typeface):
-    """Load the bundled Unicode TTF matching the primary script in this text."""
+    """Load the bundled Unicode font selected by the shared script registry."""
     source = str(value or "")
-    has_bengali = any(0x0980 <= ord(char) <= 0x09FF for char in source)
-    has_devanagari = any(0x0900 <= ord(char) <= 0x097F or 0x1CD0 <= ord(char) <= 0x1CFF for char in source)
-    if has_devanagari and any(0x1CD0 <= ord(char) <= 0x1CFF for char in source):
-        font_path = os.path.join(os.getcwd(), "assets", "fonts", "NotoSerifDevanagari.ttf")
-    elif has_devanagari:
-        font_path = os.path.join(os.getcwd(), "assets", "fonts", "NotoSansDevanagari.ttf")
-    elif has_bengali:
-        font_path = os.path.join(os.getcwd(), "assets", "fonts", "NotoSansBengali.ttf")
-    else:
-        font_path = os.path.join(os.getcwd(), "assets", "fonts", "NotoSans.ttf")
+    # Vedic extension marks identify Sanskrit text and select its serif face.
+    language = "sa" if any(0x1CD0 <= ord(char) <= 0x1CFF for char in source) else None
+    filename = font_for_text(source, language)
+    font_path = os.path.join(os.getcwd(), "assets", "fonts", filename)
     if os.path.isfile(font_path):
         return Typeface.createFromFile(font_path)
     return Typeface.create("sans-serif", Typeface.NORMAL)
-
 
 def render_android_text_bitmap(markup_text, output_path, width_px,
                                font_size_sp=13, text_color="#EEF0F8"):
