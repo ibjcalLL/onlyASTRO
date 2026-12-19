@@ -48,7 +48,7 @@ def script_font_runs(value):
         if targets[index] is not None:
             continue
         category = unicodedata.category(char)
-        is_shaping_continuation = category.startswith("M") or char in ("\\u200c", "\\u200d", "\\ufe0e", "\\ufe0f")
+        is_shaping_continuation = category.startswith("M") or char in (chr(0x200C), chr(0x200D), chr(0xFE0E), chr(0xFE0F))
         if is_shaping_continuation:
             previous = next((targets[pos] for pos in range(index - 1, -1, -1)
                              if targets[pos]), None)
