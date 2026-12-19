@@ -173,3 +173,36 @@ def test_reverse_geocode_validates_coordinates_and_returns_readable_label(monkey
     import pytest
     with pytest.raises(ValueError):
         places.reverse_geocode(120, 200)
+
+
+
+def test_list_indian_birthplaces_returns_distinct_locality_names(tmp_path, monkeypatch):
+    import sqlite3
+    from pathlib import Path
+    import core.places as places
+
+    database = tmp_path / "india_pincodes.db"
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "CREATE TABLE post_offices (office_name TEXT, state_name TEXT, district TEXT)"
+        )
+        db.executemany(
+            "INSERT INTO post_offices VALUES (?, ?, ?)",
+            [
+                ("Alipore", "West Bengal", "Kolkata"),
+                ("Alipore", "West Bengal", "Kolkata"),
+                ("Ballygunge", "West Bengal", "Kolkata"),
+                ("Howrah", "West Bengal", "Howrah"),
+            ],
+        )
+    monkeypatch.setattr(
+        places, "__file__", str(tmp_path / "core" / "places.py")
+    )
+    (tmp_path / "assets" / "db").mkdir(parents=True)
+    (tmp_path / "assets" / "db" / "india_pincodes.db").write_bytes(database.read_bytes())
+
+    assert places.list_indian_birthplaces("West Bengal", "Kolkata") == (
+        "Alipore, Kolkata, West Bengal, India",
+        "Ballygunge, Kolkata, West Bengal, India",
+    )
+    assert places.list_indian_birthplaces("", "Kolkata") == ()

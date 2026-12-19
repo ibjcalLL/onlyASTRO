@@ -211,6 +211,28 @@ def list_indian_pincode_districts(state):
         ))
 
 
+def list_indian_birthplaces(state, district):
+    """Return distinct selectable locality names for a State and District.
+
+    The bundled directory supplies names only. Coordinates are deliberately
+    resolved by the live online geocoder after the user confirms a locality.
+    """
+    if (not isinstance(state, str) or not state.strip()
+            or not isinstance(district, str) or not district.strip()):
+        return ()
+    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
+    if not database.is_file():
+        return ()
+    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
+        rows = db.execute(
+            """SELECT DISTINCT office_name FROM post_offices
+               WHERE state_name = ? AND district = ? AND office_name <> ''
+               ORDER BY office_name""",
+            (state.strip(), district.strip()),
+        ).fetchall()
+    return tuple(f"{row[0]}, {district.strip()}, {state.strip()}, India" for row in rows)
+
+
 def list_indian_pincode_codes(state, district):
     """Return six-digit PIN codes for the selected State and District."""
     if not isinstance(state, str) or not state.strip() or not isinstance(district, str) or not district.strip():
