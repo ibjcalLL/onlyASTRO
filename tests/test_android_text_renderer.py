@@ -31,11 +31,11 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         self.assertEqual(len(runs), 3)
 
     def test_script_runs_use_utf16_offsets_for_supplementary_characters(self):
-        rendered = "A ᱥᱟᱱᱛᱟᱲᱤ বাংলা"
+        rendered = "😀 ᱥᱟᱱᱛᱟᱲᱤ বাংলা"
         runs = script_font_runs(rendered)
         ol_chiki = next(run for run in runs if run[2] == "NotoSansOlChiki.ttf")
         bengali = next(run for run in runs if run[2] == "NotoSansBengali.ttf")
-        self.assertEqual(ol_chiki[0], 2)
+        self.assertEqual(ol_chiki[0], 3)
         self.assertGreater(bengali[0], ol_chiki[1])
 
     def test_long_reports_are_split_at_paragraph_boundaries(self):
