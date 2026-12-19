@@ -88,11 +88,11 @@ def split_markup_pages(markup_text, max_chars=4200):
     for line in lines:
         line_size = len(line) + 1
         if current and current_size + line_size > max_chars:
-            pages.append("\\n".join(current))
+            pages.append("\n".join(current))
             current = []
             current_size = 0
         current.append(line)
         current_size += line_size
     if current or not pages:
-        pages.append("\\n".join(current))
+        pages.append("\n".join(current))
     return pages
