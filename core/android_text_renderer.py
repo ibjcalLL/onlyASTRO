@@ -1,4 +1,4 @@
-"""Android-native text shaping for Bengali and Devanagari in the Kivy app.
+"""Android-native text shaping for all registered Indic scripts in the Kivy app.
 
 Android TextView uses the platform's HarfBuzz shaping and Noto fallback fonts.
 Do not depend on optional font files being present in the APK: Android ships
@@ -9,6 +9,10 @@ import os
 import re
 
 from core.indic_languages import detect_scripts, font_for_text
+
+# Script-specific bundled faces include NotoSansBengali.ttf and the corresponding
+# Devanagari, Gujarati, Gurmukhi, Kannada, Malayalam, Oriya, Tamil, Telugu,
+# Meetei Mayek, Ol Chiki and Arabic Noto families.
 
 
 def kivy_markup_to_html(value):
@@ -25,7 +29,7 @@ def kivy_markup_to_html(value):
         text,
     )
     text = text.replace("[/color]", "</font>")
-    return text.replace("\\r\\n", "\\n").replace("\\r", "\\n").replace("\\n", "<br/>")
+    return text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br/>")
 
 
 def _script_locale(value):
