@@ -59,6 +59,22 @@ FONT_FILES = {
     "Sanskrit": "NotoSerifDevanagari.ttf",
 }
 
+# Compact Noto UI cuts are recommended for app controls. Where Noto does not
+# publish a UI cut for a script, the document font remains the fallback.
+UI_FONT_FILES = {
+    "Arabic": "NotoSansArabicUI.ttf",
+    "Bengali": "NotoSansBengaliUI.ttf",
+    "Devanagari": "NotoSansDevanagariUI.ttf",
+    "Gujarati": "NotoSansGujaratiUI.ttf",
+    "Gurmukhi": "NotoSansGurmukhiUI.ttf",
+    "Kannada": "NotoSansKannadaUI.ttf",
+    "Malayalam": "NotoSansMalayalamUI.ttf",
+    "Oriya": "NotoSansOriyaUI.ttf",
+    "Tamil": "NotoSansTamilUI.ttf",
+    "Telugu": "NotoSansTeluguUI.ttf",
+}
+SYMBOL_FONT_FILE = "NotoSansSymbols2.ttf"
+
 # Unicode block ranges used for script detection; combining marks are included.
 SCRIPT_RANGES = {
     "Arabic": ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF)),
