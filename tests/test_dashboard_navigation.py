@@ -58,6 +58,15 @@ def test_six_report_choices_and_forecast_remedy_engines_remain_wired():
     assert "build_cross_system_remedies" in text
 
 
+
+def test_report_selector_popup_has_large_six_option_viewport():
+    text = source()
+    assert 'title="Choose your report (6 options)"' in text
+    assert 'popup_height = min(Window.height * .92, dp(520))' in text
+    assert 'size_hint=(.96, None), height=popup_height' in text
+    assert 'height=dp(52)' in text
+    assert 'scroll.add_widget(options)' in text
+
 def test_report_type_selector_is_bound_and_consumed_by_generation():
     text = source()
     assert "self.reading_type.on_value_selected = self._update_reading_type" in text
