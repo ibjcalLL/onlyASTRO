@@ -1,7 +1,7 @@
 """Localized, scope-specific report sections for JyotiSangam."""
 
 
-def buildbuild_astro_bullet(kind, row, lang):
+def build_astro_bullet(kind, row, lang):
     """Build one localized astrology bullet for any report scope."""
     planet, sign, house = row["planet"], row["sign"], row["house"]
     signs = {
