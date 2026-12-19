@@ -50,7 +50,7 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         validation = app.split("# Palm photos are optional; if enabled, require both left and right images.", 1)[1].split('data["location_mode"]', 1)[0]
         self.assertIn('for hand in (("left", "right") if self.palm_photo_enabled else ()):', validation)
         self.assertIn("os.path.isfile(photo_path)", validation)
-        self.assertIn("12 * 1024 * 1024", validation)
+        self.assertIn("20 * 1024 * 1024", validation)
         self.assertIn("return", validation)
 
     def test_trilingual_script_fonts_are_applied_per_script_run(self):
@@ -75,9 +75,11 @@ class ConnectivityModePolicyTests(unittest.TestCase):
         self.assertIn("def show_history(self,*_):", app)
         self.assertNotIn("if not self._require_internet(): return", app)
 
-    def test_xml_is_default_and_pdf_is_optional(self):
+    def test_normal_text_view_is_default_and_xml_pdf_are_optional(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
-        self.assertIn("XML is the default report presentation", app)
+        self.assertIn("Normal Text View", app)
+        self.assertIn("XML (advanced)", app)
+        self.assertIn("PDF (optional)", app)
         self.assertIn('self.export_report("pdf")', app)
         self.assertIn('self.export_report("xml")', app)
 
