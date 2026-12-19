@@ -230,28 +230,30 @@ class BirthTimeSelector(Button):
         selectors = BoxLayout(orientation="horizontal", spacing=dp(8), size_hint_y=None, height=dp(50))
         hour = Spinner(text="Hour", values=tuple(f"{v:02d}" for v in range(1,13)), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
         minute = Spinner(text="Minute", values=tuple(f"{v:02d}" for v in range(60)), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
+        second = Spinner(text="Second", values=tuple(f"{v:02d}" for v in range(60)), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
         period = Spinner(text="AM/PM", values=("AM","PM"), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
         if self.value:
             parsed = datetime.strptime(self.value, "%H:%M:%S")
             hour.text = f"{(parsed.hour % 12) or 12:02d}"
             minute.text = f"{parsed.minute:02d}"
+            second.text = f"{parsed.second:02d}"
             period.text = "PM" if parsed.hour >= 12 else "AM"
-        selectors.add_widget(hour); selectors.add_widget(minute); selectors.add_widget(period)
+        selectors.add_widget(hour); selectors.add_widget(minute); selectors.add_widget(second); selectors.add_widget(period)
         panel.add_widget(Label(text="Select birth time (12-hour clock)", color=(.88,.91,.98,1), size_hint_y=None, height=dp(30), font_size="13sp"))
         panel.add_widget(selectors)
         confirm = Button(text="Use this time", size_hint_y=None, height=dp(48), background_normal="", background_color=(.48,.34,.20,1), color=(1,1,1,1))
         panel.add_widget(confirm)
-        popup = Popup(title="Time of Birth", content=panel, size_hint=(.92,None), height=dp(230), auto_dismiss=True, separator_color=(.88,.70,.39,1))
+        popup = Popup(title="Time of Birth", content=panel, size_hint=(.96,None), height=dp(250), auto_dismiss=True, separator_color=(.88,.70,.39,1))
         self._popup = popup
         def apply_time(*_):
-            if hour.text == "Hour" or minute.text == "Minute" or period.text == "AM/PM":
-                confirm.text = "Choose hour, minute and AM/PM"
+            if hour.text == "Hour" or minute.text == "Minute" or second.text == "Second" or period.text == "AM/PM":
+                confirm.text = "Choose hour, minute, second and AM/PM"
                 return
             h = int(hour.text) % 12
             if period.text == "PM":
                 h += 12
-            self.value = f"{h:02d}:{int(minute.text):02d}:00"
-            self.text = f"{hour.text}:{minute.text} {period.text}    ▾"
+            self.value = f"{h:02d}:{int(minute.text):02d}:{int(second.text):02d}"
+            self.text = f"{hour.text}:{minute.text}:{second.text} {period.text}    ▾"
             if callable(self.on_value_selected):
                 self.on_value_selected(self, self.value)
             popup.dismiss()
