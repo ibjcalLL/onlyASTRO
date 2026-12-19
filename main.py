@@ -771,7 +771,7 @@ class JyotiSangamApp(App):
         mime = ""
         if source.startswith("content://"):
             try:
-                from jnius import autoclass, jarray
+                from jnius import autoclass
                 PythonActivity = autoclass("org.kivy.android.PythonActivity")
                 Uri = autoclass("android.net.Uri")
                 resolver = PythonActivity.mActivity.getContentResolver()
@@ -783,17 +783,19 @@ class JyotiSangamApp(App):
                 if stream is None:
                     raise ValueError("Android could not open this image. Please select it again.")
                 total = 0
-                buffer = jarray("b")(8192)
                 try:
+                    # Read with InputStream.read() rather than importing jnius.jarray.
+                    # Some packaged PyJNIus builds do not expose jarray as an import,
+                    # which caused valid SAF selections to fail on-device.
                     with open(destination, "wb") as target:
                         while True:
-                            count = stream.read(buffer)
-                            if count < 0:
+                            value = int(stream.read())
+                            if value < 0:
                                 break
-                            total += count
+                            total += 1
                             if total > 20 * 1024 * 1024:
                                 raise ValueError("Each palm image must be 20 MB or smaller.")
-                            target.write(bytes((value & 255 for value in buffer[:count])))
+                            target.write(bytes((value,)))
                 finally:
                     stream.close()
             except ImportError as exc:
@@ -813,7 +815,7 @@ class JyotiSangamApp(App):
                 # Some Android providers return a URI-like path rather than a
                 # readable filesystem path. Resolve it through ContentResolver.
                 try:
-                    from jnius import autoclass, jarray
+                    from jnius import autoclass
                     PythonActivity = autoclass("org.kivy.android.PythonActivity")
                     Uri = autoclass("android.net.Uri")
                     resolver = PythonActivity.mActivity.getContentResolver()
@@ -825,17 +827,16 @@ class JyotiSangamApp(App):
                     if stream is None:
                         raise ValueError("Android could not open this image. Please choose it again.")
                     total = 0
-                    buffer = jarray("b")(8192)
                     try:
                         with open(destination, "wb") as target:
                             while True:
-                                count = stream.read(buffer)
-                                if count < 0:
+                                value = int(stream.read())
+                                if value < 0:
                                     break
-                                total += count
+                                total += 1
                                 if total > 20 * 1024 * 1024:
                                     raise ValueError("Each palm image must be 20 MB or smaller.")
-                                target.write(bytes((value & 255 for value in buffer[:count])))
+                                target.write(bytes((value,)))
                     finally:
                         stream.close()
                 except ImportError as exc:
