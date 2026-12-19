@@ -72,7 +72,7 @@ def test_monthly_forecast_does_not_display_annual_heading():
 def test_palm_photo_description_wraps_and_explains_optional_reference_only_use():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "OPTIONAL PALM PHOTOGRAPHS • BOTH HANDS" in source
-    assert "photographs.\\\\nImages are reference material only" in source
+    assert "photographs.\\nImages are reference material only" in source
     assert "palm_description.bind(width=" in source
     assert "Optional left- and right-hand photo references" in source
 
