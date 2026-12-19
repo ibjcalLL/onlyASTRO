@@ -122,33 +122,31 @@ def test_reverse_geocode_validates_coordinates_and_returns_readable_label(monkey
 
 
 
-def test_list_indian_birthplaces_returns_distinct_locality_names(tmp_path, monkeypatch):
+def test_list_indian_birthplaces_uses_census_settlements(tmp_path, monkeypatch):
     import sqlite3
-    from pathlib import Path
     import core.places as places
 
-    database = tmp_path / "india_pincodes.db"
+    database = tmp_path / "india_birthplaces.db"
     with sqlite3.connect(database) as db:
         db.execute(
-            "CREATE TABLE post_offices (office_name TEXT, state_name TEXT, district TEXT)"
+            "CREATE TABLE settlements "
+            "(state_name TEXT, district_name TEXT, place_name TEXT, "
+            "place_type TEXT, location_code TEXT)"
         )
         db.executemany(
-            "INSERT INTO post_offices VALUES (?, ?, ?)",
+            "INSERT INTO settlements VALUES (?, ?, ?, ?, ?)",
             [
-                ("Alipore", "West Bengal", "Kolkata"),
-                ("Alipore", "West Bengal", "Kolkata"),
-                ("Ballygunge", "West Bengal", "Kolkata"),
-                ("Howrah", "West Bengal", "Howrah"),
+                ("West Bengal", "Kolkata", "Kolkata", "Town", "800001"),
+                ("West Bengal", "Kolkata", "Bally", "Village", "123456"),
+                ("West Bengal", "Howrah", "Howrah", "Town", "800002"),
             ],
         )
-    monkeypatch.setattr(
-        places, "__file__", str(tmp_path / "core" / "places.py")
-    )
+    monkeypatch.setattr(places, "__file__", str(tmp_path / "core" / "places.py"))
     (tmp_path / "assets" / "db").mkdir(parents=True)
-    (tmp_path / "assets" / "db" / "india_pincodes.db").write_bytes(database.read_bytes())
+    (tmp_path / "assets" / "db" / "india_birthplaces.db").write_bytes(database.read_bytes())
 
     assert places.list_indian_birthplaces("West Bengal", "Kolkata") == (
-        "Alipore, Kolkata, West Bengal, India",
-        "Ballygunge, Kolkata, West Bengal, India",
+        "Bally (Village), Kolkata, West Bengal, India",
+        "Kolkata (Town), Kolkata, West Bengal, India",
     )
     assert places.list_indian_birthplaces("", "Kolkata") == ()
