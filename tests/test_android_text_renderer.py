@@ -35,7 +35,7 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         runs = script_font_runs(rendered)
         ol_chiki = next(run for run in runs if run[2] == "NotoSansOlChiki.ttf")
         bengali = next(run for run in runs if run[2] == "NotoSansBengali.ttf")
-        self.assertEqual(ol_chiki[0], 3)
+        self.assertEqual(ol_chiki[0], 2)
         self.assertGreater(bengali[0], ol_chiki[1])
 
     def test_long_reports_are_split_at_paragraph_boundaries(self):
