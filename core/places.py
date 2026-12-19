@@ -81,8 +81,6 @@ def reverse_geocode(lat, lon, timeout=10):
     if not isinstance(result, dict):
         raise ValueError("Reverse place service returned an invalid result.")
     address = result.get("address") or {}
-    parts = [address.get(key) for key in
-             ("city", "town", "village", "municipality", "county", "state", "country")]
     # Prefer the first populated settlement, then state and country.
     settlement = next((address.get(k) for k in
                        ("city", "town", "village", "municipality", "county") if address.get(k)), None)
@@ -112,7 +110,7 @@ def geocode(place):
 
 
 def local_to_utc(date_text, time_text, lat, lon, place, utc_offset_hours=None):
-    """Convert local birth time to UTC; offline mode may supply a fixed offset."""
+    """Convert a local birth time at resolved coordinates into UTC."""
     try:
         local = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M:%S")
     except ValueError:
