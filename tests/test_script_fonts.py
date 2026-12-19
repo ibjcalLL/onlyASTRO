@@ -18,6 +18,13 @@ class ScriptFontTests(unittest.TestCase):
         self.assertTrue(rendered.startswith("[b][font=JyotiBengali]বাংলা[/font][/b]"))
         self.assertTrue(rendered.endswith(" English"))
 
+    def test_indic_combining_sequences_are_normalized_and_kept_in_script_font_runs(self):
+        rendered = apply_script_fonts("हिंदी • বাংলা • ॐ गं गणपतये नमः • ওঁ গং গণপতয়ে নমঃ")
+        self.assertIn("[font=JyotiDevanagari]हिंदी[/font]", rendered)
+        self.assertIn("[font=JyotiDevanagari]ॐ गं गणपतये नमः[/font]", rendered)
+        self.assertIn("[font=JyotiBengali]বাংলা[/font]", rendered)
+        self.assertIn("[font=JyotiBengali]ওঁ গং গণপতয়ে নমঃ[/font]", rendered)
+
     def test_english_only_is_unchanged(self):
         self.assertEqual(apply_script_fonts("JyotiSangam report"), "JyotiSangam report")
 
