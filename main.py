@@ -1306,7 +1306,7 @@ class JyotiSangamApp(App):
     def _show_report(self,text,data,chart,report,lang):
         # Calculation runs off the UI thread; only report display is scheduled here.
         self.generate_btn.disabled=False; self.report_text=text
-        # Normal Text View is compulsory; XML and PDF are optional exports only.
+        # Normal Text View is compulsory; PDF export is optional. XML view is removed.
         native_shaping = self._display_report_text(text)
         self.status.text = (
             "Report ready • Normal Text View with Android script shaping. PDF export is optional."
