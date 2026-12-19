@@ -13,7 +13,7 @@ def test_report_screen_is_a_markup_enabled_normal_text_view():
     assert 'markup=True' in source
     assert 'self.output.text = text' in source
     assert 'Report ready • Normal Text View.' in source
-    assert 'render_android_text_bitmap(text, preview_path' in source
+    assert 'render_android_text_bitmap(page_text, preview_path' in source
 
 
 def test_report_generation_does_not_create_xml_as_the_default_view():
