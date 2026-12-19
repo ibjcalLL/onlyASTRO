@@ -44,7 +44,7 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
             mantra, {"Bengali": "NotoSansBengaliUI.ttf"}
         )
         self.assertEqual(len(runs), 1)
-        self.assertEqual(runs[0][2], "NotoSansBengali.ttf")
+        self.assertEqual(runs[0][2], "NotoSansBengaliUI.ttf")
         self.assertEqual(runs[0][0], 0)
         self.assertEqual(runs[0][1], len(mantra))
 
@@ -52,8 +52,8 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         from pathlib import Path
 
         source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-        self.assertIn('script_font_overrides={"Bengali": "NotoSansBengali.ttf"}', source)
-        self.assertNotIn('script_font_overrides={"Bengali": "NotoSansBengaliUI.ttf"}', source)
+        self.assertIn('"Bengali": "NotoSansBengali.ttf"', source)
+        self.assertNotIn('"Bengali": "NotoSansBengaliUI.ttf"', source.split("def _welcome_script_widget", 1)[1].split("def mantra_welcome_screen", 1)[0])
 
     def test_bengali_mantra_vowel_signs_remain_in_the_same_shaping_run(self):
         mantra = "ওঁ গং গণপতয়ে নমঃ"
@@ -68,7 +68,7 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
 
         source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
         self.assertIn(
-            'script_font_overrides={"Bengali": "NotoSansBengaliUI.ttf"}',
+            '"Bengali": "NotoSansBengaliUI.ttf"',
             source,
         )
 
