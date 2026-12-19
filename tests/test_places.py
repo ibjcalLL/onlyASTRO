@@ -47,7 +47,7 @@ class OnlineOnlyLocationTests(unittest.TestCase):
 
     @patch("core.places._online_lookup")
     def test_coordinate_pair_is_rejected_as_place_name(self, lookup):
-        with self.assertRaisesRegex(ValueError, "Enter a named place rather than coordinates"):
+        with self.assertRaisesRegex(ValueError, "Enter a named birthplace rather than a coordinate pair"):
             geocode("22.5726,88.3639")
         lookup.assert_not_called()
 
