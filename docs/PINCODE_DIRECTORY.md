@@ -4,9 +4,9 @@ JyotiSangam builds an SQLite postal-office lookup database at `assets/db/india_p
 
 ## Directory fields and lookup
 
-The database retains one row per post office, not one row per PIN. It stores PIN, post-office name, office type, delivery status, district, state, circle, region, division, taluk and source coordinates. A PIN may map to multiple offices; candidates are shown with office type, delivery status, district and state for user confirmation.
+The database retains one row per post office, not one row per PIN. It stores PIN, post-office name, office type, delivery status, district, state, circle, region, division, taluk and source coordinates. The current Home interface does not ask users to enter or select a PIN code. It uses cascading State / Union Territory → District → Birthplace Locality selectors; locality names are drawn from the post-office directory.
 
-Postal data only suggests a readable birthplace. Postal office coordinates are not used in horoscope calculations. The selected named place still goes through JyotiSangam's online geocoder.
+Postal data only suggests a readable birthplace. A post-office name may not be the exact settlement or birth facility. Postal office coordinates are not used in horoscope calculations. The selected named place still goes through JyotiSangam's online geocoder.
 
 ## Refresh using the official Department of Posts CSV
 

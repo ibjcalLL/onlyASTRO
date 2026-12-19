@@ -156,6 +156,7 @@ class BirthDateSelector(Button):
     """Popup day/month/year selector; stores the date as ISO YYYY-MM-DD."""
     def __init__(self, **kwargs):
         self.value = ""
+        self.on_value_selected = None
         self._popup = None
         kwargs.setdefault("text", "Choose date    ▾")
         kwargs.setdefault("size_hint_y", None)
@@ -197,6 +198,8 @@ class BirthDateSelector(Button):
                 return
             self.value = parsed.strftime("%Y-%m-%d")
             self.text = parsed.strftime("%d %b %Y") + "    ▾"
+            if callable(self.on_value_selected):
+                self.on_value_selected(self, self.value)
             popup.dismiss()
         confirm.bind(on_release=apply_date)
         popup.bind(on_dismiss=lambda *_: setattr(self, "_popup", None))
@@ -207,6 +210,7 @@ class BirthTimeSelector(Button):
     """12-hour dropdown time selector; stores canonical 24-hour HH:MM:SS."""
     def __init__(self, **kwargs):
         self.value = ""
+        self.on_value_selected = None
         self._popup = None
         kwargs.setdefault("text", "Choose time    ▾")
         kwargs.setdefault("size_hint_y", None)
@@ -248,6 +252,8 @@ class BirthTimeSelector(Button):
                 h += 12
             self.value = f"{h:02d}:{int(minute.text):02d}:00"
             self.text = f"{hour.text}:{minute.text} {period.text}    ▾"
+            if callable(self.on_value_selected):
+                self.on_value_selected(self, self.value)
             popup.dismiss()
         confirm.bind(on_release=apply_time)
         popup.bind(on_dismiss=lambda *_: setattr(self, "_popup", None))
@@ -398,6 +404,8 @@ class JyotiSangamApp(App):
 
     def _switch_screen(self, name, *_):
         self._update_birth_details_status()
+        if name != "report":
+            self._kundali_mode_requested = False
         self.screen_manager.current=name
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key==name else (.16,.17,.32,1)
@@ -465,7 +473,7 @@ class JyotiSangamApp(App):
             card.add_widget(body)
             card.bind(minimum_height=card.setter("height"))
             card.height=dp(118)
-        if name in ("palmistry", "insights"):
+        if name == "palm_observations":
             from core.comparative_readings import PALM_FEATURES
             self.palm_fields = {"left": {}, "right": {}}
             palm_card = self._make_card(content, color=(.10,.09,.21,1))
@@ -494,7 +502,13 @@ class JyotiSangamApp(App):
                     hand_grid.add_widget(selector)
                 palm_card.add_widget(hand_grid)
             palm_card.height = dp(680)
-        if action:
+        if name == "palm_observations":
+            button=Button(text="Return to Reports", size_hint_y=None, height=dp(48),
+                          background_normal="", background_color=(.88,.70,.39,1),
+                          color=(.08,.08,.12,1), bold=True)
+            button.bind(on_press=lambda *_: self._switch_screen("report"))
+            content.add_widget(button)
+        elif action:
             button=Button(text=action[0],size_hint_y=None,height=dp(48),background_normal="",
                           background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True)
             button.bind(on_press=lambda instance,target=action[1]:self._switch_screen(target))
@@ -568,25 +582,25 @@ class JyotiSangamApp(App):
                               color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
                               height=dp(76), halign="left", valign="middle"))
         note.height = dp(124)
-        generate = Button(text="✦  Generate 8-Section Kundali",
+        generate = Button(text="Open Reports to Generate Kundali",
                           size_hint_y=None, height=dp(50), background_normal="",
                           background_color=(.88,.70,.39,1), color=(.08,.08,.12,1), bold=True)
-        generate.bind(on_press=self._launch_kundali_report)
+        generate.bind(on_press=self._open_kundali_report_setup)
         content.add_widget(generate)
         scroll.add_widget(content)
         outer.add_widget(scroll)
         screen.add_widget(outer)
         self.screen_manager.add_widget(screen)
 
-    def _launch_kundali_report(self, *_):
-        # Reuse the one set of birth details collected on Home.
+    def _open_kundali_report_setup(self, *_):
+        """Prepare the Reports dashboard without silently starting a calculation."""
         self.report_mode.set_value("Details Report")
         self.reading_type.set_value("Astrology")
         self._update_report_mode(self.report_mode, "Details Report")
         self._kundali_mode_requested = True
+        self.generate_btn.text = "Generate Kundali Report"
         self._switch_screen("report")
-        self.status.text = "Generating Kundali from the birth details entered on Home…"
-        self.generate()
+        self.status.text = "Kundali is ready to generate. Review the shared birth details, then select Generate Kundali Report."
 
     def build(self):
         self.title="JyotiSangam"
@@ -611,12 +625,12 @@ class JyotiSangamApp(App):
         nav=BoxLayout(size_hint=(None,None),height=dp(43),spacing=dp(6),padding=[0,0,dp(4),0])
         nav.bind(minimum_width=nav.setter("width"))
         self.screen_manager=ScreenManager()
-        nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("matching","Matching"),("settings","Settings"))
+        nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("matching","Horoscope Matching"),("settings","Settings"))
         for name,label in nav_items:
-            b=Button(text=label,size_hint=(None,None),size=(dp(104),dp(43)),font_size="11sp",bold=True,
+            button_width = dp(154) if name == "matching" else dp(104)
+            b=Button(text=label,size_hint=(None,None),size=(button_width,dp(43)),font_size="11sp",bold=True,
                      background_normal="",background_color=(.88,.70,.39,1) if name=="home" else (.16,.17,.32,1),color=(1,1,1,1))
-            if name=="history": b.bind(on_press=self.show_history)
-            else: b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
+            b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
             self.nav_buttons[name]=b; nav.add_widget(b)
         nav_scroll.add_widget(nav)
         root.add_widget(nav_scroll)
@@ -653,6 +667,10 @@ class JyotiSangamApp(App):
             else:
                 field=TextInput(text=default,multiline=False,write_tab=False,size_hint_y=None,height=dp(48),background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
             self.fields[key]=field
+            if key in ("date", "time"):
+                field.on_value_selected = lambda *_: self._update_birth_details_status()
+            else:
+                field.bind(text=lambda *_: self._update_birth_details_status())
             form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
         self.current_location_btn = Button(
@@ -803,6 +821,8 @@ class JyotiSangamApp(App):
         pdf_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(pdf_button)
         history_button=Button(text="Report history",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         history_button.bind(on_press=self.show_history); report_actions.add_widget(history_button)
+        palm_button=Button(text="Palm observations",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
+        palm_button.bind(on_press=lambda *_: self._switch_screen("palm_observations")); report_actions.add_widget(palm_button)
         report_box.add_widget(report_actions)
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
         report_card.add_widget(Label(text="[b][color=F5D88B]REPORT • NORMAL TEXT VIEW[/color][/b]",markup=True,
@@ -830,14 +850,9 @@ class JyotiSangamApp(App):
         history_scroll.add_widget(self.history_output); history_card.add_widget(history_scroll)
         history_screen.add_widget(history_box)
         self.screen_manager.add_widget(home); self.screen_manager.add_widget(report_screen); self.screen_manager.add_widget(history_screen)
-        self._build_info_dashboard("insights","INTEGRATED INSIGHTS",
-            "A single destination for the complete comparative reading. Detailed methods stay available here without crowding the home screen.",
-            [("ASTROLOGY • INDIAN & INTERNATIONAL","Vedic sidereal, Western tropical, KP-inspired, Jaimini-inspired, Vimshottari, Navamsa D9, planetary aspects, dignity and annual profection lenses. Approximation and partial methods remain clearly labelled."),
-             ("NUMEROLOGY • MULTI-METHOD","Pythagorean, Chaldean, Indian Ank Jyotish, Chinese Lo Shu, weekday correspondences, name numbers, life cycles, pinnacles and challenges. Hebrew/Greek calculations remain Latin-letter proxies."),
-             ("PALMISTRY • LEFT + RIGHT HAND","Guided observations for both hands, covering shape, major lines, thumb and fingers. Descriptive manual input only; automatic palm-photo recognition is not claimed."),
-             ("COMBINED SANGAM ANALYSIS","One integrated summary of strengths, growth areas, practical concerns, cross-system themes, evidence coverage and transparent disagreements. No false probability score."),
-             ("PREMIUM REPORT EXPERIENCE","Generate multilingual reports with detailed charts, annual and monthly forecasts, five-year outlook, remedies and practical action plans.")],
-            ("Return to Home","home"))
+        self._build_info_dashboard("palm_observations","PALM OBSERVATIONS",
+            "Record optional, guided observations for the left and right hands. This is manual descriptive input; palm photographs are not automatically analysed.",
+            [("GUIDED MANUAL OBSERVATIONS","Use the selectors below to record visible hand shape, major lines, thumb and finger features for each hand.")])
         self._build_kundali_dashboard()
         self._build_info_dashboard("matching","HOROSCOPE MATCHING",
             "A separate bride-and-groom compatibility workspace. Matching is based on traditional astrological indicators and should be treated as cultural guidance, not a guarantee of relationship outcomes.",
@@ -1260,6 +1275,9 @@ class JyotiSangamApp(App):
         return normalize_language(self.lang.text)
 
     def _update_report_mode(self, spinner, value):
+        self._kundali_mode_requested = False
+        if hasattr(self, "generate_btn"):
+            self.generate_btn.text = "Generate Prediction Report"
         detailed = value == "Details Report"
         remedy_only = value == "Traditional Remedies & Guidance"
         forecast = value in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
@@ -1281,6 +1299,9 @@ class JyotiSangamApp(App):
             self.status.text = "Report scope selected: " + value + "."
 
     def _update_reading_type(self, spinner, value):
+        self._kundali_mode_requested = False
+        if hasattr(self, "generate_btn"):
+            self.generate_btn.text = "Generate Prediction Report"
         if hasattr(self, "status"):
             self.status.text = "Reading type selected: " + value + "."
 
@@ -1513,7 +1534,6 @@ class JyotiSangamApp(App):
         reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else
                         self.reading_type.selected_value if detailed_scope else "Integrated reading")
         data["kundali_mode"] = bool(getattr(self, "_kundali_mode_requested", False))
-        self._kundali_mode_requested = False
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
         data["forecast_year"] = int(self.forecast_year.selected_value) if hasattr(self, "forecast_year") else datetime.now().year
@@ -1555,6 +1575,7 @@ class JyotiSangamApp(App):
                 return
             data[hand + "_palm_photo"] = photo_path
 
+        self._kundali_mode_requested = False
         data["left_palm"] = {
             key: widget.text for key, widget in self.palm_fields["left"].items()
         } if hasattr(self, "palm_fields") else {}

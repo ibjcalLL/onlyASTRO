@@ -33,8 +33,13 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - Noto font assets and script-aware rendering support are bundled for the 22 Scheduled Languages (languages sharing a writing system share its font; actual translation coverage is currently English, Bengali and Hindi)
 - Session-only report history; reports are not persisted to local storage
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
-- Premium five-tab navigation: Home, Integrated Insights, Reports, History and Settings
-- Unified Insights hub combines astrology, numerology and bilateral palmistry without duplicate top-level dashboards
+- Five independent dashboards: Home, Kundali, Prediction Reports, Horoscope Matching and Settings
+- Home collects shared birth details once; the same details are reused when moving between Kundali and Prediction Reports
+- Kundali groups eight technical chart sections and eight life-area exploration sections
+- Prediction Reports retains six choices: Overall Prediction, Details Report, current-year Yearly Predictions, current-year Monthly Prediction, Advanced Forecast (next five years), and Traditional Remedies & Guidance
+- Report history and guided bilateral palm observations are secondary workflows within Reports, not extra top-level dashboards
+- Horoscope Matching has a separate dashboard overview; bride/groom input and compatibility calculations are not yet implemented
+- Settings is an independent information dashboard; persistent preference controls are not yet implemented
 - Combined Sangam analysis, detailed traditional method views, and integrated forecast/remedy report
 - OpenStreetMap Nominatim place lookup
 
