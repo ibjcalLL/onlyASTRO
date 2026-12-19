@@ -67,6 +67,25 @@ def test_report_type_selector_is_bound_and_consumed_by_generation():
     assert "section = build_palmistry_report(palm_inputs, code)" in text
 
 
+
+def test_pending_kundali_mode_is_cleared_by_navigation_or_manual_selector_changes():
+    text = source()
+    switch = text.split("def _switch_screen", 1)[1].split("def _add_brand_intro", 1)[0]
+    report_mode = text.split("def _update_report_mode", 1)[1].split("def _update_reading_type", 1)[0]
+    reading_type = text.split("def _update_reading_type", 1)[1].split("def _toggle_palm_photos", 1)[0]
+    assert 'if name != "report":' in switch
+    assert "self._kundali_mode_requested = False" in switch
+    assert "self._kundali_mode_requested = False" in report_mode
+    assert "self._kundali_mode_requested = False" in reading_type
+
+
+def test_kundali_mode_survives_validation_and_is_consumed_only_before_calculation():
+    text = source()
+    generate = text.split("    def generate(self,*_):", 1)[1].split("    def _calculate(", 1)[0]
+    assert generate.index("if required:") < generate.index("self._kundali_mode_requested = False")
+    assert generate.index("self._kundali_mode_requested = False") < generate.index("threading.Thread(")
+
+
 def test_settings_and_footer_keep_indic_rendering_fallbacks():
     text = source()
     assert "render_android_text_bitmap(" in text
