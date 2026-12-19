@@ -18,7 +18,7 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         self.assertNotIn("[color=", rendered)
 
     def test_long_reports_are_split_at_paragraph_boundaries(self):
-        pages = split_markup_pages("a" * 10 + "\\n" + "b" * 10 + "\\n" + "c" * 10, max_chars=12)
+        pages = split_markup_pages("a" * 10 + "\n" + "b" * 10 + "\n" + "c" * 10, max_chars=12)
         self.assertEqual(pages, ["a" * 10, "b" * 10, "c" * 10])
 
     def test_untrusted_html_characters_are_escaped(self):
