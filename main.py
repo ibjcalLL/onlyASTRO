@@ -1227,8 +1227,8 @@ class JyotiSangamApp(App):
 
     def _load_birthplace_states(self, *_):
         try:
-            from core.places import list_indian_pincode_states
-            values = list_indian_pincode_states()
+            from core.places import list_indian_birthplace_states
+            values = list_indian_birthplace_states()
             self.birthplace_state.values = values
             self.status.text = (
                 f"{len(values)} State / Union Territory entries loaded. Select the birthplace district."
@@ -1241,8 +1241,8 @@ class JyotiSangamApp(App):
         if value == "Select State / Union Territory" or not value:
             return
         try:
-            from core.places import list_indian_pincode_districts
-            values = list_indian_pincode_districts(value)
+            from core.places import list_indian_birthplace_districts
+            values = list_indian_birthplace_districts(value)
             self.birthplace_district.values = values
             self.birthplace_district.text = "Select District"
             self.birthplace_district.disabled = not bool(values)

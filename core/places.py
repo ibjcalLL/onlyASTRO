@@ -139,50 +139,52 @@ def resolve_birthplace(place):
 
 
 
-def list_indian_pincode_states():
-    """Return distinct State / Union Territory names from the bundled directory."""
-    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
+def _birthplace_database():
+    return Path(__file__).resolve().parent.parent / "assets" / "db" / "india_birthplaces.db"
+
+
+def list_indian_birthplace_states():
+    """Return State / UT names from the Census town-and-village directory."""
+    database = _birthplace_database()
     if not database.is_file():
-        return []
+        return ()
     with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
         return tuple(row[0] for row in db.execute(
-            "SELECT DISTINCT state_name FROM post_offices WHERE state_name <> '' ORDER BY state_name"
+            "SELECT DISTINCT state_name FROM settlements ORDER BY state_name"
         ))
 
 
-def list_indian_pincode_districts(state):
-    """Return districts for a selected State / Union Territory."""
+def list_indian_birthplace_districts(state):
+    """Return Census districts for the selected State / UT."""
     if not isinstance(state, str) or not state.strip():
-        return []
-    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
+        return ()
+    database = _birthplace_database()
     if not database.is_file():
-        return []
+        return ()
     with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
         return tuple(row[0] for row in db.execute(
-            "SELECT DISTINCT district FROM post_offices WHERE state_name = ? AND district <> '' ORDER BY district",
+            "SELECT DISTINCT district_name FROM settlements "
+            "WHERE state_name = ? ORDER BY district_name",
             (state.strip(),),
         ))
 
 
 def list_indian_birthplaces(state, district):
-    """Return distinct selectable locality names for a State and District.
-
-    The bundled directory supplies names only. Coordinates are deliberately
-    resolved by the live online geocoder after the user confirms a locality.
-    """
+    """Return actual Census towns and villages, never post-office names."""
     if (not isinstance(state, str) or not state.strip()
             or not isinstance(district, str) or not district.strip()):
         return ()
-    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
+    database = _birthplace_database()
     if not database.is_file():
         return ()
     with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
         rows = db.execute(
-            """SELECT DISTINCT office_name FROM post_offices
-               WHERE state_name = ? AND district = ? AND office_name <> ''
-               ORDER BY office_name""",
+            """SELECT DISTINCT place_name, place_type FROM settlements
+               WHERE state_name = ? AND district_name = ?
+               ORDER BY place_name, place_type""",
             (state.strip(), district.strip()),
         ).fetchall()
-    return tuple(f"{row[0]}, {district.strip()}, {state.strip()}, India" for row in rows)
-
-
+    return tuple(
+        f"{name} ({kind}), {district.strip()}, {state.strip()}, India"
+        for name, kind in rows
+    )

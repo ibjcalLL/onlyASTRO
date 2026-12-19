@@ -1,4 +1,4 @@
-"""Tests for the State / District / Birthplace locality selectors."""
+"""Tests for Census town/village State → District → Birthplace selectors."""
 import sqlite3
 import tempfile
 import unittest
@@ -13,17 +13,18 @@ _ORIGINAL_CONNECT = sqlite3.connect
 class BirthplaceDropdownTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.database = Path(self.temp.name) / "india_pincodes.db"
+        self.database = Path(self.temp.name) / "india_birthplaces.db"
         db = _ORIGINAL_CONNECT(self.database)
         db.execute(
-            "CREATE TABLE post_offices "
-            "(pincode TEXT, office_name TEXT, state_name TEXT, district TEXT)"
+            "CREATE TABLE settlements "
+            "(state_name TEXT, district_name TEXT, place_name TEXT, "
+            "place_type TEXT, location_code TEXT)"
         )
-        db.executemany("INSERT INTO post_offices VALUES (?, ?, ?, ?)", [
-            ("700001", "Kolkata G.P.O.", "WEST BENGAL", "KOLKATA"),
-            ("700027", "Alipore", "WEST BENGAL", "KOLKATA"),
-            ("721101", "Midnapore", "WEST BENGAL", "PASCHIM MEDINIPUR"),
-            ("110001", "New Delhi G.P.O.", "DELHI", "NEW DELHI"),
+        db.executemany("INSERT INTO settlements VALUES (?, ?, ?, ?, ?)", [
+            ("West Bengal", "Kolkata", "Kolkata", "Town", "800001"),
+            ("West Bengal", "Kolkata", "Bally", "Village", "123456"),
+            ("West Bengal", "Nadia", "Krishnanagar", "Town", "800002"),
+            ("Delhi", "New Delhi", "New Delhi", "Town", "800003"),
         ])
         db.commit()
         db.close()
@@ -40,29 +41,33 @@ class BirthplaceDropdownTests(unittest.TestCase):
     def test_states_are_distinct_and_sorted(self):
         with patch.object(Path, "is_file", return_value=True):
             self.assertEqual(
-                places.list_indian_pincode_states(), ("DELHI", "WEST BENGAL")
+                places.list_indian_birthplace_states(), ("Delhi", "West Bengal")
             )
 
     def test_districts_are_filtered_by_state(self):
         with patch.object(Path, "is_file", return_value=True):
             self.assertEqual(
-                places.list_indian_pincode_districts("WEST BENGAL"),
-                ("KOLKATA", "PASCHIM MEDINIPUR"),
+                places.list_indian_birthplace_districts("West Bengal"),
+                ("Kolkata", "Nadia"),
             )
 
-    def test_birthplaces_are_filtered_by_state_and_district(self):
+    def test_birthplaces_are_census_towns_and_villages(self):
         with patch.object(Path, "is_file", return_value=True):
             self.assertEqual(
-                places.list_indian_birthplaces("WEST BENGAL", "KOLKATA"),
+                places.list_indian_birthplaces("West Bengal", "Kolkata"),
                 (
-                    "Alipore, KOLKATA, WEST BENGAL, India",
-                    "Kolkata G.P.O., KOLKATA, WEST BENGAL, India",
+                    "Bally (Village), Kolkata, West Bengal, India",
+                    "Kolkata (Town), Kolkata, West Bengal, India",
                 ),
             )
             self.assertEqual(
-                places.list_indian_birthplaces("DELHI", "NEW DELHI"),
-                ("New Delhi G.P.O., NEW DELHI, DELHI, India",),
+                places.list_indian_birthplaces("Delhi", "New Delhi"),
+                ("New Delhi (Town), New Delhi, Delhi, India",),
             )
+
+    def test_no_post_office_lookup_functions_remain(self):
+        self.assertFalse(hasattr(places, "list_indian_pincode_states"))
+        self.assertFalse(hasattr(places, "list_indian_pincode_districts"))
 
 
 if __name__ == "__main__":
