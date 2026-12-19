@@ -20,7 +20,7 @@ def test_report_generation_does_not_create_xml_as_the_default_view():
     source = _source()
     show_report = source.split('    def _show_report(', 1)[1].split('    def format_report(', 1)[0]
     assert 'export_xml(' not in show_report
-    assert 'self.output.text = text' in show_report
+    assert 'self._display_report_text(text)' in show_report
 
 
 def test_optional_export_does_not_replace_the_normal_text_view():
