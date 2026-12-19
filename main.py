@@ -30,7 +30,7 @@ from core.unified_reading import calculate_report_inputs, build_unified_section,
 from core.forecast_engine import build_future_forecast
 from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report
 from core.output_localization import localize_report_output
-from core.report_export import export_xml, export_pdf
+from core.report_export import export_pdf
 from core.special_comparative_report import build_special_comparative_report
 
 PLANET_BN={"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি"}
@@ -503,8 +503,6 @@ class JyotiSangamApp(App):
         report_actions=BoxLayout(size_hint_y=None,height=dp(38),spacing=dp(6))
         copy=Button(text="Copy text",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
-        xml_button=Button(text="XML (advanced)",font_size="9sp",background_normal="",background_color=(.14,.28,.43,1))
-        xml_button.bind(on_press=lambda *_:self.export_report("xml")); report_actions.add_widget(xml_button)
         pdf_button=Button(text="PDF (optional)",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         pdf_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(pdf_button)
         report_box.add_widget(report_actions)
@@ -1107,9 +1105,9 @@ class JyotiSangamApp(App):
         # Normal Text View is compulsory; XML and PDF are optional exports only.
         native_shaping = self._display_report_text(text)
         self.status.text = (
-            "Report ready • Normal Text View with Android script shaping. XML/PDF are optional."
+            "Report ready • Normal Text View with Android script shaping. PDF export is optional."
             if native_shaping else
-            "Report ready • Normal Text View. XML/PDF are optional exports."
+            "Report ready • Normal Text View. PDF export is optional."
         )
         self.screen_manager.current="report"
         self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": "Online" if chart else "Not required", "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
@@ -1211,15 +1209,7 @@ class JyotiSangamApp(App):
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_name = "".join(ch for ch in self.last_report_metadata.get("name", "report") if ch.isalnum() or ch in "-_")[:40] or "report"
         path = os.path.join(folder, "JyotiSangam_" + safe_name + "_" + stamp + "." + format_name)
-        if format_name == "xml":
-            try:
-                export_xml(self.report_text, self.last_report_metadata, path)
-                self.screen_manager.current = "report"
-                self.status.text = "XML export saved. Normal Text View remains displayed: " + path
-            except Exception as exc:
-                self.status.text = "XML export failed: " + str(exc)[:140]
-        elif format_name == "pdf":
-            try:
+        if format_name == "pdf":            try:
                 export_pdf(self.report_text, self.last_report_metadata, path, self.last_report_metadata.get("language", "en"))
                 self.status.text = "PDF saved: " + path
             except Exception as exc:
