@@ -47,3 +47,10 @@ def test_settings_bengali_and_hindi_copy_uses_android_native_text_renderer():
     assert 'render_android_text_bitmap(' in source
     assert 'JYOTISANGAM_SETTINGS_NATIVE_TEXT_FALLBACK' in source
     assert 'apply_script_fonts(description)' in source
+
+
+def test_report_scope_initialization_runs_after_forecast_panel_exists():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert source.index('form_card.add_widget(self.forecast_panel)') < source.index(
+        'self._update_report_mode(self.report_mode, self.report_mode.text)'
+    )
