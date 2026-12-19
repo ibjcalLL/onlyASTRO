@@ -44,7 +44,22 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
             mantra, {"Bengali": "NotoSansBengaliUI.ttf"}
         )
         self.assertEqual(len(runs), 1)
-        self.assertEqual(runs[0][2], "NotoSansBengaliUI.ttf")
+        self.assertEqual(runs[0][2], "NotoSansBengali.ttf")
+        self.assertEqual(runs[0][0], 0)
+        self.assertEqual(runs[0][1], len(mantra))
+
+    def test_bengali_welcome_mantra_uses_regular_noto_font_for_diacritic_metrics(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+        self.assertIn('script_font_overrides={"Bengali": "NotoSansBengali.ttf"}', source)
+        self.assertNotIn('script_font_overrides={"Bengali": "NotoSansBengaliUI.ttf"}', source)
+
+    def test_bengali_mantra_vowel_signs_remain_in_the_same_shaping_run(self):
+        mantra = "ওঁ গং গণপতয়ে নমঃ"
+        runs = script_font_runs(mantra, {"Bengali": "NotoSansBengali.ttf"})
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0][2], "NotoSansBengali.ttf")
         self.assertEqual(runs[0][0], 0)
         self.assertEqual(runs[0][1], len(mantra))
 
