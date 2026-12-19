@@ -1209,7 +1209,8 @@ class JyotiSangamApp(App):
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_name = "".join(ch for ch in self.last_report_metadata.get("name", "report") if ch.isalnum() or ch in "-_")[:40] or "report"
         path = os.path.join(folder, "JyotiSangam_" + safe_name + "_" + stamp + "." + format_name)
-        if format_name == "pdf":            try:
+        if format_name == "pdf":
+            try:
                 export_pdf(self.report_text, self.last_report_metadata, path, self.last_report_metadata.get("language", "en"))
                 self.status.text = "PDF saved: " + path
             except Exception as exc:
