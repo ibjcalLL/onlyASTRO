@@ -9,12 +9,18 @@ import hashlib
 import io
 import os
 import sqlite3
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-SOURCE_URL = "https://censusindia.gov.in/nada/index.php/catalog/42648/download/46323/PC11_TV_DIR.xlsx"
+SOURCE_URLS = (
+    "https://censusindia.mha.gov.in/nada/index.php/catalog/42648/download/46323/PC11_TV_DIR.xlsx",
+    "https://censusindia.gov.in/nada/index.php/catalog/42648/download/46323/PC11_TV_DIR.xlsx",
+)
+SOURCE_URL = SOURCE_URLS[0]
 OUTPUT = Path("assets/db/india_birthplaces.db")
 MAX_BYTES = 20 * 1024 * 1024
 NS = {
@@ -152,16 +158,38 @@ def build_database(raw, output=OUTPUT):
     print(f"Built {output}: {len(rows):,} Census town/village records; SHA-256 {digest}")
 
 
+def download_census_workbook():
+    """Download the official Census workbook with host fallback and retries."""
+    last_error = None
+    for url in SOURCE_URLS:
+        for attempt in range(4):
+            request = urllib.request.Request(url, headers={
+                "User-Agent": "JyotiSangam-build/1.0 (birthplace directory)",
+                "Accept": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            })
+            try:
+                with urllib.request.urlopen(request, timeout=90) as response:
+                    raw = response.read(MAX_BYTES + 1)
+                if not raw or len(raw) > MAX_BYTES or not zipfile.is_zipfile(io.BytesIO(raw)):
+                    raise ValueError("download is empty, oversized or not a valid XLSX workbook")
+                print(f"Downloaded official Census 2011 workbook from {url}")
+                return raw
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+                last_error = exc
+                print(
+                    f"Census download attempt {attempt + 1}/4 failed for {url}: {exc}",
+                    flush=True,
+                )
+                if attempt < 3:
+                    time.sleep(2 ** (attempt + 1))
+    raise SystemExit(
+        "Unable to download the official Census 2011 town/village directory "
+        f"from either official host after retries: {last_error}"
+    )
+
+
 def main():
-    request = urllib.request.Request(SOURCE_URL, headers={
-        "User-Agent": "JyotiSangam-build/1.0 (birthplace directory)",
-        "Accept": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    })
-    with urllib.request.urlopen(request, timeout=60) as response:
-        raw = response.read(MAX_BYTES + 1)
-    if not raw or len(raw) > MAX_BYTES or not zipfile.is_zipfile(io.BytesIO(raw)):
-        raise SystemExit("Official Census workbook download is empty, oversized or invalid.")
-    build_database(raw)
+    build_database(download_census_workbook())
 
 
 if __name__ == "__main__":
