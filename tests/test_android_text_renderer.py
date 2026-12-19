@@ -82,6 +82,21 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         self.assertEqual(runs[0][0], 0)
         self.assertEqual(runs[0][1], len(footer))
 
+    def test_hindi_footer_and_settings_use_devanagari_ui_font_override(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+        self.assertIn('"Devanagari": "NotoSansDevanagariUI.ttf"', source)
+
+        hindi = "सब एक साथ: ज्योतिष, अंक-ज्योतिष, हस्तरेखा"
+        runs = script_font_runs(
+            hindi, {"Devanagari": "NotoSansDevanagariUI.ttf"}
+        )
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0][2], "NotoSansDevanagariUI.ttf")
+        self.assertEqual(runs[0][0], 0)
+        self.assertEqual(runs[0][1], len(hindi))
+
     def test_long_reports_are_split_at_paragraph_boundaries(self):
         pages = split_markup_pages("a" * 10 + "\n" + "b" * 10 + "\n" + "c" * 10, max_chars=12)
         self.assertEqual(pages, ["a" * 10, "b" * 10, "c" * 10])
