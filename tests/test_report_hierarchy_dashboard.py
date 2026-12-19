@@ -34,3 +34,30 @@ def test_shared_brand_message_is_present_on_all_dashboard_pages():
 def test_reading_type_dropdown_has_room_for_all_choices():
     text = source()
     assert 'dropdown_height=dp(220)' in text
+
+
+
+def test_report_scope_selector_uses_android_safe_visible_popup():
+    text = source()
+    assert "class ReportModeSelector(Button):" in text
+    assert "def open_options(self, *_):" in text
+    assert 'Popup(title="Choose your report"' in text
+    assert "ScrollView(do_scroll_x=False" in text
+    assert "self.report_mode=ReportModeSelector(values=" in text
+
+
+def test_report_scope_selection_updates_the_bound_filter_value():
+    text = source()
+    assert "self.text = value" in text
+    assert "self.report_mode.bind(text=self._update_report_mode)" in text
+    assert 'detailed = value == "Details Report"' in text
+    assert "self.report_type_panel.disabled = not detailed" in text
+    assert "self.forecast_panel.disabled = not forecast" in text
+    for option in (
+        "Overall Prediction",
+        "Details Report",
+        "Yearly Predictions - current year",
+        "Monthly Prediction - current year",
+        "Advanced Forecast - Next 5 year Prediction",
+    ):
+        assert option in text
