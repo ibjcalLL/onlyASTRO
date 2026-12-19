@@ -92,14 +92,14 @@ def reverse_geocode(lat, lon, timeout=10):
 
 
 def geocode(place):
-    """Always require a live online lookup; never use cache or manual fallback."""
+    """Resolve a named birthplace through the live place service."""
     if not isinstance(place, str) or not place.strip():
         raise ValueError("Enter a birth place to continue.")
     query = place.strip()
     if len(query) > MAX_PLACE_LENGTH or any(ord(char) < 32 for char in query):
         raise ValueError("Place names must be 200 characters or fewer and contain no control characters.")
     if re.fullmatch(r"\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*", query):
-        raise ValueError("Online-only mode requires a place name; manual coordinates are disabled for now.")
+        raise ValueError("Enter a named birthplace rather than a coordinate pair.")
     try:
         return _online_lookup(query)
     except Exception as exc:

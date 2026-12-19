@@ -1,23 +1,24 @@
 import unittest
+import inspect
 from pathlib import Path
+
+from core.places import resolve_birthplace
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class OnlineOnlyPolicyTests(unittest.TestCase):
-    def test_app_has_no_offline_selector_or_copy(self):
+class OnlineLocationPolicyTests(unittest.TestCase):
+    def test_app_uses_single_birthplace_lookup_path(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
-        self.assertNotIn('values=("Online","Offline")', app)
-        self.assertIn('data["location_mode"] = "Online"', app)
+        self.assertNotIn("location_mode", app)
+        self.assertIn('resolve_birthplace(data.get("place", ""))', app)
         self.assertIn("Online birthplace lookup is enabled.", app)
-        self.assertNotIn("Online mode is default; Offline mode is available.", app)
 
-    def test_birthplace_resolution_never_falls_back_offline(self):
+    def test_resolver_has_no_mode_switch_or_fallback_argument(self):
+        self.assertEqual(tuple(inspect.signature(resolve_birthplace).parameters), ("place",))
         places = (ROOT / "core" / "places.py").read_text(encoding="utf-8")
         resolver = places.split("def resolve_birthplace(", 1)[1]
-        self.assertIn('lat, lon, label = geocode(place)', resolver)
-        self.assertNotIn("offline_geocode", resolver)
-        self.assertNotIn("automatic fallback", resolver)
+        self.assertIn("return geocode(place)", resolver)
 
     def test_report_scope_options_are_explicit_and_wired(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -26,6 +27,7 @@ class OnlineOnlyPolicyTests(unittest.TestCase):
             "Yearly Predictions - current year",
             "Monthly Prediction - current year",
             "Advanced Forecast - Next 5 year Prediction",
+            "Traditional Remedies & Guidance",
         ):
             self.assertIn(label, app)
         self.assertIn('detailed_scope = selected_scope == "Details Report"', app)

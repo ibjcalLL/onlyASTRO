@@ -40,14 +40,14 @@ class OnlineOnlyLocationTests(unittest.TestCase):
         lookup.assert_called_once_with("Kolkata, India")
         self.assertEqual(result[:2], (22.5726, 88.3639))
 
-    @patch("core.places._online_lookup", side_effect=TimeoutError("offline"))
-    def test_no_offline_fallback_when_network_fails(self, lookup):
+    @patch("core.places._online_lookup", side_effect=TimeoutError("network unavailable"))
+    def test_lookup_failure_is_reported(self, lookup):
         with self.assertRaisesRegex(ValueError, "Internet connection is required"):
             geocode("Kolkata, India")
 
     @patch("core.places._online_lookup")
-    def test_manual_coordinates_are_disabled(self, lookup):
-        with self.assertRaisesRegex(ValueError, "manual coordinates are disabled"):
+    def test_coordinate_pair_is_rejected_as_place_name(self, lookup):
+        with self.assertRaisesRegex(ValueError, "Enter a named place rather than coordinates"):
             geocode("22.5726,88.3639")
         lookup.assert_not_called()
 
