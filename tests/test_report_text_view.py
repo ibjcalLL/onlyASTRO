@@ -1,0 +1,34 @@
+"""Regression checks for the readable in-app report presentation."""
+from pathlib import Path
+
+
+def _source():
+    return (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+
+
+def test_report_screen_is_a_markup_enabled_normal_text_view():
+    source = _source()
+    assert 'REPORT • NORMAL TEXT VIEW' in source
+    assert 'self.output=Label(' in source
+    assert 'markup=True' in source
+    assert 'self.output.text = text' in source
+    assert 'Report ready • Normal Text View.' in source
+
+
+def test_report_generation_does_not_create_xml_as_the_default_view():
+    source = _source()
+    show_report = source.split('    def _show_report(', 1)[1].split('    def format_report(', 1)[0]
+    assert 'export_xml(' not in show_report
+    assert 'self.output.text = text' in show_report
+
+
+def test_optional_export_does_not_replace_the_normal_text_view():
+    source = _source()
+    assert 'XML export saved. Normal Text View remains displayed:' in source
+    assert 'PDF export unavailable; normal Text View remains displayed:' in source
+    assert 'Clipboard.copy(plain_report(self.report_text))' in source
+
+
+def test_footer_renders_script_font_markup_instead_of_showing_raw_tags():
+    source = _source()
+    assert 'self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]), markup=True' in source
