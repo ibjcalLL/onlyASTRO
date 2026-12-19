@@ -468,36 +468,33 @@ class JyotiSangamApp(App):
         )
         self.current_location_btn.bind(on_press=self.use_current_location)
         form_card.add_widget(self.current_location_btn)
-        self._pincode_state_values = ()
-        self._pincode_district_values = ()
-        self._pincode_code_values = ()
-        self.pincode_state = Spinner(
+        self.birthplace_state = Spinner(
             text="Select State / Union Territory", values=(),
             size_hint_y=None, height=dp(44), background_normal="",
             background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp",
         )
-        self.pincode_district = Spinner(
+        self.birthplace_district = Spinner(
             text="Select District", values=(), disabled=True,
             size_hint_y=None, height=dp(44), background_normal="",
             background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp",
         )
-        self.pincode_code = Spinner(
-            text="Select PIN Code", values=(), disabled=True,
+        self.birthplace_locality = Spinner(
+            text="Select Birthplace Locality", values=(), disabled=True,
             size_hint_y=None, height=dp(44), background_normal="",
             background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp",
         )
-        self.pincode_state.bind(text=self._pincode_state_changed)
-        self.pincode_district.bind(text=self._pincode_district_changed)
-        self.pincode_code.bind(text=self._pincode_code_changed)
-        form_card.add_widget(self.pincode_state)
-        form_card.add_widget(self.pincode_district)
-        form_card.add_widget(self.pincode_code)
+        self.birthplace_state.bind(text=self._birthplace_state_changed)
+        self.birthplace_district.bind(text=self._birthplace_district_changed)
+        self.birthplace_locality.bind(text=self._birthplace_locality_changed)
+        form_card.add_widget(self.birthplace_state)
+        form_card.add_widget(self.birthplace_district)
+        form_card.add_widget(self.birthplace_locality)
         form_card.add_widget(Label(
-            text="Choose State, District and PIN from the India postal directory. No manual PIN entry. Select the matching post office/locality; online birthplace coordinates are resolved separately.",
+            text="Select State, District and Birthplace locality. The selected place is resolved to geographic coordinates online when the report is generated.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(48),
         ))
-        Clock.schedule_once(self._load_pincode_states, 0)
+        Clock.schedule_once(self._load_birthplace_states, 0)
         form_card.add_widget(Label(
             text="Use this only if the person was born at the current location. "
                  "The suggested place can be edited manually.",
@@ -989,122 +986,57 @@ class JyotiSangamApp(App):
                 "Could not get a location within 45 seconds. Enable Android Location and allow precise or approximate access; check mobile network / Wi-Fi and try again."
             )
 
-    def _load_pincode_states(self, *_):
+    def _load_birthplace_states(self, *_):
         try:
             from core.places import list_indian_pincode_states
             values = list_indian_pincode_states()
-            self.pincode_state.values = values
+            self.birthplace_state.values = values
             self.status.text = (
-                f"{len(values)} State / Union Territory entries loaded from bundled PIN directory."
-                if values else "PIN directory is unavailable. Add the official India PIN CSV and rebuild."
+                f"{len(values)} State / Union Territory entries loaded. Select the birthplace district."
+                if values else "Birthplace locality directory is unavailable."
             )
         except Exception as exc:
-            self.status.text = "Could not load PIN directory: " + str(exc)[:120]
+            self.status.text = "Could not load birthplace states: " + str(exc)[:120]
 
-    def _pincode_state_changed(self, spinner, value):
-        if value == "Select State / Union Territory":
+    def _birthplace_state_changed(self, spinner, value):
+        if value == "Select State / Union Territory" or not value:
             return
         try:
             from core.places import list_indian_pincode_districts
             values = list_indian_pincode_districts(value)
-            self.pincode_district.values = values
-            self.pincode_district.text = "Select District"
-            self.pincode_district.disabled = not bool(values)
-            self.pincode_code.values = ()
-            self.pincode_code.text = "Select PIN Code"
-            self.pincode_code.disabled = True
+            self.birthplace_district.values = values
+            self.birthplace_district.text = "Select District"
+            self.birthplace_district.disabled = not bool(values)
+            self.birthplace_locality.values = ()
+            self.birthplace_locality.text = "Select Birthplace Locality"
+            self.birthplace_locality.disabled = True
             self.status.text = f"{len(values)} districts found in {value}."
         except Exception as exc:
             self.status.text = "District list unavailable: " + str(exc)[:120]
 
-    def _pincode_district_changed(self, spinner, value):
-        if value == "Select District":
+    def _birthplace_district_changed(self, spinner, value):
+        if value == "Select District" or not value:
             return
         try:
-            from core.places import list_indian_pincode_codes
-            values = list_indian_pincode_codes(self.pincode_state.text, value)
-            self.pincode_code.values = values
-            self.pincode_code.text = "Select PIN Code"
-            self.pincode_code.disabled = not bool(values)
-            self.status.text = f"{len(values)} PIN codes found in {value}."
-        except Exception as exc:
-            self.status.text = "PIN list unavailable: " + str(exc)[:120]
-
-    def _pincode_code_changed(self, spinner, value):
-        if value == "Select PIN Code" or not value:
-            return
-        if getattr(self, "_pincode_lookup_active", False):
-            return
-        self._pincode_lookup_active = True
-        self.status.text = "Finding post-office localities…"
-        threading.Thread(
-            target=self._lookup_pincode_worker, args=(value,), daemon=True
-        ).start()
-
-    def _lookup_pincode_worker(self, pin):
-        try:
-            from core.places import lookup_indian_pincode
-            places = lookup_indian_pincode(pin)
-            Clock.schedule_once(
-                lambda _dt, results=places, code=pin: self._show_pincode_results(code, results), 0
+            from core.places import list_indian_birthplaces
+            values = list_indian_birthplaces(self.birthplace_state.text, value)
+            self.birthplace_locality.values = values
+            self.birthplace_locality.text = "Select Birthplace Locality"
+            self.birthplace_locality.disabled = not bool(values)
+            self.status.text = (
+                f"{len(values)} birthplace localities found in {value}. "
+                "Choose the correct town or locality."
             )
         except Exception as exc:
-            message = str(exc)[:150]
-            Clock.schedule_once(
-                lambda _dt, error=message: self._pincode_lookup_failed(error), 0
-            )
+            self.status.text = "Birthplace list unavailable: " + str(exc)[:120]
 
-    def _pincode_lookup_failed(self, message):
-        self._pincode_lookup_active = False
-        self.status.text = "PIN code lookup failed: " + message
-
-    def _show_pincode_results(self, pin, places):
-        self._pincode_lookup_active = False
-        content = BoxLayout(orientation="vertical", spacing=dp(7), padding=dp(10))
-        content.add_widget(Label(
-            text="Select the actual birthplace locality for PIN " + pin,
-            size_hint_y=None, height=dp(42), color=(.15,.15,.2,1),
-            halign="center", valign="middle",
-        ))
-        scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
-        options = BoxLayout(orientation="vertical", spacing=dp(6), size_hint_y=None)
-        options.bind(minimum_height=options.setter("height"))
-        scroll.add_widget(options)
-        popup = Popup(
-            title="Indian PIN code results", content=content,
-            size_hint=(.94,.78), auto_dismiss=True,
-            separator_color=(.88,.70,.39,1),
-        )
-        self._pincode_popup = popup
-        content.add_widget(scroll)
-        for place in places:
-            item = Button(
-                text=place, size_hint_y=None, height=dp(48),
-                background_normal="", background_color=(.16,.17,.32,1),
-                color=(1,1,1,1), font_size="12sp",
-            )
-            item.bind(on_release=lambda _button, value=place: self._select_pincode_place(value))
-            options.add_widget(item)
-        popup.bind(on_dismiss=lambda *_: setattr(self, "_pincode_popup", None))
-        popup.open()
-        self.status.text = f"{len(places)} locality suggestion(s) found. Select the correct birthplace."
-
-    def _select_pincode_place(self, place):
-        # PIN suggestions include office type / delivery metadata for display.
-        # Strip postal metadata before passing the selected locality to geocoding.
-        from core.places import normalize_pincode_place
-        try:
-            query = normalize_pincode_place(place)
-        except ValueError as exc:
-            self.status.text = "Could not use selected PIN locality: " + str(exc)[:120]
+    def _birthplace_locality_changed(self, spinner, value):
+        if value == "Select Birthplace Locality" or not value:
             return
-        self.fields["place"].text = query
-        popup = getattr(self, "_pincode_popup", None)
-        if popup is not None:
-            popup.dismiss()
+        self.fields["place"].text = value
         self.status.text = (
-            "Selected birthplace: " + query
-            + " • Ready for online coordinate lookup."
+            "Birthplace selected: " + value
+            + " • Geographic coordinates will be resolved online when you generate the report."
         )
 
     def selected_lang(self):
