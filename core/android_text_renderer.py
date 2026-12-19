@@ -63,7 +63,7 @@ def script_font_runs(value, font_overrides=None):
         if targets[index] is not None:
             continue
         category = unicodedata.category(char)
-        if not char.isspace() and category[0] not in ("P", "S"):
+        if not char.isspace() and category[0] != "P":
             continue
         previous = next((targets[pos] for pos in range(index - 1, -1, -1)
                          if targets[pos]), None)
