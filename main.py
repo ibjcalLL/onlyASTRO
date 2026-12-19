@@ -376,7 +376,28 @@ class JyotiSangamApp(App):
         card.bind(pos=sync,size=sync)
         parent.add_widget(card)
         return card
+    def _update_birth_details_status(self):
+        """Show a simple completion count for the four shared Home birth fields."""
+        if not hasattr(self, "birth_details_status"):
+            return
+        values = {
+            "Name": getattr(self.fields.get("name"), "text", "").strip(),
+            "Date": getattr(self.fields.get("date"), "value", ""),
+            "Time": getattr(self.fields.get("time"), "value", ""),
+            "Birthplace": getattr(self.fields.get("place"), "text", "").strip(),
+        }
+        completed = sum(bool(value) for value in values.values())
+        missing = [label for label, value in values.items() if not value]
+        if not missing:
+            self.birth_details_status.text = "Birth details complete • You can continue to Kundali or Reports."
+            self.birth_details_status.color = (.55, .88, .68, 1)
+        else:
+            missing_text = ", ".join(missing)
+            self.birth_details_status.text = f"Birth details: {completed} of 4 completed • Still needed: {missing_text}"
+            self.birth_details_status.color = (.90, .78, .55, 1)
+
     def _switch_screen(self, name, *_):
+        self._update_birth_details_status()
         self.screen_manager.current=name
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key==name else (.16,.17,.32,1)
@@ -590,7 +611,7 @@ class JyotiSangamApp(App):
         nav=BoxLayout(size_hint=(None,None),height=dp(43),spacing=dp(6),padding=[0,0,dp(4),0])
         nav.bind(minimum_width=nav.setter("width"))
         self.screen_manager=ScreenManager()
-        nav_items=(("home","Home"),("insights","Insights"),("report","Reports"),("kundali","Kundali"),("history","History"),("settings","Settings"))
+        nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("matching","Matching"),("settings","Settings"))
         for name,label in nav_items:
             b=Button(text=label,size_hint=(None,None),size=(dp(104),dp(43)),font_size="11sp",bold=True,
                      background_normal="",background_color=(.88,.70,.39,1) if name=="home" else (.16,.17,.32,1),color=(1,1,1,1))
@@ -613,33 +634,6 @@ class JyotiSangamApp(App):
         intro_desc.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         intro.add_widget(intro_desc)
         intro.height=dp(110)
-        spec_card=self._make_card(home_content,color=(.10,.09,.21,1))
-        spec_card.add_widget(Label(
-            text="[b][color=F5D88B]APP SPECIFICATIONS & INNOVATIONS[/color][/b]",
-            markup=True, size_hint_y=None, height=dp(28), halign="left"))
-        spec_text = (
-            "• Comparative astrology: Vedic, Western, KP-inspired, Jaimini-inspired, "
-            "Vimshottari, D9, aspects, dignity and annual profection.\n"
-            "• Multi-method numerology with name numbers, life cycles and Lo Shu.\n"
-            "• Optional left- and right-hand photo references plus guided observations; photos are not automatically interpreted.\n"
-            "• Unified comparison tables, evidence coverage, transparent limitations and remedies.\n"
-            "• Annual/monthly and long-range forecasts with practical action guidance.\n"
-            "• English, বাংলা and हिन्दी reports; Sanskrit mantras use Devanagari script."
-        )
-        spec_body=Label(text=apply_script_fonts(spec_text),markup=True,color=(.84,.89,.97,1),font_size="11sp",
-                        size_hint_y=None,height=dp(200),halign="left",valign="top")
-        spec_body.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
-        spec_card.add_widget(spec_body)
-        spec_card.height=dp(270)
-
-        mode_card=self._make_card(home_content,color=(.16,.12,.30,1))
-        mode_card.add_widget(Label(text="[b][color=F5D88B]LOCATION & CONNECTIVITY MODE[/color][/b]",
-                                   markup=True,size_hint_y=None,height=dp(28),halign="left"))
-        self.location_note=Label(text="Online lookup is required to resolve birthplace coordinates and local birth time.",color=(.82,.87,.96,1),font_size="10sp",size_hint_y=None,height=dp(48),halign="left",valign="middle")
-        self.location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
-        mode_card.add_widget(self.location_note)
-        mode_card.height=dp(112)
-
         form_card=self._make_card(home_content,color=(.10,.09,.21,1))
         form_card.bind(minimum_height=form_card.setter("height"))
         form_card.add_widget(Label(text="[b][color=F5D88B]BIRTH DETAILS[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
@@ -761,8 +755,11 @@ class JyotiSangamApp(App):
         kundali_button.bind(on_press=lambda *_: self._switch_screen("kundali"))
         report_button = Button(text="Open Report Dashboard", size_hint_y=None, height=dp(48), background_normal="", background_color=(.22,.30,.48,1), color=(1,1,1,1), bold=True)
         report_button.bind(on_press=lambda *_: self._switch_screen("report"))
+        self.birth_details_status = Label(text="Birth details: 0 of 4 required fields completed.", color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None, height=dp(30), halign="center", valign="middle")
+        home_actions.add_widget(self.birth_details_status)
         home_actions.add_widget(kundali_button); home_actions.add_widget(report_button)
-        home_actions.height = dp(142)
+        home_actions.height = dp(174)
+        self._update_birth_details_status()
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")
         add_dashamahavidya_watermark(report_screen)
@@ -799,12 +796,13 @@ class JyotiSangamApp(App):
         self.generate_btn.bind(on_press=self.generate)
         report_setup.add_widget(self.generate_btn)
         report_setup.bind(minimum_height=report_setup.setter("height"))
-        report_setup.height=dp(300)
         report_actions=BoxLayout(size_hint_y=None,height=dp(38),spacing=dp(6))
         copy=Button(text="Copy text",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
         pdf_button=Button(text="PDF (optional)",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         pdf_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(pdf_button)
+        history_button=Button(text="Report history",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
+        history_button.bind(on_press=self.show_history); report_actions.add_widget(history_button)
         report_box.add_widget(report_actions)
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
         report_card.add_widget(Label(text="[b][color=F5D88B]REPORT • NORMAL TEXT VIEW[/color][/b]",markup=True,
@@ -841,6 +839,14 @@ class JyotiSangamApp(App):
              ("PREMIUM REPORT EXPERIENCE","Generate multilingual reports with detailed charts, annual and monthly forecasts, five-year outlook, remedies and practical action plans.")],
             ("Return to Home","home"))
         self._build_kundali_dashboard()
+        self._build_info_dashboard("matching","HOROSCOPE MATCHING",
+            "A separate bride-and-groom compatibility workspace. Matching is based on traditional astrological indicators and should be treated as cultural guidance, not a guarantee of relationship outcomes.",
+            [("BRIDE DETAILS","Enter the bride’s name, date, time and birthplace in the dedicated matching workflow."),
+             ("GROOM DETAILS","Enter the groom’s name, date, time and birthplace independently."),
+             ("ASHTAKOOTA / GUNA MILAN","A traditional score out of 36, with the individual Koota factors explained."),
+             ("ADDITIONAL COMPATIBILITY","Manglik indications, Moon sign and Nakshatra, seventh-house and Navamsa considerations."),
+             ("INTERPRETATION","A balanced summary of strengths, possible areas of adjustment and traditional considerations. No score should be treated as a guarantee.")],
+            ("Return to Home","home"))
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A compact control centre for language, connectivity and privacy.",
             [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
