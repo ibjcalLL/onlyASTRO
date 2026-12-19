@@ -1534,7 +1534,6 @@ class JyotiSangamApp(App):
         reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else
                         self.reading_type.selected_value if detailed_scope else "Integrated reading")
         data["kundali_mode"] = bool(getattr(self, "_kundali_mode_requested", False))
-        self._kundali_mode_requested = False
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
         data["forecast_year"] = int(self.forecast_year.selected_value) if hasattr(self, "forecast_year") else datetime.now().year
@@ -1576,6 +1575,7 @@ class JyotiSangamApp(App):
                 return
             data[hand + "_palm_photo"] = photo_path
 
+        self._kundali_mode_requested = False
         data["left_palm"] = {
             key: widget.text for key, widget in self.palm_fields["left"].items()
         } if hasattr(self, "palm_fields") else {}
