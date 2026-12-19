@@ -1164,7 +1164,6 @@ class JyotiSangamApp(App):
                 lat, lon, place_label = resolve_birthplace(data.get("place", ""))
                 utc = local_to_utc(
                     data["date"], data["time"], lat, lon, place_label,
-                    utc_offset_hours=utc_offset,
                 )
                 stage = "calculating astrology"
                 chart = calculate_chart(utc, lat, lon)
