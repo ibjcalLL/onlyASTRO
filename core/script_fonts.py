@@ -1,6 +1,8 @@
 """Apply script-specific Noto UI fonts to mixed-language Kivy markup."""
 import unicodedata
 
+from core.indic_languages import SCRIPT_RANGES as INDIC_SCRIPT_RANGES
+
 SCRIPT_FONT_NAMES = {
     "Arabic": "JyotiArabic",
     "Bengali": "JyotiBengali",
@@ -16,20 +18,7 @@ SCRIPT_FONT_NAMES = {
     "Telugu": "JyotiTelugu",
 }
 
-SCRIPT_RANGES = (
-    ("Arabic", ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF))),
-    ("Bengali", ((0x0980, 0x09FF),)),
-    ("Devanagari", ((0x0900, 0x097F), (0x1CD0, 0x1CFF), (0xA8E0, 0xA8FF))),
-    ("Gujarati", ((0x0A80, 0x0AFF),)),
-    ("Gurmukhi", ((0x0A00, 0x0A7F),)),
-    ("Kannada", ((0x0C80, 0x0CFF),)),
-    ("Malayalam", ((0x0D00, 0x0D7F),)),
-    ("MeeteiMayek", ((0xABC0, 0xABFF),)),
-    ("OlChiki", ((0x1C50, 0x1C7F),)),
-    ("Oriya", ((0x0B00, 0x0B7F),)),
-    ("Tamil", ((0x0B80, 0x0BFF),)),
-    ("Telugu", ((0x0C00, 0x0C7F),)),
-)
+SCRIPT_RANGES = tuple(INDIC_SCRIPT_RANGES.items())
 
 
 def _font_for_char(char):
