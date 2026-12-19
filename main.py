@@ -32,6 +32,7 @@ from core.report_modes import build_overall_prediction, build_numerology_report,
 from core.output_localization import localize_report_output
 from core.report_export import export_pdf
 from core.special_comparative_report import build_special_comparative_report
+from core.traditional_remedy_report import build_traditional_remedy_report
 
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 
@@ -516,7 +517,7 @@ class JyotiSangamApp(App):
         palm_photo_card.disabled = True
         self.palm_photo_card = palm_photo_card
         form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.report_mode=ReportModeSelector(values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction"),height=dp(48))
+        self.report_mode=ReportModeSelector(values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction","Traditional Remedies & Guidance"),height=dp(48))
         self.report_mode.bind(text=self._update_report_mode)
         form_card.add_widget(self.report_mode)
         self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
@@ -781,6 +782,7 @@ class JyotiSangamApp(App):
 
     def _update_report_mode(self, spinner, value):
         detailed = value == "Details Report"
+        remedy_only = value == "Traditional Remedies & Guidance"
         forecast = value in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
         self.report_type_panel.height = dp(78) if detailed else dp(0)
         self.report_type_panel.opacity = 1 if detailed else 0
@@ -788,7 +790,10 @@ class JyotiSangamApp(App):
         self.forecast_panel.height = dp(116) if forecast else dp(0)
         self.forecast_panel.opacity = 1 if forecast else 0
         self.forecast_panel.disabled = not forecast
-        if not detailed: self.reading_type.text = "Integrated reading"
+        if remedy_only:
+            self.reading_type.text = "Traditional Remedies & Guidance"
+        elif not detailed:
+            self.reading_type.text = "Integrated reading"
         if value in ("Yearly Predictions - current year", "Advanced Forecast - Next 5 year Prediction"):
             self.forecast_period.text = "Yearly"
         elif value == "Monthly Prediction - current year":
@@ -1025,7 +1030,9 @@ class JyotiSangamApp(App):
         forecast_scope = selected_scope in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
         detailed_scope = selected_scope == "Details Report"
         mode = "Overall prediction" if selected_scope == "Overall Prediction" else "Detailed report"
-        reading_type = self.reading_type.text if detailed_scope else "Integrated reading"
+        remedy_only_scope = selected_scope == "Traditional Remedies & Guidance"
+        reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else
+                        self.reading_type.text if detailed_scope else "Integrated reading")
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
         data["forecast_year"] = int(self.forecast_year.text) if hasattr(self, "forecast_year") else datetime.now().year
@@ -1043,7 +1050,7 @@ class JyotiSangamApp(App):
                 except ValueError:
                     datetime.strptime(data["time"], "%H:%M")
                     data["time"] += ":00"
-            if mode == "Overall prediction" or reading_type in ("Integrated reading", "Astrology"):
+            if mode == "Overall prediction" or reading_type in ("Integrated reading", "Astrology", "Traditional Remedies & Guidance"):
                 if not data.get("time"):
                     raise ValueError("Enter birth time in HH:MM or HH:MM:SS format.")
                 if not data.get("place"):
@@ -1096,7 +1103,7 @@ class JyotiSangamApp(App):
 
             astrology_required = (
                 mode == "Overall prediction" or data.get("forecast_scope") or
-                reading_type in ("Integrated reading", "Astrology", "Comparative Integrated Predictions")
+                reading_type in ("Integrated reading", "Astrology", "Comparative Integrated Predictions", "Traditional Remedies & Guidance")
             )
             if astrology_required:
                 stage = "resolving birthplace"
@@ -1124,6 +1131,8 @@ class JyotiSangamApp(App):
                     start_year=data.get("forecast_year"), years=data.get("forecast_years", 1),
                     forecast_kind=data.get("forecast_period", "yearly"),
                 )
+            elif reading_type == "Traditional Remedies & Guidance":
+                section = build_traditional_remedy_report(chart, code)
             elif mode == "Overall prediction":
                 section = build_overall_prediction(chart, numerology, palm_inputs, remedy_list, code)
                 section += "\n\n" + build_future_forecast(
@@ -1160,7 +1169,7 @@ class JyotiSangamApp(App):
             )
             if reading_type == "Comparative Integrated Predictions":
                 section = special_comparison
-            elif not data.get("forecast_scope"):
+            elif reading_type != "Traditional Remedies & Guidance" and not data.get("forecast_scope"):
                 section += "\n\n" + special_comparison
             section = localize_report_output(section, code)
 
