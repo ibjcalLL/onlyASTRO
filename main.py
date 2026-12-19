@@ -178,7 +178,7 @@ class JyotiSangamApp(App):
         # App access is available without a network. Online lookup is the default,
         # while the user may switch to the bundled offline location gazetteer.
         if hasattr(self, "status"):
-            self.status.text = "Ready • Online mode is default; Offline mode is available."
+            self.status.text = "Ready • Online birthplace lookup is enabled."
         if hasattr(self, "outer_manager") and not getattr(self, "_welcome_shown", False):
             self._welcome_shown = True
             Clock.schedule_once(lambda dt: self._begin_welcome(), .15)
@@ -388,11 +388,10 @@ class JyotiSangamApp(App):
         mode_card=self._make_card(home_content,color=(.16,.12,.30,1))
         mode_card.add_widget(Label(text="[b][color=F5D88B]LOCATION & CONNECTIVITY MODE[/color][/b]",
                                    markup=True,size_hint_y=None,height=dp(28),halign="left"))
-        self.location_mode=Spinner(text="Online",values=("Online","Offline"),
-                                   size_hint_y=None,height=dp(44),background_normal="",
-                                   background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="13sp")
-        self.location_mode.bind(text=self._update_location_mode)
-        mode_card.add_widget(self.location_mode)
+        self.location_note=Label(text="Online lookup is required to resolve birthplace coordinates and local birth time.",color=(.82,.87,.96,1),font_size="10sp",size_hint_y=None,height=dp(48),halign="left",valign="middle")
+        self.location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+        mode_card.add_widget(self.location_note)
+        mode_card.height=dp(112)
         self.location_note=Label(text="",color=(.82,.87,.96,1),font_size="10sp",
                                  size_hint_y=None,height=dp(48),halign="left",valign="middle")
         self.location_note.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
@@ -472,7 +471,7 @@ class JyotiSangamApp(App):
         palm_photo_card.disabled = True
         self.palm_photo_card = palm_photo_card
         form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.report_mode=Spinner(text="Overall prediction",values=("Kundali Reading","Overall prediction","Details prediction","Yearly Forecast","Monthly Forecast","All 5-Year Forecast Prediction"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="12sp")
+        self.report_mode=Spinner(text="Overall Prediction",values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="12sp",option_cls=SpinnerOption)
         self.report_mode.bind(text=self._update_report_mode)
         form_card.add_widget(self.report_mode)
         self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
@@ -552,8 +551,8 @@ class JyotiSangamApp(App):
             ("Return to Home","home"))
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A compact control centre for language, connectivity and privacy.",
-            [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
-             ("ONLINE & OFFLINE EXPERIENCE","Online place lookup is the default. Offline mode uses the bundled city gazetteer or manually entered coordinates; offline time-zone handling is approximate."),
+            [("LANGUAGE","Choose English, Bengali or Hindi reports, or generate all three together."),
+             ("ONLINE BIRTHPLACE LOOKUP","Online lookup resolves the birthplace and local birth time. An active internet connection is required for astrology-based reports."),
              ("PRIVACY & REPORT HISTORY","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
             ("Back to Home","home"))
         root.add_widget(self.screen_manager)
@@ -588,7 +587,7 @@ class JyotiSangamApp(App):
         self.footer_message.bind(pos=lambda inst,*_:setattr(self.footer_message_bg,"pos",inst.pos), size=lambda inst,*_:setattr(self.footer_message_bg,"size",inst.size))
         root.add_widget(self.footer_message)
         Clock.schedule_interval(self._rotate_footer_message, 4.0)
-        self.status=Label(text="Ready • Online mode is default; Offline mode is available.",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
+        self.status=Label(text="Ready • Online birthplace lookup is enabled.",size_hint_y=None,height=dp(38),color=PALETTE["muted"],font_size="10sp",halign="center",valign="middle")
         self.status.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         root.add_widget(self.status)
         self.outer_manager = ScreenManager(transition=NoTransition())
@@ -617,7 +616,7 @@ class JyotiSangamApp(App):
             else:
                 self.footer_message.text = message
 
-    # Astrology-based reports resolve birthplace online or from the offline gazetteer.
+    # Astrology-based reports require online birthplace resolution.
     def _update_language_spinner_font(self, spinner, value):
         # Keep dropdown choices legible in Latin and render the selected native
         # script label with Android's shaping engine beside the selector.
@@ -667,8 +666,8 @@ class JyotiSangamApp(App):
             self.status.text = "Location mode: " + value + "."
 
     def _update_report_mode(self, spinner, value):
-        detailed = value in ("Kundali Reading", "Details prediction")
-        forecast = value in ("Yearly Forecast", "Monthly Forecast", "All 5-Year Forecast Prediction")
+        detailed = value == "Details Report"
+        forecast = value in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
         self.report_type_panel.height = dp(78) if detailed else dp(0)
         self.report_type_panel.opacity = 1 if detailed else 0
         self.report_type_panel.disabled = not detailed
@@ -676,8 +675,12 @@ class JyotiSangamApp(App):
         self.forecast_panel.opacity = 1 if forecast else 0
         self.forecast_panel.disabled = not forecast
         if not detailed: self.reading_type.text = "Integrated reading"
-        if value == "Yearly Forecast": self.forecast_period.text = "Yearly"
-        elif value == "Monthly Forecast": self.forecast_period.text = "Monthly"
+        if value in ("Yearly Predictions - current year", "Advanced Forecast - Next 5 year Prediction"):
+            self.forecast_period.text = "Yearly"
+        elif value == "Monthly Prediction - current year":
+            self.forecast_period.text = "Monthly"
+        if hasattr(self, "status"):
+            self.status.text = "Report scope selected: " + value + "."
 
     def _update_reading_type(self, spinner, value):
         if hasattr(self, "status"):
@@ -718,7 +721,8 @@ class JyotiSangamApp(App):
                 if not getattr(self, "_palm_photo_result_bound", False):
                     activity.bind(on_activity_result=self._on_android_photo_result)
                     self._palm_photo_result_bound = True
-                activity.startActivityForResult(intent, 0x4A53)
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                PythonActivity.mActivity.startActivityForResult(intent, 0x4A53)
                 return
             from plyer import filechooser
             filechooser.open_file(
@@ -904,10 +908,10 @@ class JyotiSangamApp(App):
     def generate(self,*_):
         data={k:v.text.strip() for k,v in self.fields.items()}
         selected_scope = self.report_mode.text
-        forecast_scope = selected_scope in ("Yearly Forecast", "Monthly Forecast", "All 5-Year Forecast Prediction")
-        detailed_scope = selected_scope in ("Kundali Reading", "Details prediction")
-        mode = "Overall prediction" if selected_scope == "Overall prediction" else "Detailed report"
-        reading_type = ("Astrology" if selected_scope == "Kundali Reading" else self.reading_type.text) if detailed_scope else "Integrated reading"
+        forecast_scope = selected_scope in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
+        detailed_scope = selected_scope == "Details Report"
+        mode = "Overall prediction" if selected_scope == "Overall Prediction" else "Detailed report"
+        reading_type = self.reading_type.text if detailed_scope else "Integrated reading"
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
         data["forecast_year"] = int(self.forecast_year.text) if hasattr(self, "forecast_year") else datetime.now().year
@@ -949,7 +953,7 @@ class JyotiSangamApp(App):
                 return
             data[hand + "_palm_photo"] = photo_path
 
-        data["location_mode"] = self.location_mode.text if hasattr(self, "location_mode") else "Online"
+        data["location_mode"] = "Online"
         data["left_palm"] = {
             key: widget.text for key, widget in self.palm_fields["left"].items()
         } if hasattr(self, "palm_fields") else {}
@@ -959,7 +963,7 @@ class JyotiSangamApp(App):
         data["reading_type"] = reading_type
         data["report_mode"] = mode
         data["forecast_scope"] = forecast_scope
-        data["forecast_years"] = 5 if selected_scope == "All 5-Year Forecast Prediction" else 1
+        data["forecast_years"] = 5 if selected_scope == "Advanced Forecast - Next 5 year Prediction" else 1
         self.generate_btn.disabled=True
         self.status.text="Calculating report • " + data["location_mode"] + " mode…"
         threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode,reading_type),daemon=True).start()
