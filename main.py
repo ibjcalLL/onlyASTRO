@@ -151,6 +151,109 @@ class ReportModeSelector(Button):
             callback(self, value)
 
 
+
+class BirthDateSelector(Button):
+    """Popup day/month/year selector; stores the date as ISO YYYY-MM-DD."""
+    def __init__(self, **kwargs):
+        self.value = ""
+        self._popup = None
+        kwargs.setdefault("text", "Choose date    ▾")
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(48))
+        kwargs.setdefault("background_normal", "")
+        kwargs.setdefault("background_down", "")
+        kwargs.setdefault("background_color", (.16, .17, .32, 1))
+        kwargs.setdefault("color", (1, 1, 1, 1))
+        kwargs.setdefault("font_size", "13sp")
+        super().__init__(**kwargs)
+        self.bind(on_release=self.open_picker)
+
+    def open_picker(self, *_):
+        if self._popup is not None:
+            return
+        today = datetime.now().date()
+        panel = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
+        selectors = BoxLayout(orientation="horizontal", spacing=dp(8), size_hint_y=None, height=dp(50))
+        day = Spinner(text="DD", values=tuple(f"{v:02d}" for v in range(1, 32)), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
+        month = Spinner(text="MM", values=tuple(f"{v:02d}" for v in range(1, 13)), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
+        year = Spinner(text="YYYY", values=tuple(str(v) for v in range(today.year, 1899, -1)), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
+        if self.value:
+            parsed = datetime.strptime(self.value, "%Y-%m-%d")
+            day.text, month.text, year.text = f"{parsed.day:02d}", f"{parsed.month:02d}", str(parsed.year)
+        selectors.add_widget(day); selectors.add_widget(month); selectors.add_widget(year)
+        panel.add_widget(Label(text="Select day, month and year", color=(.88,.91,.98,1), size_hint_y=None, height=dp(30), font_size="13sp"))
+        panel.add_widget(selectors)
+        confirm = Button(text="Use this date", size_hint_y=None, height=dp(48), background_normal="", background_color=(.48,.34,.20,1), color=(1,1,1,1))
+        panel.add_widget(confirm)
+        popup = Popup(title="Date of Birth", content=panel, size_hint=(.92,None), height=dp(230), auto_dismiss=True, separator_color=(.88,.70,.39,1))
+        self._popup = popup
+        def apply_date(*_):
+            try:
+                parsed = datetime.strptime(f"{year.text}-{month.text}-{day.text}", "%Y-%m-%d")
+                if parsed.date() > today:
+                    raise ValueError("Date cannot be in the future")
+            except ValueError:
+                confirm.text = "Choose a valid date"
+                return
+            self.value = parsed.strftime("%Y-%m-%d")
+            self.text = parsed.strftime("%d %b %Y") + "    ▾"
+            popup.dismiss()
+        confirm.bind(on_release=apply_date)
+        popup.bind(on_dismiss=lambda *_: setattr(self, "_popup", None))
+        popup.open()
+
+
+class BirthTimeSelector(Button):
+    """12-hour dropdown time selector; stores canonical 24-hour HH:MM:SS."""
+    def __init__(self, **kwargs):
+        self.value = ""
+        self._popup = None
+        kwargs.setdefault("text", "Choose time    ▾")
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(48))
+        kwargs.setdefault("background_normal", "")
+        kwargs.setdefault("background_down", "")
+        kwargs.setdefault("background_color", (.16, .17, .32, 1))
+        kwargs.setdefault("color", (1, 1, 1, 1))
+        kwargs.setdefault("font_size", "13sp")
+        super().__init__(**kwargs)
+        self.bind(on_release=self.open_picker)
+
+    def open_picker(self, *_):
+        if self._popup is not None:
+            return
+        panel = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
+        selectors = BoxLayout(orientation="horizontal", spacing=dp(8), size_hint_y=None, height=dp(50))
+        hour = Spinner(text="Hour", values=tuple(f"{v:02d}" for v in range(1,13)), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
+        minute = Spinner(text="Minute", values=tuple(f"{v:02d}" for v in range(60)), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
+        period = Spinner(text="AM/PM", values=("AM","PM"), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="13sp")
+        if self.value:
+            parsed = datetime.strptime(self.value, "%H:%M:%S")
+            hour.text = f"{(parsed.hour % 12) or 12:02d}"
+            minute.text = f"{parsed.minute:02d}"
+            period.text = "PM" if parsed.hour >= 12 else "AM"
+        selectors.add_widget(hour); selectors.add_widget(minute); selectors.add_widget(period)
+        panel.add_widget(Label(text="Select birth time (12-hour clock)", color=(.88,.91,.98,1), size_hint_y=None, height=dp(30), font_size="13sp"))
+        panel.add_widget(selectors)
+        confirm = Button(text="Use this time", size_hint_y=None, height=dp(48), background_normal="", background_color=(.48,.34,.20,1), color=(1,1,1,1))
+        panel.add_widget(confirm)
+        popup = Popup(title="Time of Birth", content=panel, size_hint=(.92,None), height=dp(230), auto_dismiss=True, separator_color=(.88,.70,.39,1))
+        self._popup = popup
+        def apply_time(*_):
+            if hour.text == "Hour" or minute.text == "Minute" or period.text == "AM/PM":
+                confirm.text = "Choose hour, minute and AM/PM"
+                return
+            h = int(hour.text) % 12
+            if period.text == "PM":
+                h += 12
+            self.value = f"{h:02d}:{int(minute.text):02d}:00"
+            self.text = f"{hour.text}:{minute.text} {period.text}    ▾"
+            popup.dismiss()
+        confirm.bind(on_release=apply_time)
+        popup.bind(on_dismiss=lambda *_: setattr(self, "_popup", None))
+        popup.open()
+
+
 def _welcome_script_widget(app, text, filename, font_size, size_hint_y, color, script_font, bold=False):
     """Use Android TextView shaping for welcome mantras; retain a desktop fallback."""
     try:
@@ -522,16 +625,18 @@ class JyotiSangamApp(App):
         form.bind(minimum_height=form.setter("height"))
         self.fields={}
         for key,hint,default in [
-            ("name","Name",""),("date","Date of Birth (YYYY-MM-DD)",""),
-            ("time","Time of Birth (HH:MM:SS, 24h)",""),("place","Place of Birth (City, Country)","")]:
+            ("name","Name",""),("date","Date of Birth",""),
+            ("time","Time of Birth",""),("place","Place of Birth (City, Country)","")]:
             field_label=Label(text=hint,color=(.88,.91,.98,1),halign="left",valign="middle",font_size="12sp",size_hint_y=None,height=dp(28) if compact_layout else 1)
             field_label.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
-            field=TextInput(text=default,multiline=False,write_tab=False,size_hint_y=None,height=dp(48),background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
-            self.fields[key]=field
-            if compact_layout:
-                form.add_widget(field_label); form.add_widget(field)
+            if key == "date":
+                field = BirthDateSelector()
+            elif key == "time":
+                field = BirthTimeSelector()
             else:
-                form.add_widget(field_label); form.add_widget(field)
+                field=TextInput(text=default,multiline=False,write_tab=False,size_hint_y=None,height=dp(48),background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
+            self.fields[key]=field
+            form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
         self.current_location_btn = Button(
             text="◎  Suggest current location as birthplace",
@@ -1361,7 +1466,7 @@ class JyotiSangamApp(App):
         Clock.schedule_once(receive_image, .05)
 
     def generate(self,*_):
-        data={k:v.text.strip() for k,v in self.fields.items()}
+        data={k:getattr(v, "value", v.text).strip() for k,v in self.fields.items()}
         selected_scope = self.report_mode.selected_value
         forecast_scope = selected_scope in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
         detailed_scope = selected_scope == "Details Report"
