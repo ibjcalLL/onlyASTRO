@@ -48,28 +48,35 @@ PALETTE = {
     "ivory": (.97, .95, .89, 1),
     "muted": (.76, .81, .94, 1),
 }
-FONT_BENGALI = "assets/fonts/NotoSansBengali.ttf"
-FONT_DEVANAGARI = "assets/fonts/NotoSansDevanagari.ttf"
+FONT_BENGALI = "assets/fonts/NotoSansBengaliUI.ttf"
+FONT_DEVANAGARI = "assets/fonts/NotoSansDevanagariUI.ttf"
 FONT_SANSKRIT = "assets/fonts/NotoSerifDevanagari.ttf"
 FONT_LATIN = "assets/fonts/NotoSans.ttf"
 
 def register_ui_fonts():
-    if os.path.isfile(FONT_BENGALI):
-        LabelBase.register(name="JyotiBengali", fn_regular=FONT_BENGALI)
-    else:
-        print("JYOTISANGAM_FONT_MISSING Bengali: " + FONT_BENGALI, flush=True)
-    if os.path.isfile(FONT_DEVANAGARI):
-        LabelBase.register(name="JyotiDevanagari", fn_regular=FONT_DEVANAGARI)
-    else:
-        print("JYOTISANGAM_FONT_MISSING Devanagari: " + FONT_DEVANAGARI, flush=True)
-    if os.path.isfile(FONT_SANSKRIT):
-        LabelBase.register(name="JyotiSanskrit", fn_regular=FONT_SANSKRIT)
-    else:
-        print("JYOTISANGAM_FONT_MISSING Sanskrit: " + FONT_SANSKRIT, flush=True)
-    if os.path.isfile(FONT_LATIN):
-        LabelBase.register(name="JyotiLatin", fn_regular=FONT_LATIN)
-    else:
-        print("JYOTISANGAM_FONT_MISSING Latin: " + FONT_LATIN, flush=True)
+    """Register script-specific Noto UI faces with document-font fallbacks."""
+    fonts = {
+        "JyotiArabic": ("assets/fonts/NotoSansArabicUI.ttf", "assets/fonts/NotoSansArabic.ttf"),
+        "JyotiBengali": (FONT_BENGALI, "assets/fonts/NotoSansBengali.ttf"),
+        "JyotiDevanagari": (FONT_DEVANAGARI, "assets/fonts/NotoSansDevanagari.ttf"),
+        "JyotiGujarati": ("assets/fonts/NotoSansGujaratiUI.ttf", "assets/fonts/NotoSansGujarati.ttf"),
+        "JyotiGurmukhi": ("assets/fonts/NotoSansGurmukhiUI.ttf", "assets/fonts/NotoSansGurmukhi.ttf"),
+        "JyotiKannada": ("assets/fonts/NotoSansKannadaUI.ttf", "assets/fonts/NotoSansKannada.ttf"),
+        "JyotiMalayalam": ("assets/fonts/NotoSansMalayalamUI.ttf", "assets/fonts/NotoSansMalayalam.ttf"),
+        "JyotiMeeteiMayek": ("assets/fonts/NotoSansMeeteiMayek.ttf",),
+        "JyotiOlChiki": ("assets/fonts/NotoSansOlChiki.ttf",),
+        "JyotiOriya": ("assets/fonts/NotoSansOriyaUI.ttf", "assets/fonts/NotoSansOriya.ttf"),
+        "JyotiTamil": ("assets/fonts/NotoSansTamilUI.ttf", "assets/fonts/NotoSansTamil.ttf"),
+        "JyotiTelugu": ("assets/fonts/NotoSansTeluguUI.ttf", "assets/fonts/NotoSansTelugu.ttf"),
+        "JyotiSanskrit": (FONT_SANSKRIT,),
+        "JyotiLatin": (FONT_LATIN,),
+    }
+    for family, candidates in fonts.items():
+        font_path = next((path for path in candidates if os.path.isfile(path)), None)
+        if font_path:
+            LabelBase.register(name=family, fn_regular=font_path)
+        else:
+            print("JYOTISANGAM_FONT_MISSING " + family + ": " + ", ".join(candidates), flush=True)
 
 
 class ScriptSpinnerOption(SpinnerOption):
