@@ -48,6 +48,25 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         self.assertEqual(runs[0][0], 0)
         self.assertEqual(runs[0][1], len(mantra))
 
+    def test_dashboard_footer_uses_bengali_ui_font_override(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+        self.assertIn(
+            'script_font_overrides={"Bengali": "NotoSansBengaliUI.ttf"}',
+            source,
+        )
+
+    def test_footer_bengali_script_override_keeps_full_message_in_one_run(self):
+        footer = "সব একসাথে: জ্যোতিষ, সংখ্যাতত্ত্ব, হস্তরেখা"
+        runs = script_font_runs(
+            footer, {"Bengali": "NotoSansBengaliUI.ttf"}
+        )
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0][2], "NotoSansBengaliUI.ttf")
+        self.assertEqual(runs[0][0], 0)
+        self.assertEqual(runs[0][1], len(footer))
+
     def test_long_reports_are_split_at_paragraph_boundaries(self):
         pages = split_markup_pages("a" * 10 + "\n" + "b" * 10 + "\n" + "c" * 10, max_chars=12)
         self.assertEqual(pages, ["a" * 10, "b" * 10, "c" * 10])
