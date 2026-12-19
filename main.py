@@ -34,6 +34,7 @@ from core.report_export import export_pdf
 from core.special_comparative_report import build_special_comparative_report
 from core.traditional_remedy_report import build_traditional_remedy_report
 from core.kundali_report import build_kundali_report
+from core.remedy_catalog import YANTRAS, MANTRAS
 
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 
@@ -531,6 +532,110 @@ class JyotiSangamApp(App):
         outer.add_widget(scroll)
         screen.add_widget(outer)
         self.screen_manager.add_widget(screen)
+    def _build_remedy_dashboard(self):
+        """Dedicated reference dashboard for traditional Yantras and Mantras."""
+        screen = Screen(name="remedy")
+        add_dashamahavidya_watermark(screen)
+        outer = BoxLayout(orientation="vertical", spacing=dp(8), padding=[dp(2), dp(4)])
+        self._add_brand_intro(outer)
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(3))
+        content = BoxLayout(orientation="vertical", spacing=dp(12), size_hint_y=None,
+                            padding=[dp(6), dp(8)])
+        content.bind(minimum_height=content.setter("height"))
+        intro = self._make_card(content, color=(.16,.12,.30,1))
+        intro.add_widget(Label(
+            text="[b][color=F5D88B]REMEDY: YANTRA AND MANTRA[/color][/b]",
+            markup=True, size_hint_y=None, height=dp(38), font_size="16sp"))
+        intro.add_widget(Label(
+            text="Explore traditional devotional diagrams and sacred recitations, with their customary purposes, uses and respectful practice guidance.",
+            color=(.86,.90,.97,1), font_size="12sp", size_hint_y=None,
+            height=dp(68), halign="left", valign="middle"))
+        intro.height = dp(126)
+        for label, description, key in (
+            ("All Yantras list", "Browse each Yantra with its traditional purpose, devotional use and general worship process.", "yantra"),
+            ("All Mantras list", "Browse each Mantra in Sanskrit, Bengali script and English Roman transliteration, followed by purpose and chanting guidance.", "mantra"),
+        ):
+            card = self._make_card(content, color=(.10,.09,.21,1))
+            card.add_widget(Label(text="[b][color=F5D88B]" + label.upper() + "[/color][/b]",
+                                  markup=True, size_hint_y=None, height=dp(30),
+                                  font_size="14sp", halign="left"))
+            body = Label(text=description, color=(.84,.89,.97,1), font_size="12sp",
+                         size_hint_y=None, height=dp(58), halign="left", valign="middle")
+            body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+            card.add_widget(body)
+            button = Button(text=label, size_hint_y=None, height=dp(50),
+                            background_normal="", background_color=(.88,.70,.39,1),
+                            color=(.08,.08,.12,1), bold=True)
+            button.bind(on_press=lambda _button, kind=key: self._open_remedy_catalog(kind))
+            card.add_widget(button)
+            card.bind(minimum_height=card.setter("height"))
+            card.height = dp(150)
+        note = self._make_card(content, color=(.16,.12,.30,1))
+        note.add_widget(Label(
+            text="TRADITION AND RESPONSIBLE USE", color=(.96,.84,.55,1),
+            size_hint_y=None, height=dp(28), font_size="12sp", bold=True))
+        note.add_widget(Label(
+            text="This is a curated reference, not an exhaustive catalogue of every regional or lineage-specific form. Spellings, pronunciation, ritual rules and procedures can differ. Advanced tantric rites and formal yantra installation should be learned from a qualified tradition-holder. These practices are spiritual and cultural guidance, not guaranteed outcomes or medical, legal or financial treatment.",
+            color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
+            height=dp(112), halign="left", valign="middle"))
+        note.height = dp(150)
+        scroll.add_widget(content)
+        outer.add_widget(scroll)
+        screen.add_widget(outer)
+        self.screen_manager.add_widget(screen)
+
+    def _open_remedy_catalog(self, kind):
+        """Open a scrollable, readable catalogue without leaving the dashboard."""
+        is_mantra = kind == "mantra"
+        entries = MANTRAS if is_mantra else YANTRAS
+        title = "All Mantras list" if is_mantra else "All Yantras list"
+        panel = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
+        listing = BoxLayout(orientation="vertical", spacing=dp(10), size_hint_y=None)
+        listing.bind(minimum_height=listing.setter("height"))
+        for index, entry in enumerate(entries, 1):
+            card = self._make_card(listing, padding=dp(12), spacing=dp(7),
+                                   color=(.10,.09,.21,1))
+            card.add_widget(Label(
+                text="[b][color=F5D88B]" + str(index) + ". " + entry["name"] + "[/color][/b]",
+                markup=True, size_hint_y=None, height=dp(34), font_size="14sp",
+                halign="left", valign="middle"))
+            if is_mantra:
+                for label, key, font in (
+                    ("SANSKRIT", "sanskrit", "JyotiSanskrit"),
+                    ("বাংলা (BENGALI)", "bengali", "JyotiBengali"),
+                    ("ENGLISH ROMAN", "roman", "JyotiLatin"),
+                ):
+                    card.add_widget(Label(
+                        text="[b][color=E8C879]" + label + "[/color][/b]",
+                        markup=True, size_hint_y=None, height=dp(24),
+                        font_size="11sp", halign="left"))
+                    script = Label(text=entry[key], font_name=font,
+                                   color=(.98,.95,.88,1), font_size="14sp",
+                                   size_hint_y=None, halign="left", valign="middle")
+                    script.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+                    script.bind(texture_size=lambda inst,size:setattr(inst,"height",max(dp(34),size[1]+dp(8))))
+                    card.add_widget(script)
+            for label, key in (("PURPOSE", "purpose"), ("TRADITIONAL USAGE", "use"),
+                               (("CHANTING PROCESS" if is_mantra else "PERFORMING PROCESS"), "process")):
+                card.add_widget(Label(
+                    text="[b][color=E8C879]" + label + "[/color][/b]",
+                    markup=True, size_hint_y=None, height=dp(24),
+                    font_size="11sp", halign="left"))
+                body = Label(text=entry[key], color=(.86,.90,.97,1),
+                             font_size="12sp", size_hint_y=None, halign="left",
+                             valign="middle")
+                body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+                body.bind(texture_size=lambda inst,size:setattr(inst,"height",max(dp(38),size[1]+dp(8))))
+                card.add_widget(body)
+            card.bind(minimum_height=card.setter("height"))
+            card.height = dp(160)
+        scroll.add_widget(listing)
+        panel.add_widget(scroll)
+        popup = Popup(title=title, content=panel, size_hint=(.96,.90),
+                      auto_dismiss=True, separator_color=(.88,.70,.39,1))
+        popup.open()
+
     def _build_kundali_dashboard(self):
         """Dedicated entry point for the eight-section birth-chart report."""
         screen = Screen(name="kundali")
@@ -639,9 +744,9 @@ class JyotiSangamApp(App):
         nav=BoxLayout(size_hint=(None,None),height=dp(43),spacing=dp(6),padding=[0,0,dp(4),0])
         nav.bind(minimum_width=nav.setter("width"))
         self.screen_manager=ScreenManager()
-        nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("matching","Horoscope Matching"),("settings","Settings"))
+        nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("remedy","Remedy: Yantra and Mantra"),("matching","Horoscope Matching"),("settings","Settings"))
         for name,label in nav_items:
-            button_width = dp(154) if name == "matching" else dp(104)
+            button_width = dp(154) if name == "matching" else (dp(188) if name == "remedy" else dp(104))
             b=Button(text=label,size_hint=(None,None),size=(button_width,dp(43)),font_size="11sp",bold=True,
                      background_normal="",background_color=(.88,.70,.39,1) if name=="home" else (.16,.17,.32,1),color=(1,1,1,1))
             b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
@@ -868,6 +973,7 @@ class JyotiSangamApp(App):
             "Record optional, guided observations for the left and right hands. This is manual descriptive input; palm photographs are not automatically analysed.",
             [("GUIDED MANUAL OBSERVATIONS","Use the selectors below to record visible hand shape, major lines, thumb and finger features for each hand.")])
         self._build_kundali_dashboard()
+        self._build_remedy_dashboard()
         self._build_info_dashboard("matching","HOROSCOPE MATCHING",
             "A separate bride-and-groom compatibility workspace. Matching is based on traditional astrological indicators and should be treated as cultural guidance, not a guarantee of relationship outcomes.",
             [("BRIDE DETAILS","Enter the bride’s name, date, time and birthplace in the dedicated matching workflow."),
