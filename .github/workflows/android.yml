@@ -69,7 +69,7 @@ jobs:
           fetch_font notosanstamil "NotoSansTamil.ttf" "NotoSansTamil%5Bwdth,wght%5D.ttf"
           fetch_font notosanstelugu "NotoSansTelugu.ttf" "NotoSansTelugu%5Bwdth,wght%5D.ttf"
           python -m pip install fonttools
-          python tools/verify_unicode_fonts.py
+          PYTHONPATH=. python tools/verify_unicode_fonts.py
       - name: Configure Buildozer Android SDK environment
         shell: bash
         run: |
