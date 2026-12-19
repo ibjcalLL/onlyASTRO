@@ -67,12 +67,17 @@ Missing or unsupported evidence must remain explicitly unknown.
 
 ## Required input contract
 
-- Name: required.
-- Date of birth: required, YYYY-MM-DD.
-- Place of birth: required, city and country, used for online geocoding.
-- Time of birth: required, 24-hour HH:MM.
-- Left palm: required, at least one manually observed feature.
-- Right palm: required, at least one manually observed feature.
+The requirements depend on the selected report scope; the standalone report
+policy in `core/report_policy.py` is authoritative:
+
+- Astrology, Overall Prediction and astrology-based integrated reports:
+  name, date of birth, local birth time and named birthplace (resolved online).
+- Numerology-only report: name and date of birth; birth time and birthplace
+  are not required.
+- Palmistry-only report: manually observed palm features; birth details and
+  photographs are not required. Missing observations must remain unknown.
+- Integrated reports that explicitly combine both hands: observations for
+  each hand are required only where that report's UI says so.
 
 Palm observations are not a substitute for a photograph or automated image
 analysis. The user must only select features they can clearly observe.
