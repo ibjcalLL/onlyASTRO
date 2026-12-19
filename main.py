@@ -457,13 +457,19 @@ class JyotiSangamApp(App):
                 form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
         self.current_location_btn = Button(
-            text="◎  Use my current mobile location (GPS / Network)",
+            text="◎  Suggest current location as birthplace",
             size_hint_y=None, height=dp(46), font_size="12sp",
             background_normal="", background_color=(.16,.32,.28,1),
             color=(1,1,1,1),
         )
         self.current_location_btn.bind(on_press=self.use_current_location)
         form_card.add_widget(self.current_location_btn)
+        form_card.add_widget(Label(
+            text="Use this only if the person was born at the current location. "
+                 "The suggested place can be edited manually.",
+            color=(.72,.78,.90,1), font_size="10sp", halign="left",
+            valign="middle", size_hint_y=None, height=dp(38),
+        ))
         form_card.add_widget(Label(text="Gender / identity (optional)", color=(.88,.91,.98,1), halign="left", valign="middle", font_size="12sp", size_hint_y=None, height=dp(28)))
         self.gender = Spinner(text="Prefer not to say", values=("Male","Female","3rd Gender","Transgender","Prefer not to say"), size_hint_y=None, height=dp(44), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp")
         form_card.add_widget(self.gender)
