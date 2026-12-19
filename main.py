@@ -538,8 +538,25 @@ class JyotiSangamApp(App):
             "सब एक साथ: ज्योतिष, अंक-ज्योतिष, हस्तरेखा - सभी विधियों का एकीकृत और तुलनात्मक अध्ययन तथा पूर्वानुमान।",
         ]
         self.footer_message_index = 0
-        self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]), markup=True, size_hint_y=None, height=dp(58), color=(1,.88,.55,1), font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
-        self.footer_message.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        self.footer_message_native = False
+        try:
+            from kivy.utils import platform
+            if platform == "android":
+                from core.android_text_renderer import render_android_text_bitmap
+                footer_path = os.path.join(self.user_data_dir, "native_text", "footer_0.png")
+                render_android_text_bitmap(self.footer_messages[0], footer_path,
+                                           max(240, int(Window.width - dp(48))),
+                                           font_size_sp=11, text_color="#FFE08C")
+                self.footer_message = Image(source=footer_path, size_hint_y=None,
+                                            height=dp(58), allow_stretch=True, keep_ratio=True)
+                self.footer_message_native = True
+            else:
+                raise RuntimeError("Use Kivy markup fallback outside Android.")
+        except Exception:
+            self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]),
+                markup=True, size_hint_y=None, height=dp(58), color=(1,.88,.55,1),
+                font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
+            self.footer_message.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
         with self.footer_message.canvas.before:
             Color(.24,.15,.34,.98)
             self.footer_message_bg = RoundedRectangle(pos=self.footer_message.pos,size=self.footer_message.size,radius=[dp(12)])
@@ -560,7 +577,20 @@ class JyotiSangamApp(App):
     def _rotate_footer_message(self, _dt):
         if hasattr(self, "footer_message"):
             self.footer_message_index = (self.footer_message_index + 1) % len(self.footer_messages)
-            self.footer_message.text = apply_script_fonts(self.footer_messages[self.footer_message_index])
+            message = self.footer_messages[self.footer_message_index]
+            if getattr(self, "footer_message_native", False):
+                try:
+                    from core.android_text_renderer import render_android_text_bitmap
+                    path = os.path.join(self.user_data_dir, "native_text",
+                                        "footer_" + str(self.footer_message_index) + ".png")
+                    render_android_text_bitmap(message, path, max(240, int(Window.width - dp(48))),
+                                               font_size_sp=11, text_color="#FFE08C")
+                    self.footer_message.source = path
+                    self.footer_message.reload()
+                except Exception as exc:
+                    self.status.text = "Footer native text fallback: " + str(exc)[:100]
+            else:
+                self.footer_message.text = apply_script_fonts(message)
 
     # Astrology-based reports resolve birthplace online or from the offline gazetteer.
     def _update_language_spinner_font(self, spinner, value):
