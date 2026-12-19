@@ -22,7 +22,7 @@ def kivy_markup_to_html(value):
         lambda match: '<font color="#' + match.group(1) + '">',
         text,
     )
-    text = text.replace("[/color]", "")
+    text = text.replace("[/color]", "</font>")
     return text.replace("\\r\\n", "\\n").replace("\\r", "\\n").replace("\\n", "<br/>")
 
 
@@ -35,6 +35,24 @@ def _script_locale(value):
         if 0x0900 <= code <= 0x097F or 0x1CD0 <= code <= 0x1CFF:
             return "hi-IN"
     return "en-IN"
+
+
+def _android_typeface(value, Typeface):
+    """Load the bundled Unicode TTF matching the primary script in this text."""
+    source = str(value or "")
+    has_bengali = any(0x0980 <= ord(char) <= 0x09FF for char in source)
+    has_devanagari = any(0x0900 <= ord(char) <= 0x097F or 0x1CD0 <= ord(char) <= 0x1CFF for char in source)
+    if has_devanagari and any(0x1CD0 <= ord(char) <= 0x1CFF for char in source):
+        font_path = os.path.join(os.getcwd(), "assets", "fonts", "NotoSerifDevanagari.ttf")
+    elif has_devanagari:
+        font_path = os.path.join(os.getcwd(), "assets", "fonts", "NotoSansDevanagari.ttf")
+    elif has_bengali:
+        font_path = os.path.join(os.getcwd(), "assets", "fonts", "NotoSansBengali.ttf")
+    else:
+        font_path = os.path.join(os.getcwd(), "assets", "fonts", "NotoSans.ttf")
+    if os.path.isfile(font_path):
+        return Typeface.createFromFile(font_path)
+    return Typeface.create("sans-serif", Typeface.NORMAL)
 
 
 def render_android_text_bitmap(markup_text, output_path, width_px,
@@ -61,9 +79,8 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     view.setText(Html.fromHtml(kivy_markup_to_html(source), Html.FROM_HTML_MODE_LEGACY))
     view.setTextSize(float(font_size_sp))
     view.setTextColor(Color.parseColor(text_color))
-    view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
-    # Locale-aware fallback selects the correct Android Noto script family.
-    # This avoids failing when an optional app-bundled TTF is absent.
+    view.setTypeface(_android_typeface(source, Typeface))
+    # Locale-aware shaping handles mixed-script fallback and Indic conjuncts.
     view.setTextLocale(Locale.forLanguageTag(_script_locale(source)))
     view.setBackgroundColor(Color.TRANSPARENT)
     view.setPadding(14, 12, 14, 12)
