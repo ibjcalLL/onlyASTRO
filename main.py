@@ -280,7 +280,10 @@ def _welcome_script_widget(app, text, filename, font_size, size_hint_y, color, s
                 + ("[/b]" if bold else "") + "[/color]",
                 path, width, font_size_sp=font_size,
                 text_color="#" + color,
-                script_font_overrides={"Bengali": "NotoSansBengali.ttf"},
+                script_font_overrides={
+                    "Bengali": "NotoSansBengali.ttf",
+                    "Devanagari": "NotoSansDevanagariUI.ttf",
+                },
             )
             return Image(source=path, size_hint_y=size_hint_y, height=height,
                          allow_stretch=True, keep_ratio=True)
@@ -464,6 +467,10 @@ class JyotiSangamApp(App):
                     native_height = render_android_text_bitmap(
                         description, native_path, max(240, int(Window.width - dp(76))),
                         font_size_sp=12, text_color="#DCE6F7",
+                        script_font_overrides={
+                            "Bengali": "NotoSansBengaliUI.ttf",
+                            "Devanagari": "NotoSansDevanagariUI.ttf",
+                        },
                     )
                     body = Image(source=native_path, size_hint_y=None,
                                  height=max(dp(40), native_height), allow_stretch=True,
@@ -930,7 +937,10 @@ class JyotiSangamApp(App):
                     render_android_text_bitmap(
                         message, path, max(240, int(Window.width - dp(48))),
                         font_size_sp=11, text_color="#FFE08C",
-                        script_font_overrides={"Bengali": "NotoSansBengaliUI.ttf"},
+                        script_font_overrides={
+                            "Bengali": "NotoSansBengaliUI.ttf",
+                            "Devanagari": "NotoSansDevanagariUI.ttf",
+                        },
                     )
                     self.footer_message.source = path
                     self.footer_message.reload()
