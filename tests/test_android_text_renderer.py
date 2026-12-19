@@ -53,7 +53,7 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
 
         source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
         self.assertIn(
-            'script_font_overrides={"Bengali": "NotoSansBengaliUI.ttf"}',
+            '"Devanagari": "NotoSansDevanagariUI.ttf"'
             source,
         )
 
@@ -66,6 +66,25 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         self.assertEqual(runs[0][2], "NotoSansBengaliUI.ttf")
         self.assertEqual(runs[0][0], 0)
         self.assertEqual(runs[0][1], len(footer))
+
+
+    def test_footer_hindi_uses_devanagari_ui_font_override(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+        self.assertIn('"Devanagari": "NotoSansDevanagariUI.ttf"', source)
+
+    def test_hindi_footer_and_settings_text_keep_matras_in_one_ui_font_run(self):
+        hindi = "सब एक साथ: ज्योतिष, अंक-ज्योतिष, हस्तरेखा"
+        settings = "हिन्दी भाषा चुनें और जन्मस्थान का विवरण पढ़ें"
+        for rendered in (hindi, settings):
+            runs = script_font_runs(
+                rendered, {"Devanagari": "NotoSansDevanagariUI.ttf"}
+            )
+            self.assertEqual(len(runs), 1)
+            self.assertEqual(runs[0][2], "NotoSansDevanagariUI.ttf")
+            self.assertEqual(runs[0][0], 0)
+            self.assertEqual(runs[0][1], len(rendered))
 
     def test_long_reports_are_split_at_paragraph_boundaries(self):
         pages = split_markup_pages("a" * 10 + "\n" + "b" * 10 + "\n" + "c" * 10, max_chars=12)
