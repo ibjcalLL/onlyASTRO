@@ -627,7 +627,8 @@ class JyotiSangamApp(App):
         self.screen_manager=ScreenManager()
         nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("matching","Horoscope Matching"),("settings","Settings"))
         for name,label in nav_items:
-            b=Button(text=label,size_hint=(None,None),size=(dp(104),dp(43)),font_size="11sp",bold=True,
+            button_width = dp(154) if name == "matching" else dp(104)
+            b=Button(text=label,size_hint=(None,None),size=(button_width,dp(43)),font_size="11sp",bold=True,
                      background_normal="",background_color=(.88,.70,.39,1) if name=="home" else (.16,.17,.32,1),color=(1,1,1,1))
             b.bind(on_press=lambda instance,n=name:self._switch_screen(n))
             self.nav_buttons[name]=b; nav.add_widget(b)
@@ -1298,6 +1299,9 @@ class JyotiSangamApp(App):
             self.status.text = "Report scope selected: " + value + "."
 
     def _update_reading_type(self, spinner, value):
+        self._kundali_mode_requested = False
+        if hasattr(self, "generate_btn"):
+            self.generate_btn.text = "Generate Prediction Report"
         if hasattr(self, "status"):
             self.status.text = "Reading type selected: " + value + "."
 
