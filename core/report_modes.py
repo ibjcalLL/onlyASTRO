@@ -1,7 +1,7 @@
 """Localized, scope-specific report sections for JyotiSangam."""
 
 
-def _astro_bullet(kind, row, lang):
+def build_astro_bullet(kind, row, lang):
     planet, sign, house = row["planet"], row["sign"], row["house"]
     signs = {
         "bn": ["মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা","বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"],
@@ -13,8 +13,11 @@ def _astro_bullet(kind, row, lang):
         "hi": {"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"},
     }
     if lang == "en":
-        return (f"{planet} has a supportive placement in {sign} (house {house})." if kind == "strong"
-                else f"{planet} in {sign} (house {house}) may merit conscious effort.")
+        if kind == "strong":
+            return f"{planet} has a supportive placement in {sign} (house {house})."
+        if kind == "weak":
+            return f"{planet} may need conscious development in {sign} (house {house})."
+        return f"{planet}-related themes in house {house} may call for care and patience."
     localized_sign = signs[lang][english_signs.index(sign)] if sign in english_signs else sign
     localized_planet = planet_names[lang].get(planet, planet)
     if lang == "bn":
