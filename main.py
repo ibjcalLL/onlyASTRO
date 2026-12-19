@@ -77,7 +77,30 @@ class ScriptSpinnerOption(SpinnerOption):
             kwargs["font_name"] = "JyotiDevanagari"
         super().__init__(**kwargs)
 
-def mantra_welcome_screen():
+def _welcome_script_widget(app, text, filename, font_size, size_hint_y, color, script_font, bold=False):
+    """Use Android TextView shaping for welcome mantras; retain a desktop fallback."""
+    try:
+        from kivy.utils import platform
+        if platform == "android" and app is not None:
+            from core.android_text_renderer import render_android_text_bitmap
+            path = os.path.join(app.user_data_dir, "native_text", filename + ".png")
+            width = max(200, int(Window.width * .82))
+            height = render_android_text_bitmap(
+                ("[b]" if bold else "") + "[color=" + color + "]" + text
+                + ("[/b]" if bold else "") + "[/color]",
+                path, width, font_size_sp=font_size,
+                text_color="#" + color,
+            )
+            return Image(source=path, size_hint_y=size_hint_y, height=height,
+                         allow_stretch=True, keep_ratio=True)
+    except Exception as exc:
+        print("JYOTISANGAM_NATIVE_TEXT_FALLBACK: " + str(exc), flush=True)
+    return Label(text=text, font_name=script_font, font_size=str(font_size) + "sp",
+                 size_hint_y=size_hint_y, color=tuple(int(color[i:i+2], 16)/255 for i in (0,2,4)) + (1,),
+                 bold=bold, halign="center", valign="middle")
+
+
+def mantra_welcome_screen(app=None):
     screen = Screen(name="welcome")
     layout = BoxLayout(orientation="vertical", padding=[dp(24), dp(28)], spacing=dp(16))
     with layout.canvas.before:
@@ -87,14 +110,9 @@ def mantra_welcome_screen():
                 size=lambda *_: setattr(layout._welcome_bg, "size", layout.size))
     layout.add_widget(Label(text="[color=E6C77A]✦  J Y O T I S A N G A M  ✦[/color]",
         markup=True, font_size="15sp", size_hint_y=.22, halign="center", valign="middle"))
-    layout.add_widget(Label(text="ॐ", font_name="JyotiDevanagari", color=(.95,.84,.55,1),
-        font_size="58sp", size_hint_y=.23, halign="center"))
-    layout.add_widget(Label(text="ॐ गं गणपतये नमः", font_name="JyotiDevanagari", bold=True,
-        color=(1,.95,.82,1), font_size="27sp", size_hint_y=.18,
-        halign="center", valign="middle"))
-    layout.add_widget(Label(text="ওঁ গং গণপতয়ে নমঃ", font_name="JyotiBengali",
-        color=(.91,.80,.55,1), font_size="23sp", size_hint_y=.15,
-        halign="center", valign="middle"))
+    layout.add_widget(_welcome_script_widget(app, "ॐ", "welcome_om", 58, .23, "F3D58A", "JyotiDevanagari"))
+    layout.add_widget(_welcome_script_widget(app, "ॐ गं गणपतये नमः", "welcome_sanskrit", 27, .18, "FFF3D2", "JyotiDevanagari", True))
+    layout.add_widget(_welcome_script_widget(app, "ওঁ গং গণপতয়ে নমঃ", "welcome_bengali", 23, .15, "E7C987", "JyotiBengali"))
     layout.add_widget(Label(text="[color=E8E4F4]Om Gam Ganapataye Namah[/color]",
         markup=True, font_size="20sp", font_name="JyotiLatin", size_hint_y=.13, halign="center", valign="middle"))
     layout.add_widget(Label(text="[color=C8C5DC]An auspicious beginning • Wisdom • Clarity • New beginnings[/color]",
@@ -473,6 +491,7 @@ class JyotiSangamApp(App):
                                      size_hint_y=None,height=dp(28),font_size="12sp",halign="left"))
         report_card.size_hint_y=1
         report_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
+        self.report_scroll=report_scroll
         self.output=Label(text="[color=F5D88B]Your comparative report will appear here after calculation.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",font_name="JyotiLatin",color=(.93,.95,1,1))
         self.output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(22)))
         self.output.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w-dp(16)),None)))
@@ -526,7 +545,7 @@ class JyotiSangamApp(App):
         self.status.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
         root.add_widget(self.status)
         self.outer_manager = ScreenManager(transition=NoTransition())
-        self.outer_manager.add_widget(mantra_welcome_screen())
+        self.outer_manager.add_widget(mantra_welcome_screen(self))
         dashboard = Screen(name="dashboard")
         dashboard.add_widget(root)
         self.outer_manager.add_widget(dashboard)
@@ -987,13 +1006,43 @@ class JyotiSangamApp(App):
             Clock.schedule_once(lambda dt:self._error(message),0)
     def _error(self,message):
         self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
+    def _display_report_text(self, text):
+        """Display readable report text, using Android's native Indic shaping on phones."""
+        self.output.text = text
+        self.output.markup = True
+        self.report_scroll.clear_widgets()
+        try:
+            from kivy.utils import platform
+            if platform == "android":
+                from core.android_text_renderer import render_android_text_bitmap
+                width = max(240, int(self.report_scroll.width or (Window.width - dp(48))))
+                folder = os.path.join(self.user_data_dir, "report_previews")
+                os.makedirs(folder, exist_ok=True)
+                stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+                preview_path = os.path.join(folder, "report_" + stamp + ".png")
+                height = render_android_text_bitmap(text, preview_path, width, font_size_sp=14)
+                preview = Image(source=preview_path, size_hint=(1, None), height=height,
+                                allow_stretch=True, keep_ratio=False)
+                self.report_scroll.add_widget(preview)
+                self._report_native_image = preview
+                return True
+        except Exception as exc:
+            self._native_report_error = str(exc)
+            print("JYOTISANGAM_NATIVE_REPORT_FALLBACK: " + str(exc), flush=True)
+        self.report_scroll.add_widget(self.output)
+        self._report_native_image = None
+        return False
+
     def _show_report(self,text,data,chart,report,lang):
         # Calculation runs off the UI thread; only report display is scheduled here.
         self.generate_btn.disabled=False; self.report_text=text
-        # The in-app report is always the readable Text View. XML/PDF are explicit exports only.
-        self.output.markup = True
-        self.output.text = text
-        self.status.text = "Report ready • Normal Text View. XML and PDF are optional exports."
+        # Normal Text View is compulsory; XML and PDF are optional exports only.
+        native_shaping = self._display_report_text(text)
+        self.status.text = (
+            "Report ready • Normal Text View with Android script shaping. XML/PDF are optional."
+            if native_shaping else
+            "Report ready • Normal Text View. XML/PDF are optional exports."
+        )
         self.screen_manager.current="report"
         self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("resolved_location_mode", data.get("location_mode", "Not required")), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
@@ -1097,8 +1146,6 @@ class JyotiSangamApp(App):
         if format_name == "xml":
             try:
                 export_xml(self.report_text, self.last_report_metadata, path)
-                self.output.text = self.report_text
-                self.output.markup = True
                 self.screen_manager.current = "report"
                 self.status.text = "XML export saved. Normal Text View remains displayed: " + path
             except Exception as exc:
@@ -1109,8 +1156,6 @@ class JyotiSangamApp(App):
                 self.status.text = "PDF saved: " + path
             except Exception as exc:
                 # A failed optional PDF export must never replace the readable report.
-                self.output.text = self.report_text
-                self.output.markup = True
                 self.status.text = "PDF export unavailable; normal Text View remains displayed: " + str(exc)[:120]
         else:
             self.status.text = "Unsupported report format."
