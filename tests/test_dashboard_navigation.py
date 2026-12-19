@@ -62,7 +62,7 @@ def test_report_type_selector_is_bound_and_consumed_by_generation():
     text = source()
     assert "self.reading_type.on_value_selected = self._update_reading_type" in text
     assert "self._update_report_mode(self.report_mode, self.report_mode.selected_value)" in text
-    assert 'reading_type = (("Traditional Remedies & Guidance" if remedy_only_scope else' in text
+    assert 'reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else' in text
     assert 'elif reading_type == "Numerology":' in text
     assert "section = build_palmistry_report(palm_inputs, code)" in text
 
