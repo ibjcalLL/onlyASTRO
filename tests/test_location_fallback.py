@@ -10,7 +10,7 @@ class OnlineLocationTests(unittest.TestCase):
             result = resolve_birthplace("Kolkata, India")
         self.assertEqual(result, (22.57, 88.36, "Kolkata, India"))
 
-    def test_online_failure_is_reported_without_offline_fallback(self):
+    def test_online_failure_is_reported(self):
         with patch("core.places.geocode", side_effect=OSError("network unavailable")):
             with self.assertRaisesRegex(OSError, "network unavailable"):
                 resolve_birthplace("Burdwan, India")
