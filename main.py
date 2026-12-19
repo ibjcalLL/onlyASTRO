@@ -77,6 +77,57 @@ class ScriptSpinnerOption(SpinnerOption):
             kwargs["font_name"] = "JyotiDevanagari"
         super().__init__(**kwargs)
 
+class ReportModeSelector(Button):
+    """Android-safe report-scope selector with a visible, scrollable Popup list.
+
+    Kivy Spinner dropdowns can be clipped or render behind the form ScrollView
+    on some Android devices. A Popup is hosted above the screen hierarchy and
+    keeps every report scope visible and tappable.
+    """
+    def __init__(self, values=(), **kwargs):
+        self.values = tuple(values)
+        self._options_popup = None
+        kwargs.setdefault("text", self.values[0] if self.values else "Choose report")
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(48))
+        kwargs.setdefault("background_normal", "")
+        kwargs.setdefault("background_down", "")
+        kwargs.setdefault("background_color", (.48, .34, .20, 1))
+        kwargs.setdefault("color", (1, 1, 1, 1))
+        kwargs.setdefault("font_size", "13sp")
+        super().__init__(**kwargs)
+        self.bind(on_release=self.open_options)
+
+    def open_options(self, *_):
+        if self._options_popup is not None:
+            return
+        options = BoxLayout(orientation="vertical", spacing=dp(6),
+                            padding=dp(10), size_hint_y=None)
+        options.bind(minimum_height=options.setter("height"))
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
+        scroll.add_widget(options)
+        popup = Popup(title="Choose your report", content=scroll,
+                      size_hint=(.94, .72), auto_dismiss=True,
+                      separator_color=(.88, .70, .39, 1))
+        self._options_popup = popup
+        for choice in self.values:
+            item = Button(text=choice, size_hint_y=None, height=dp(54),
+                          font_size="12sp", halign="center", valign="middle",
+                          text_size=(Window.width * .82, None),
+                          background_normal="", background_down="",
+                          background_color=(.16, .17, .32, 1),
+                          color=(1, 1, 1, 1))
+            item.bind(on_release=lambda _button, value=choice: self._select_option(value))
+            options.add_widget(item)
+        popup.bind(on_dismiss=lambda *_: setattr(self, "_options_popup", None))
+        popup.open()
+
+    def _select_option(self, value):
+        self.text = value
+        if self._options_popup is not None:
+            self._options_popup.dismiss()
+
+
 def _welcome_script_widget(app, text, filename, font_size, size_hint_y, color, script_font, bold=False):
     """Use Android TextView shaping for welcome mantras; retain a desktop fallback."""
     try:
@@ -464,12 +515,12 @@ class JyotiSangamApp(App):
         palm_photo_card.disabled = True
         self.palm_photo_card = palm_photo_card
         form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
-        self.report_mode=Spinner(text="Overall Prediction",values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_size="12sp",option_cls=SpinnerOption)
+        self.report_mode=ReportModeSelector(values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction"),height=dp(48))
         self.report_mode.bind(text=self._update_report_mode)
         form_card.add_widget(self.report_mode)
         self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
         self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(28),halign="center"))
-        self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),size_hint_y=None,height=dp(44),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
+        self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),size_hint_y=None,height=dp(44),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp",dropdown_height=dp(220),option_cls=ScriptSpinnerOption)
         self.report_type_panel.add_widget(self.reading_type)
         self.reading_type.bind(text=self._update_reading_type)
         form_card.add_widget(self.report_type_panel)
