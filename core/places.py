@@ -145,7 +145,7 @@ def _bundled_pincode_lookup(pin):
     try:
         with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
             rows = db.execute(
-                """SELECT office_name, district, state_name
+                """SELECT office_name, office_type, delivery_status, district, state_name
                    FROM post_offices WHERE pincode = ?
                    ORDER BY state_name, district, office_name""",
                 (pin,),
@@ -153,8 +153,13 @@ def _bundled_pincode_lookup(pin):
     except sqlite3.Error:
         return None
     candidates = []
-    for office, district, state in rows:
-        parts = [str(value).strip() for value in (office, district, state, "India") if value]
+    for office, office_type, delivery_status, district, state in rows:
+        office_label = str(office).strip()
+        if office_type:
+            office_label += " (" + str(office_type).strip() + ")"
+        if delivery_status:
+            office_label += " — " + str(delivery_status).strip()
+        parts = [str(value).strip() for value in (office_label, district, state, "India") if value]
         label = ", ".join(parts)
         if label not in candidates:
             candidates.append(label)
