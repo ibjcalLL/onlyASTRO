@@ -1,7 +1,11 @@
-"""Tests for safe report markup conversion before Android TextView rendering."""
+"""Tests for safe mixed-script Android TextView rendering."""
 import unittest
 
-from core.android_text_renderer import kivy_markup_to_html, split_markup_pages
+from core.android_text_renderer import (
+    kivy_markup_to_html,
+    script_font_runs,
+    split_markup_pages,
+)
 
 
 class AndroidTextRendererMarkupTests(unittest.TestCase):
@@ -16,6 +20,23 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         self.assertIn("<br/>", rendered)
         self.assertNotIn("[font=", rendered)
         self.assertNotIn("[color=", rendered)
+
+    def test_mixed_script_runs_select_individual_noto_fonts(self):
+        rendered = "English বাংলা हिन्दी ಕನ್ನಡ"
+        runs = script_font_runs(rendered)
+        filenames = [run[2] for run in runs]
+        self.assertIn("NotoSansBengali.ttf", filenames)
+        self.assertIn("NotoSansDevanagari.ttf", filenames)
+        self.assertIn("NotoSansKannada.ttf", filenames)
+        self.assertEqual(len(runs), 3)
+
+    def test_script_runs_use_utf16_offsets_for_supplementary_characters(self):
+        rendered = "😀 ᱥᱟᱱᱛᱟᱲᱤ বাংলা"
+        runs = script_font_runs(rendered)
+        ol_chiki = next(run for run in runs if run[2] == "NotoSansOlChiki.ttf")
+        bengali = next(run for run in runs if run[2] == "NotoSansBengali.ttf")
+        self.assertEqual(ol_chiki[0], 2)
+        self.assertGreater(bengali[0], ol_chiki[1])
 
     def test_long_reports_are_split_at_paragraph_boundaries(self):
         pages = split_markup_pages("a" * 10 + "\n" + "b" * 10 + "\n" + "c" * 10, max_chars=12)
