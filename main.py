@@ -280,7 +280,7 @@ def _welcome_script_widget(app, text, filename, font_size, size_hint_y, color, s
                 + ("[/b]" if bold else "") + "[/color]",
                 path, width, font_size_sp=font_size,
                 text_color="#" + color,
-                script_font_overrides={"Bengali": "NotoSansBengaliUI.ttf"},
+                script_font_overrides={"Bengali": "NotoSansBengali.ttf"},
             )
             return Image(source=path, size_hint_y=size_hint_y, height=height,
                          allow_stretch=True, keep_ratio=True)
