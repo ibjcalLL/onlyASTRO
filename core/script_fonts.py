@@ -1,8 +1,9 @@
 """Apply bundled fonts to Bengali and Devanagari runs in Kivy markup text."""
+import unicodedata
 
 def apply_script_fonts(value):
     """Wrap Bengali and Devanagari text runs without changing English or markup."""
-    source = str(value or "")
+    source = unicodedata.normalize("NFC", str(value or ""))
     output = []
     chunk = []
     current = None
