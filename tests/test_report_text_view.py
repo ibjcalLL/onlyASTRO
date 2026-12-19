@@ -9,7 +9,7 @@ def _source():
 def test_report_screen_is_a_markup_enabled_normal_text_view():
     source = _source()
     assert 'REPORT • NORMAL TEXT VIEW' in source
-    assert 'self.output = Label(' in source
+    assert 'self.output=Label(' in source
     assert 'markup=True' in source
     assert 'self.output.text = text' in source
     assert 'Report ready • Normal Text View.' in source
