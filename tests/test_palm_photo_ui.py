@@ -13,7 +13,7 @@ def test_android_picker_uses_storage_access_framework_and_image_mime_type():
     assert 'intent.setType("image/*")' in source
     assert "Intent.FLAG_GRANT_READ_URI_PERMISSION" in source
     assert "Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION" in source
-    assert "activity.startActivityForResult(intent, 0x4A53)" in source
+    assert 'PythonActivity.mActivity.startActivityForResult(intent, 0x4A53)' in source
     assert "def _on_android_photo_result" in source
 
 

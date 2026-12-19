@@ -48,7 +48,18 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     view.setText(Html.fromHtml(kivy_markup_to_html(markup_text), Html.FROM_HTML_MODE_LEGACY))
     view.setTextSize(float(font_size_sp))
     view.setTextColor(Color.parseColor(text_color))
-    view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
+    # Prefer bundled script-specific fonts; generic Android fallback varies by vendor.
+    try:
+        if any(0x0980 <= ord(ch) <= 0x09FF for ch in str(markup_text)):
+            font_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "fonts", "NotoSansBengali.ttf"))
+            view.setTypeface(Typeface.createFromFile(font_path))
+        elif any(0x0900 <= ord(ch) <= 0x097F or 0x1CD0 <= ord(ch) <= 0x1CFF for ch in str(markup_text)):
+            font_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "fonts", "NotoSansDevanagari.ttf"))
+            view.setTypeface(Typeface.createFromFile(font_path))
+        else:
+            view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
+    except Exception:
+        view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
     view.setBackgroundColor(Color.TRANSPARENT)
     view.setPadding(14, 12, 14, 12)
     view.setLineSpacing(2.0, 1.12)
