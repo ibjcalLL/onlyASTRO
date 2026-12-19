@@ -96,6 +96,7 @@ class ReportModeSelector(Button):
     def __init__(self, values=(), **kwargs):
         self.values = tuple(values)
         self._options_popup = None
+        self.on_value_selected = None
         kwargs.setdefault("text", self.values[0] if self.values else "Choose report")
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", dp(48))
@@ -135,6 +136,9 @@ class ReportModeSelector(Button):
         self.text = value
         if self._options_popup is not None:
             self._options_popup.dismiss()
+        callback = self.on_value_selected
+        if callable(callback):
+            callback(self, value)
 
 
 def _welcome_script_widget(app, text, filename, font_size, size_hint_y, color, script_font, bold=False):
@@ -554,19 +558,19 @@ class JyotiSangamApp(App):
         self.palm_photo_card = palm_photo_card
         form_card.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.report_mode=ReportModeSelector(values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction","Traditional Remedies & Guidance"),height=dp(48))
-        self.report_mode.bind(text=self._update_report_mode)
+        self.report_mode.on_value_selected = self._update_report_mode
         form_card.add_widget(self.report_mode)
         self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0))
         self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(28),halign="center"))
-        self.reading_type=Spinner(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),size_hint_y=None,height=dp(44),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp",option_cls=ScriptSpinnerOption)
+        self.reading_type=ReportModeSelector(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),height=dp(44),font_size="12sp")
         self.report_type_panel.add_widget(self.reading_type)
-        self.reading_type.bind(text=self._update_reading_type)
+        self.reading_type.on_value_selected = self._update_reading_type
         form_card.add_widget(self.report_type_panel)
         self.forecast_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0),opacity=0,disabled=True)
         self.forecast_panel.add_widget(Label(text="[b][color=F5D88B]FORECAST YEAR / PERIOD[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="center"))
         current_year=datetime.now().year
-        self.forecast_year=Spinner(text=str(current_year),values=tuple(str(y) for y in range(current_year,current_year+6)),size_hint_y=None,height=dp(42),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
-        self.forecast_period=Spinner(text="Yearly",values=("Yearly","Monthly"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
+        self.forecast_year=ReportModeSelector(text=str(current_year),values=tuple(str(y) for y in range(current_year,current_year+6)),height=dp(42),font_size="12sp")
+        self.forecast_period=ReportModeSelector(text="Yearly",values=("Yearly","Monthly"),height=dp(42),font_size="12sp")
         self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
         form_card.add_widget(self.forecast_panel)
         self._update_report_mode(self.report_mode, self.report_mode.text)
