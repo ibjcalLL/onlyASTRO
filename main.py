@@ -927,8 +927,11 @@ class JyotiSangamApp(App):
                     from core.android_text_renderer import render_android_text_bitmap
                     path = os.path.join(self.user_data_dir, "native_text",
                                         "footer_" + str(self.footer_message_index) + ".png")
-                    render_android_text_bitmap(message, path, max(240, int(Window.width - dp(48))),
-                                               font_size_sp=11, text_color="#FFE08C")
+                    render_android_text_bitmap(
+                        message, path, max(240, int(Window.width - dp(48))),
+                        font_size_sp=11, text_color="#FFE08C",
+                        script_font_overrides={"Bengali": "NotoSansBengaliUI.ttf"},
+                    )
                     self.footer_message.source = path
                     self.footer_message.reload()
                 except Exception as exc:
