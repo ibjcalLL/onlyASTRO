@@ -273,7 +273,7 @@ class JyotiSangamApp(App):
             except Exception as exc:
                 print("JYOTISANGAM_SETTINGS_NATIVE_TEXT_FALLBACK: " + str(exc), flush=True)
             if body is None:
-                body = Label(text=apply_script_fonts(description), markup=True,
+                body = Label(text=description, markup=False,
                              color=(.86,.90,.97,1), font_size="12sp",
                              size_hint_y=None, height=dp(48), halign="left", valign="top",
                              font_name="JyotiLatin")
@@ -578,8 +578,8 @@ class JyotiSangamApp(App):
             else:
                 raise RuntimeError("Use Kivy markup fallback outside Android.")
         except Exception:
-            self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]),
-                markup=True, size_hint_y=None, height=dp(58), color=(1,.88,.55,1),
+            self.footer_message = Label(text=self.footer_messages[0],
+                markup=False, size_hint_y=None, height=dp(58), color=(1,.88,.55,1),
                 font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
             self.footer_message.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
         with self.footer_message.canvas.before:
@@ -615,7 +615,7 @@ class JyotiSangamApp(App):
                 except Exception as exc:
                     self.status.text = "Footer native text fallback: " + str(exc)[:100]
             else:
-                self.footer_message.text = apply_script_fonts(message)
+                self.footer_message.text = message
 
     # Astrology-based reports resolve birthplace online or from the offline gazetteer.
     def _update_language_spinner_font(self, spinner, value):
