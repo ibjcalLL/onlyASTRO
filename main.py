@@ -392,7 +392,8 @@ class JyotiSangamApp(App):
             self.birth_details_status.text = "Birth details complete • You can continue to Kundali or Reports."
             self.birth_details_status.color = (.55, .88, .68, 1)
         else:
-            self.birth_details_status.text = f"Birth details: {completed} of 4 completed • Still needed: {\", \".join(missing)}"
+            missing_text = ", ".join(missing)
+            self.birth_details_status.text = f"Birth details: {completed} of 4 completed • Still needed: {missing_text}"
             self.birth_details_status.color = (.90, .78, .55, 1)
 
     def _switch_screen(self, name, *_):
