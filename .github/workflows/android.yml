@@ -58,7 +58,7 @@ jobs:
           fetch_font notosansarabic "NotoSansArabic.ttf" "NotoSansArabic%5Bwdth,wght%5D.ttf"
           fetch_font notosansbengali "NotoSansBengali.ttf" "NotoSansBengali%5Bwdth,wght%5D.ttf"
           fetch_font notosansdevanagari "NotoSansDevanagari.ttf" "NotoSansDevanagari%5Bwdth,wght%5D.ttf"
-          fetch_font notoserifdevanagari "NotoSerifDevanagari.ttf" "NotoSerifDevanagari%5Bwght%5D.ttf"
+          fetch_font notoserifdevanagari "NotoSerifDevanagari.ttf" "NotoSerifDevanagari%5Bwdth,wght%5D.ttf"
           fetch_font notosansgujarati "NotoSansGujarati.ttf" "NotoSansGujarati%5Bwdth,wght%5D.ttf"
           fetch_font notosansgurmukhi "NotoSansGurmukhi.ttf" "NotoSansGurmukhi%5Bwdth,wght%5D.ttf"
           fetch_font notosanskannada "NotoSansKannada.ttf" "NotoSansKannada%5Bwdth,wght%5D.ttf"
