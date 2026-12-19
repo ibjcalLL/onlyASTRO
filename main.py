@@ -175,8 +175,7 @@ def translated_bullet(kind,row,lang):
     return f'{p}-related themes in house {h} may call for care and patience.'
 class JyotiSangamApp(App):
     def on_start(self):
-        # App access is available without a network. Online lookup is the default,
-        # while the user may switch to the bundled offline location gazetteer.
+        # App opens normally; astrology calculations require online geocoding.
         if hasattr(self, "status"):
             self.status.text = "Ready • Online birthplace lookup is enabled."
         if hasattr(self, "outer_manager") and not getattr(self, "_welcome_shown", False):
@@ -201,7 +200,7 @@ class JyotiSangamApp(App):
         if hasattr(self, "outer_manager"):
             self.outer_manager.current = "dashboard"
             if hasattr(self, "status"):
-                self.status.text = "Welcome to JyotiSangam. Online is default; Offline is optional."
+                self.status.text = "Welcome to JyotiSangam. Online birthplace lookup is enabled."
 
     def _make_card(self, parent, padding=dp(14), spacing=dp(9), color=PALETTE["surface"]):
         card=BoxLayout(orientation="vertical",padding=padding,spacing=spacing,size_hint_y=None)
@@ -325,7 +324,7 @@ class JyotiSangamApp(App):
         self.report_text=""
         self.report_history=[]
         self.last_report_metadata={}
-        # Online is the default; Offline is an optional user-selected mode.
+        # Birthplace resolution is online-only.
         self.nav_buttons={}
         register_ui_fonts()
         root=BoxLayout(orientation="vertical",padding=[dp(12),dp(10)],spacing=dp(9))
@@ -641,23 +640,6 @@ class JyotiSangamApp(App):
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
-
-    def _update_location_mode(self, spinner, value):
-        if value == "Offline":
-            note = ("Offline mode: use a supported city or latitude, longitude, UTC offset "
-                    "(example: 22.57, 88.36, 5.5). No internet is used; coverage and time zones are approximate.")
-        else:
-            note = ("Online mode (default): resolves a broader range of birthplaces online. "
-                    "Internet is needed only for lookup; time-zone conversion may still be approximate.")
-        if hasattr(self, "location_note"):
-            self.location_note.text = note
-        if hasattr(self, "fields") and "place" in self.fields:
-            self.fields["place"].hint_text = (
-                "Place of Birth (City or lat, lon, UTC offset)"
-                if value == "Offline" else "Place of Birth (City, Country)"
-            )
-        if hasattr(self, "status"):
-            self.status.text = "Location mode: " + value + "."
 
     def _update_report_mode(self, spinner, value):
         detailed = value == "Details Report"
