@@ -26,6 +26,24 @@ class ScriptFontTests(unittest.TestCase):
         self.assertIn("[font=JyotiBengali]বাংলা[/font]", rendered)
         self.assertIn("[font=JyotiBengali]ওঁ গং গণপতয়ে নমঃ[/font]", rendered)
 
+    def test_scheduled_language_scripts_use_their_noto_families(self):
+        samples = {
+            "Arabic": ("اردو", "JyotiArabic"),
+            "Gujarati": ("ગુજરાતી", "JyotiGujarati"),
+            "Gurmukhi": ("ਪੰਜਾਬੀ", "JyotiGurmukhi"),
+            "Kannada": ("ಕನ್ನಡ", "JyotiKannada"),
+            "Malayalam": ("മലയാളം", "JyotiMalayalam"),
+            "MeeteiMayek": ("ꯃꯤꯇꯩ", "JyotiMeeteiMayek"),
+            "OlChiki": ("ᱥᱟᱱᱛᱟᱲᱤ", "JyotiOlChiki"),
+            "Oriya": ("ଓଡ଼ିଆ", "JyotiOriya"),
+            "Tamil": ("தமிழ்", "JyotiTamil"),
+            "Telugu": ("తెలుగు", "JyotiTelugu"),
+        }
+        for sample, family in samples.values():
+            with self.subTest(family=family):
+                self.assertIn("[font=" + family + "]" + sample + "[/font]",
+                              apply_script_fonts(sample))
+
     def test_english_only_is_unchanged(self):
         self.assertEqual(apply_script_fonts("JyotiSangam report"), "JyotiSangam report")
 
