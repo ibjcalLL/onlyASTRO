@@ -2,6 +2,7 @@
 
 
 def build_astro_bullet(kind, row, lang):
+    """Build one localized astrology bullet for any report scope."""
     planet, sign, house = row["planet"], row["sign"], row["house"]
     signs = {
         "bn": ["মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা","বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"],
@@ -13,18 +14,18 @@ def build_astro_bullet(kind, row, lang):
         "hi": {"Sun":"सूर्य","Moon":"चन्द्र","Mars":"मंगल","Mercury":"बुध","Jupiter":"बृहस्पति","Venus":"शुक्र","Saturn":"शनि"},
     }
     if lang == "en":
-        if kind == "strong":
-            return f"{planet} has a supportive placement in {sign} (house {house})."
-        if kind == "weak":
-            return f"{planet} may need conscious development in {sign} (house {house})."
+        if kind == "strong": return f"{planet} has a supportive placement in {sign} (house {house})."
+        if kind == "weak": return f"{planet} may need conscious development in {sign} (house {house})."
         return f"{planet}-related themes in house {house} may call for care and patience."
     localized_sign = signs[lang][english_signs.index(sign)] if sign in english_signs else sign
     localized_planet = planet_names[lang].get(planet, planet)
     if lang == "bn":
-        return (f"ভাব {house}-এ {localized_sign} রাশিতে {localized_planet}-এর অবস্থান সহায়ক হতে পারে।"
-                if kind == "strong" else f"ভাব {house}-এ {localized_sign} রাশিতে {localized_planet}-এর ক্ষেত্রে সচেতন প্রচেষ্টা দরকার হতে পারে।")
-    return (f"भाव {house} में {localized_sign} राशि का {localized_planet} सहायक हो सकता है।"
-            if kind == "strong" else f"भाव {house} में {localized_sign} राशि के {localized_planet} पर सजग प्रयास उपयोगी हो सकता है.")
+        if kind == "strong": return f"ভাব {house}-এ {localized_sign} রাশিতে {localized_planet}-এর অবস্থান সহায়ক হতে পারে।"
+        if kind == "weak": return f"ভাব {house}-এ {localized_sign} রাশিতে {localized_planet}-এর ক্ষেত্রে সচেতন প্রচেষ্টা প্রয়োজন হতে পারে।"
+        return f"{localized_planet}-সম্পর্কিত বিষয়ে ভাব {house}-এর ক্ষেত্রগুলি—ধৈর্য ও যত্নের সঙ্গে সামলান।"
+    if kind == "strong": return f"भाव {house} में {localized_sign} राशि का {localized_planet} सहायक स्थिति दर्शाता है।"
+    if kind == "weak": return f"भाव {house} में {localized_sign} राशि के {localized_planet} से जुड़े विषयों पर सचेत प्रयास उपयोगी हो सकता है।"
+    return f"{localized_planet} से जुड़े भाव {house} के विषयों में धैर्य और सावधानी रखें।"
 
 
 
