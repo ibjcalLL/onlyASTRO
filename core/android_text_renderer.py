@@ -76,3 +76,23 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
         stream.close()
         bitmap.recycle()
     return height
+
+
+
+def split_markup_pages(markup_text, max_chars=4200):
+    """Split a long report at paragraph boundaries to stay below GPU texture limits."""
+    pages = []
+    lines = str(markup_text or "").splitlines()
+    current = []
+    current_size = 0
+    for line in lines:
+        line_size = len(line) + 1
+        if current and current_size + line_size > max_chars:
+            pages.append("\\n".join(current))
+            current = []
+            current_size = 0
+        current.append(line)
+        current_size += line_size
+    if current or not pages:
+        pages.append("\\n".join(current))
+    return pages
