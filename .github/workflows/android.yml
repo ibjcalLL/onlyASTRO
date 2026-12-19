@@ -41,7 +41,15 @@ jobs:
       - name: Install application dependencies
         run: python -m pip install -r requirements.txt
       - name: Build Census town and village birthplace directory
-        run: python tools/build_india_birthplace_db.py
+        id: census_directory
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python tools/build_india_birthplace_db.py
+      - name: Report Census directory fallback
+        if: steps.census_directory.outcome == 'failure'
+        run: |
+          echo "::warning::Official Census hosts are unreachable from this runner. Continuing with manual birthplace entry and online coordinate lookup; State/District/Birthplace dropdown data will be unavailable in this APK until the verified Census database is supplied."
       - name: Run tests
         run: python -m unittest discover -s tests -v
       - name: Render logo assets

@@ -51,6 +51,12 @@ class BirthplaceDropdownTests(unittest.TestCase):
                 ("Kolkata", "Nadia"),
             )
 
+    def test_missing_census_database_returns_empty_options_safely(self):
+        with patch.object(Path, "is_file", return_value=False):
+            self.assertEqual(places.list_indian_birthplace_states(), ())
+            self.assertEqual(places.list_indian_birthplace_districts("West Bengal"), ())
+            self.assertEqual(places.list_indian_birthplaces("West Bengal", "Kolkata"), ())
+
     def test_birthplaces_are_census_towns_and_villages(self):
         with patch.object(Path, "is_file", return_value=True):
             self.assertEqual(
