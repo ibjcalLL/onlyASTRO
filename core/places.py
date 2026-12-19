@@ -93,24 +93,6 @@ def reverse_geocode(lat, lon, timeout=10):
     return label[:300]
 
 
-def normalize_pincode_place(place):
-    """Remove postal-office metadata from a PIN suggestion before geocoding."""
-    if not isinstance(place, str):
-        raise ValueError("Select a valid birthplace locality.")
-    parts = [part.strip() for part in place.split(",") if part.strip()]
-    if not parts:
-        raise ValueError("Select a valid birthplace locality.")
-    locality = parts[0].split(" — ", 1)[0].strip()
-    locality = re.sub(
-        r"\s*\((?:B\.?O\.?|S\.?O\.?|H\.?O\.?|BO|SO|HO|Branch Office|Sub Office|Head Office)\)\s*$",
-        "", locality, flags=re.IGNORECASE,
-    ).strip()
-    parts[0] = locality
-    query = ", ".join(parts)
-    if not locality or len(query) > MAX_PLACE_LENGTH:
-        raise ValueError("Selected PIN locality is not a valid birthplace name.")
-    return query
-
 
 def geocode(place):
     """Resolve a named birthplace through the live place service."""
@@ -154,35 +136,6 @@ def local_to_utc(date_text, time_text, lat, lon, place, utc_offset_hours=None):
 def resolve_birthplace(place):
     """Resolve birthplace coordinates through the required online place service."""
     return geocode(place)
-
-
-def _bundled_pincode_lookup(pin):
-    """Read postal-office candidates from the bundled India Post snapshot."""
-    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
-    if not database.is_file():
-        return None
-    try:
-        with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
-            rows = db.execute(
-                """SELECT office_name, office_type, delivery_status, district, state_name
-                   FROM post_offices WHERE pincode = ?
-                   ORDER BY state_name, district, office_name""",
-                (pin,),
-            ).fetchall()
-    except sqlite3.Error:
-        return None
-    candidates = []
-    for office, office_type, delivery_status, district, state in rows:
-        office_label = str(office).strip()
-        if office_type:
-            office_label += " (" + str(office_type).strip() + ")"
-        if delivery_status:
-            office_label += " — " + str(delivery_status).strip()
-        parts = [str(value).strip() for value in (office_label, district, state, "India") if value]
-        label = ", ".join(parts)
-        if label not in candidates:
-            candidates.append(label)
-    return candidates
 
 
 
@@ -233,71 +186,3 @@ def list_indian_birthplaces(state, district):
     return tuple(f"{row[0]}, {district.strip()}, {state.strip()}, India" for row in rows)
 
 
-def list_indian_pincode_codes(state, district):
-    """Return six-digit PIN codes for the selected State and District."""
-    if not isinstance(state, str) or not state.strip() or not isinstance(district, str) or not district.strip():
-        return []
-    database = Path(__file__).resolve().parent.parent / "assets" / "db" / "india_pincodes.db"
-    if not database.is_file():
-        return []
-    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
-        return tuple(row[0] for row in db.execute(
-            "SELECT DISTINCT pincode FROM post_offices WHERE state_name = ? AND district = ? ORDER BY pincode",
-            (state.strip(), district.strip()),
-        ))
-
-
-def lookup_indian_pincode(pin, timeout=10):
-    """Return all matching postal offices from the bundled India directory.
-
-    The bundled directory is a postal-place index only. It is never used as
-    an offline coordinate source; the selected named place still passes
-    through the existing online birthplace geocoder.
-    """
-    if not isinstance(pin, str) or not re.fullmatch(r"[1-9][0-9]{5}", pin.strip()):
-        raise ValueError("Enter a valid six-digit Indian PIN code.")
-    pin = pin.strip()
-    local = _bundled_pincode_lookup(pin)
-    if local:
-        return local
-
-    # Online lookup is a fallback for a missing/older bundled directory.
-    connection = http.client.HTTPSConnection(
-        "api.zippopotam.us", timeout=timeout,
-        context=ssl.create_default_context()
-    )
-    try:
-        connection.request(
-            "GET", "/IN/" + pin,
-            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-        )
-        response = connection.getresponse()
-        if response.status == 404:
-            raise ValueError("No Indian postal locality was found for this PIN code.")
-        if response.status != 200:
-            raise ValueError(f"PIN code service returned HTTP {response.status}.")
-        content_type = (response.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
-        if content_type != "application/json":
-            raise ValueError("PIN code service returned an unexpected content type.")
-        body = response.read(MAX_RESPONSE_BYTES + 1)
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise ValueError("PIN code service response exceeded the permitted size.")
-        result = json.loads(body.decode("utf-8"))
-    finally:
-        connection.close()
-
-    if not isinstance(result, dict) or not isinstance(result.get("places"), list):
-        raise ValueError("PIN code service returned an invalid result.")
-    candidates = []
-    for row in result["places"]:
-        if not isinstance(row, dict):
-            continue
-        locality = str(row.get("place name") or "").strip()
-        state = str(row.get("state") or "").strip()
-        if locality and state:
-            label = f"{locality}, {state}, India"
-            if label not in candidates:
-                candidates.append(label)
-    if not candidates:
-        raise ValueError("No readable locality was returned for this PIN code.")
-    return sorted(candidates)
