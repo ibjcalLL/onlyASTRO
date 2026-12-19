@@ -1073,17 +1073,21 @@ class JyotiSangamApp(App):
         try:
             from kivy.utils import platform
             if platform == "android":
-                from core.android_text_renderer import render_android_text_bitmap
+                from core.android_text_renderer import render_android_text_bitmap, split_markup_pages
                 width = max(240, int(self.report_scroll.width or (Window.width - dp(48))))
                 folder = os.path.join(self.user_data_dir, "report_previews")
                 os.makedirs(folder, exist_ok=True)
                 stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-                preview_path = os.path.join(folder, "report_" + stamp + ".png")
-                height = render_android_text_bitmap(text, preview_path, width, font_size_sp=14)
-                preview = Image(source=preview_path, size_hint=(1, None), height=height,
-                                allow_stretch=True, keep_ratio=False)
-                self.report_scroll.add_widget(preview)
-                self._report_native_image = preview
+                page_stack = BoxLayout(orientation="vertical", spacing=dp(8), size_hint_y=None)
+                page_stack.bind(minimum_height=page_stack.setter("height"))
+                for page_index, page_text in enumerate(split_markup_pages(text)):
+                    preview_path = os.path.join(folder, "report_" + stamp + "_" + str(page_index) + ".png")
+                    height = render_android_text_bitmap(page_text, preview_path, width, font_size_sp=14)
+                    preview = Image(source=preview_path, size_hint=(1, None), height=height,
+                                    allow_stretch=True, keep_ratio=False)
+                    page_stack.add_widget(preview)
+                self.report_scroll.add_widget(page_stack)
+                self._report_native_image = page_stack
                 return True
         except Exception as exc:
             self._native_report_error = str(exc)
