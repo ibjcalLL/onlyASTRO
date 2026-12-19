@@ -462,6 +462,14 @@ class JyotiSangamApp(App):
             else:
                 form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
+        self.current_location_btn = Button(
+            text="◎  Use my current mobile location (GPS / Network)",
+            size_hint_y=None, height=dp(46), font_size="12sp",
+            background_normal="", background_color=(.16,.32,.28,1),
+            color=(1,1,1,1),
+        )
+        self.current_location_btn.bind(on_press=self.use_current_location)
+        form_card.add_widget(self.current_location_btn)
         form_card.add_widget(Label(text="Gender / identity (optional)", color=(.88,.91,.98,1), halign="left", valign="middle", font_size="12sp", size_hint_y=None, height=dp(28)))
         self.gender = Spinner(text="Prefer not to say", values=("Male","Female","3rd Gender","Transgender","Prefer not to say"), size_hint_y=None, height=dp(44), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp")
         form_card.add_widget(self.gender)
@@ -686,6 +694,94 @@ class JyotiSangamApp(App):
         except Exception as exc:
             preview.source = ""
             self.status.text = "Native language label fallback: " + str(exc)[:100]
+
+    def use_current_location(self, *_):
+        """Request the phone's current GPS/network location with user permission."""
+        self.current_location_btn.disabled = True
+        self.status.text = "Requesting current location permission…"
+        try:
+            from kivy.utils import platform
+            if platform == "android":
+                from android.permissions import request_permissions, Permission
+                request_permissions(
+                    [Permission.ACCESS_FINE_LOCATION, Permission.ACCESS_COARSE_LOCATION],
+                    self._on_location_permissions,
+                )
+            else:
+                self._start_location_provider()
+        except Exception as exc:
+            self.current_location_btn.disabled = False
+            self.status.text = "Location unavailable: " + str(exc)[:120]
+
+    def _on_location_permissions(self, permissions, grants):
+        if not grants or not any(grants):
+            self.current_location_btn.disabled = False
+            self.status.text = "Location permission denied. You can enter the birthplace manually."
+            return
+        Clock.schedule_once(lambda _dt: self._start_location_provider(), 0)
+
+    def _start_location_provider(self):
+        try:
+            from plyer import gps
+            gps.configure(
+                on_location=self._on_gps_location,
+                on_status=self._on_gps_status,
+            )
+            gps.start(minTime=1000, minDistance=0)
+            self.status.text = "Getting location from GPS / mobile network / Wi-Fi…"
+            Clock.schedule_once(self._location_timeout, 25)
+        except Exception as exc:
+            self.current_location_btn.disabled = False
+            self.status.text = "Could not start location service: " + str(exc)[:100]
+
+    def _on_gps_status(self, status_type, status):
+        Clock.schedule_once(
+            lambda _dt: setattr(self.status, "text", "Location: " + str(status)[:120]), 0
+        )
+
+    def _on_gps_location(self, **kwargs):
+        try:
+            lat, lon = float(kwargs["lat"]), float(kwargs["lon"])
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError("Invalid coordinates")
+            try:
+                from plyer import gps
+                gps.stop()
+            except Exception:
+                pass
+            self.status.text = "Location received. Finding the nearest place name…"
+            threading.Thread(target=self._reverse_current_location,
+                             args=(lat, lon), daemon=True).start()
+        except Exception as exc:
+            Clock.schedule_once(lambda _dt: self._location_failed(str(exc)), 0)
+
+    def _reverse_current_location(self, lat, lon):
+        try:
+            from core.places import reverse_geocode
+            place = reverse_geocode(lat, lon)
+            Clock.schedule_once(lambda _dt: self._apply_current_location(place), 0)
+        except Exception as exc:
+            message = str(exc)[:120]
+            Clock.schedule_once(lambda _dt: self._location_failed(message), 0)
+
+    def _apply_current_location(self, place):
+        self.fields["place"].text = place
+        self.current_location_btn.disabled = False
+        self.status.text = "Current location selected: " + place[:110]
+
+    def _location_failed(self, message):
+        self.current_location_btn.disabled = False
+        self.status.text = "Location lookup failed: " + message
+
+    def _location_timeout(self, _dt):
+        if self.current_location_btn.disabled:
+            try:
+                from plyer import gps
+                gps.stop()
+            except Exception:
+                pass
+            self.current_location_btn.disabled = False
+            self.status.text = "Could not get location. Enable GPS / location services and try again."
 
     def selected_lang(self):
         return normalize_language(self.lang.text)

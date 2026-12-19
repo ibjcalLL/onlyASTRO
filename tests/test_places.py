@@ -91,3 +91,30 @@ class OnlineOnlyLocationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_reverse_geocode_validates_coordinates_and_returns_readable_label(monkeypatch):
+    import core.places as places
+
+    class Response:
+        status = 200
+        def getheader(self, name):
+            return "application/json"
+        def read(self, size):
+            return b'{"address":{"city":"Kolkata","state":"West Bengal","country":"India"}}'
+
+    class Connection:
+        def __init__(self, *args, **kwargs):
+            pass
+        def request(self, *args, **kwargs):
+            pass
+        def getresponse(self):
+            return Response()
+        def close(self):
+            pass
+
+    monkeypatch.setattr(places.http.client, "HTTPSConnection", Connection)
+    assert places.reverse_geocode(22.5726, 88.3639) == "Kolkata, West Bengal, India"
+    import pytest
+    with pytest.raises(ValueError):
+        places.reverse_geocode(120, 200)

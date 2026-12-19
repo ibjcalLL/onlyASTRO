@@ -61,3 +61,15 @@ def test_report_scope_selection_updates_the_bound_filter_value():
         "Advanced Forecast - Next 5 year Prediction",
     ):
         assert option in text
+
+
+def test_current_mobile_location_button_and_callbacks_are_wired():
+    text = source()
+    assert 'Use my current mobile location (GPS / Network)' in text
+    assert 'self.current_location_btn.bind(on_press=self.use_current_location)' in text
+    assert 'Permission.ACCESS_FINE_LOCATION' in text
+    assert 'Permission.ACCESS_COARSE_LOCATION' in text
+    assert 'gps.configure(' in text
+    assert 'gps.start(minTime=1000, minDistance=0)' in text
+    assert 'self.fields["place"].text = place' in text
+    assert 'reverse_geocode(lat, lon)' in text
