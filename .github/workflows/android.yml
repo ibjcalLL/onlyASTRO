@@ -249,10 +249,14 @@ jobs:
           test -x "$AAPT"
           "$AAPT" dump permissions "$APK" | tee bin/APK_PERMISSIONS.txt
           "$AAPT" dump xmltree "$APK" AndroidManifest.xml > bin/APK_MANIFEST_AUDIT.txt
-          if grep -E 'android.permission.(READ_SMS|SEND_SMS|RECEIVE_SMS|READ_CONTACTS|WRITE_CONTACTS|READ_CALL_LOG|WRITE_CALL_LOG|RECORD_AUDIO|CAMERA|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)' bin/APK_PERMISSIONS.txt; then
+          if grep -E 'android.permission.(READ_SMS|SEND_SMS|RECEIVE_SMS|READ_CONTACTS|WRITE_CONTACTS|READ_CALL_LOG|WRITE_CALL_LOG|RECORD_AUDIO|CAMERA|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE)' bin/APK_PERMISSIONS.txt; then
             echo "Unexpected sensitive Android permission found in APK."
             exit 1
           fi
+          # GPS and network-based one-shot birthplace suggestions explicitly require
+          # these two permissions; verify both are present rather than banning them.
+          grep -q "android.permission.ACCESS_FINE_LOCATION" bin/APK_PERMISSIONS.txt
+          grep -q "android.permission.ACCESS_COARSE_LOCATION" bin/APK_PERMISSIONS.txt
           # AAPT prints compiled Boolean attributes as typed resource values
           # (for example, (type 0x12)0x00000000), not XML text such as =false.
           # Parse the actual value so this check works against binary manifests.
