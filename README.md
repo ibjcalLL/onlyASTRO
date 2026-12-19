@@ -23,12 +23,14 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - Birth name, date, local time, and birthplace input
 - Selectable English, Bengali, and Hindi reports (birth-detail input remains in English)
 - Standalone Android APK; no browser is required
-- Online place lookup is the default; users may optionally select Offline mode
-- The app, navigation, report history and report export open without an internet connection
-- Offline astrology lookup includes a bundled city gazetteer and manual latitude/longitude with an optional UTC offset
+- Birthplace lookup is online-only through OpenStreetMap Nominatim; an internet connection is required to resolve a place
+- GPS/mobile-network location can suggest a readable current place, which the user must confirm or edit as the actual birthplace
+- The app and non-location screens can open without an internet connection; astrology-based report generation requires successful birthplace resolution
+- Six report scopes: Overall Prediction, Details Report, current-year Yearly Predictions, current-year Monthly Prediction, Advanced Forecast (next five years), and Traditional Remedies & Guidance
+- Normal in-app Text View is the required primary report; PDF export is optional
 - Detailed Numerology needs name/date only; Palmistry can run from manual observations without place lookup
 - Palm photographs are optional references; automatic palm-photo recognition is not implemented
-- Noto Sans Bengali and Devanagari fonts are bundled and checked for required script glyphs
+- Noto font assets and script-aware rendering support are bundled for the 22 Scheduled Languages (languages sharing a writing system share its font; actual translation coverage is currently English, Bengali and Hindi)
 - Session-only report history; reports are not persisted to local storage
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
 - Premium five-tab navigation: Home, Integrated Insights, Reports, History and Settings
@@ -62,7 +64,7 @@ The report-language selector supports English, বাংলা (Bengali), and �
 
 ## Location and privacy notes
 
-Online is selected by default. In Online mode, astrology-based reports resolve the birthplace through OpenStreetMap Nominatim; an internet connection is needed for that lookup, but not to open the app or use other screens. If the service is unavailable, select Offline mode. Offline mode uses a bundled list of supported cities or manually entered coordinates. Coordinates may be entered as `latitude, longitude` or `latitude, longitude, UTC offset` (for example, `22.57, 88.36, 5.5`). The offline gazetteer is finite, and fixed UTC offsets do not model historical daylight-saving changes. Online mode broadens place lookup, but time-zone conversion in the current Android build may also be approximate; independently verify historical or daylight-saving-sensitive birth times. Detailed Numerology can be generated from name and date without a birthplace; Palmistry can be generated without birthplace or photos. Astrology, Integrated and Overall reports still require birth date, local birth time and birthplace. Report history remains in memory for the current session only. Only the birthplace query is sent to Nominatim when Online mode is selected; Offline mode performs location resolution locally.
+Birthplace resolution is online-only and uses OpenStreetMap Nominatim over HTTPS. The current-device location helper uses available Android location providers and reverse geocoding to suggest a readable place; it does not establish where the person was born. Confirm or edit the suggested place before generating a birth chart. Only the place query is sent to Nominatim for forward geocoding; current coordinates are used for reverse geocoding when the user requests the location suggestion. If internet lookup fails, astrology-dependent reports cannot resolve the birthplace until connectivity or the service is restored. The app can still open and non-location features remain available. Detailed Numerology can be generated from name and date without a birthplace; Palmistry can be generated from manual observations without a birthplace or photographs. Astrology, Integrated and Overall reports require birth date, local birth time and birthplace. Report history remains in memory for the current session only. Time-zone conversion may be approximate for historical or daylight-saving-sensitive birth times; independently verify those cases.
 
 ## Roadmap
 
