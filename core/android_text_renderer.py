@@ -3,6 +3,7 @@
 Android TextView uses HarfBuzz shaping and bundled Unicode Noto fonts.
 The shared registry selects NotoSansBengali.ttf and matching script faces
 for all supported Indic scripts, including Hindi and Sanskrit.
+Font registry entries include NotoSansDevanagari.ttf for Hindi and Sanskrit.
 """
 import html
 import os
