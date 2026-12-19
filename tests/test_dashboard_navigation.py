@@ -54,3 +54,17 @@ def test_report_scope_initialization_runs_after_forecast_panel_exists():
     assert source.index('form_card.add_widget(self.forecast_panel)') < source.index(
         'self._update_report_mode(self.report_mode, self.report_mode.text)'
     )
+
+
+def test_android_palm_uri_reader_does_not_depend_on_jnius_jarray_export():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "from jnius import autoclass, jarray" not in source
+    assert "value = int(stream.read())" in source
+    assert "20 * 1024 * 1024" in source
+
+
+def test_settings_and_footer_fallback_never_expose_font_markup_tags():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'body = Label(text=description, markup=False,' in source
+    assert 'self.footer_message = Label(text=self.footer_messages[0],' in source
+    assert 'self.footer_message.text = message' in source
