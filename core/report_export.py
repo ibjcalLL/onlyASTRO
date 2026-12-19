@@ -1,7 +1,6 @@
-"""Portable report exports for JyotiSangam (XML + Unicode PDF)."""
+"""Portable Unicode PDF export for JyotiSangam."""
 import os
 import re
-import xml.etree.ElementTree as ET
 from html import escape as html_escape
 
 
@@ -10,21 +9,6 @@ def plain_report(text):
     value = re.sub(r"\[/?(?:b|i|u|font)(?:=[^\]]+)?\]", "", str(text or ""))
     value = re.sub(r"\[color=[^\]]+\]", "", value)
     return value.replace("[/color]", "").replace("&bl;", "[").replace("&br;", "]")
-def export_xml(report_text, metadata, output_path):
-    root = ET.Element("JyotiSangamReport", {"version": "1.0"})
-    meta = ET.SubElement(root, "Metadata")
-    for key, value in sorted((metadata or {}).items()):
-        node = ET.SubElement(meta, re.sub(r"[^A-Za-z0-9_.-]", "_", str(key)))
-        node.text = str(value)
-    body = ET.SubElement(root, "ReportText")
-    body.text = re.sub(r"\[/?(?:b|i|u|font)(?:=[^\]]+)?\]|\[color=[^\]]+\]", "", str(report_text or ""))
-    ET.indent(root, space="  ")
-    xml = ET.tostring(root, encoding="utf-8", xml_declaration=True)
-    with open(output_path, "wb") as handle:
-        handle.write(xml)
-    return output_path
-
-
 def export_pdf(report_text, metadata, output_path, language="en"):
     try:
         from reportlab.lib.pagesizes import A4
