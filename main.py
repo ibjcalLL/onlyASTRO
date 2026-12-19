@@ -1085,24 +1085,6 @@ class JyotiSangamApp(App):
     
         out.append(h["note"]); out.append(h["approx"])
         return "\n".join(out)
-    def _show_xml_fallback(self, folder, safe_name, stamp, pdf_error):
-        """Display the complete XML report when PDF generation is unavailable."""
-        xml_path = os.path.join(folder, "JyotiSangam_" + safe_name + "_" + stamp + ".xml")
-        try:
-            export_xml(self.report_text, self.last_report_metadata, xml_path)
-            with open(xml_path, "r", encoding="utf-8") as handle:
-                xml_text = handle.read()
-            self.output.text = apply_script_fonts(xml_text)
-            self.screen_manager.current = "report"
-            for key, button in self.nav_buttons.items():
-                button.background_color = (.88, .70, .39, 1) if key == "report" else (.16, .17, .32, 1)
-            self.status.text = "PDF unavailable; showing XML report. XML saved: " + xml_path
-        except Exception as xml_error:
-            self.status.text = (
-                "PDF failed: " + str(pdf_error)[:90]
-                + " • XML fallback failed: " + str(xml_error)[:90]
-            )
-
     def export_report(self, format_name):
         if not self.report_text:
             self.status.text = "Generate a report before exporting."
