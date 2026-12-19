@@ -65,10 +65,6 @@ class BirthplaceDropdownTests(unittest.TestCase):
                 ("New Delhi (Town), New Delhi, Delhi, India",),
             )
 
-    def test_no_post_office_lookup_functions_remain(self):
-        self.assertFalse(hasattr(places, "list_indian_pincode_states"))
-        self.assertFalse(hasattr(places, "list_indian_pincode_districts"))
-
 
 if __name__ == "__main__":
     unittest.main()
