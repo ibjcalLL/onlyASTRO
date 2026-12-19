@@ -32,7 +32,7 @@ class OnlineLocationPolicyTests(unittest.TestCase):
             self.assertIn(label, app)
         self.assertIn('detailed_scope = selected_scope == "Details Report"', app)
         self.assertIn('data["forecast_years"] = 5 if selected_scope == "Advanced Forecast - Next 5 year Prediction" else 1', app)
-        self.assertIn('self.forecast_period.text = "Monthly"', app)
+        self.assertIn('self.forecast_period.set_value("Monthly")', app)
 
     def test_numerology_and_palmistry_do_not_need_place_lookup(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
