@@ -56,13 +56,19 @@ def script_font_runs(value, font_overrides=None):
                               if targets[pos]), None)
             targets[index] = previous or following
 
-    # Keep spaces with the preceding script, or with the next script at a
-    # paragraph start. This avoids tiny isolated spans around native words.
+    # Keep spaces and neutral punctuation with the surrounding script.
+    # Otherwise commas, colons and dashes split a single Indic sentence into
+    # several tiny TypefaceSpans, which can interrupt shaping on Android.
     for index, char in enumerate(source):
-        if not char.isspace() or targets[index] is not None:
+        if targets[index] is not None:
             continue
-        previous = targets[index - 1] if index else None
-        following = next((item for item in targets[index + 1:] if item), None)
+        category = unicodedata.category(char)
+        if not char.isspace() and category[0] not in ("P", "S"):
+            continue
+        previous = next((targets[pos] for pos in range(index - 1, -1, -1)
+                         if targets[pos]), None)
+        following = next((targets[pos] for pos in range(index + 1, len(targets))
+                          if targets[pos]), None)
         targets[index] = previous or following
 
     runs = []
