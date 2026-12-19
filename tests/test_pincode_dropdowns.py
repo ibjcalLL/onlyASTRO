@@ -7,12 +7,14 @@ from unittest.mock import patch
 
 from core import places
 
+_ORIGINAL_CONNECT = sqlite3.connect
+
 
 class PincodeDropdownTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.database = Path(self.temp.name) / "india_pincodes.db"
-        db = sqlite3.connect(self.database)
+        db = _ORIGINAL_CONNECT(self.database)
         db.execute("CREATE TABLE post_offices (pincode TEXT, state_name TEXT, district TEXT)")
         db.executemany("INSERT INTO post_offices VALUES (?, ?, ?)", [
             ("700001", "WEST BENGAL", "KOLKATA"),
@@ -33,7 +35,7 @@ class PincodeDropdownTests(unittest.TestCase):
         self.temp.cleanup()
 
     def _connect(self, *args, **kwargs):
-        return sqlite3.connect(self.database)
+        return _ORIGINAL_CONNECT(self.database)
 
     def test_states_are_distinct_and_sorted(self):
         with patch.object(Path, "is_file", return_value=True):
