@@ -68,6 +68,22 @@ jobs:
           fetch_font notosansoriya "NotoSansOriya.ttf" "NotoSansOriya%5Bwdth,wght%5D.ttf"
           fetch_font notosanstamil "NotoSansTamil.ttf" "NotoSansTamil%5Bwdth,wght%5D.ttf"
           fetch_font notosanstelugu "NotoSansTelugu.ttf" "NotoSansTelugu%5Bwdth,wght%5D.ttf"
+          fetch_font notosansarabicui "NotoSansArabicUI.ttf" "NotoSansArabicUI%5Bwdth,wght%5D.ttf"
+          fetch_font notosansbengaliui "NotoSansBengaliUI.ttf" "NotoSansBengaliUI%5Bwdth,wght%5D.ttf"
+          fetch_font notosansdevanagariui "NotoSansDevanagariUI.ttf" "NotoSansDevanagariUI-Regular.ttf"
+          fetch_font notosansgujaratiui "NotoSansGujaratiUI.ttf" "NotoSansGujaratiUI-Regular.ttf"
+          fetch_font notosansgurmukhiui "NotoSansGurmukhiUI.ttf" "NotoSansGurmukhiUI%5Bwdth,wght%5D.ttf"
+          fetch_font notosanskannadaui "NotoSansKannadaUI.ttf" "NotoSansKannadaUI%5Bwdth,wght%5D.ttf"
+          fetch_font notosansmalayalamui "NotoSansMalayalamUI.ttf" "NotoSansMalayalamUI%5Bwdth,wght%5D.ttf"
+          fetch_font notosansoriyaui "NotoSansOriyaUI.ttf" "NotoSansOriyaUI-Regular.ttf"
+          fetch_font notosanstamilui "NotoSansTamilUI.ttf" "NotoSansTamilUI%5Bwdth,wght%5D.ttf"
+          fetch_font notosansteluguui "NotoSansTeluguUI.ttf" "NotoSansTeluguUI%5Bwdth,wght%5D.ttf"
+          fetch_font notosanssymbols2 "NotoSansSymbols2.ttf" "NotoSansSymbols2-Regular.ttf"
+          mkdir -p assets/fonts/licenses
+          for family in notosans notosansarabic notosansbengali notosansdevanagari notoserifdevanagari notosansgujarati notosansgurmukhi notosanskannada notosansmalayalam notosansmeeteimayek notosansolchiki notosansoriya notosanstamil notosanstelugu notosansarabicui notosansbengaliui notosansdevanagariui notosansgujaratiui notosansgurmukhiui notosanskannadaui notosansmalayalamui notosansoriyaui notosanstamilui notosansteluguui notosanssymbols2; do
+            curl -fL --retry 3 "$BASE/$family/OFL.txt" -o "assets/fonts/licenses/$family-OFL.txt"
+            test -s "assets/fonts/licenses/$family-OFL.txt"
+          done
           python -m pip install fonttools
           PYTHONPATH=. python tools/verify_unicode_fonts.py
       - name: Configure Buildozer Android SDK environment
