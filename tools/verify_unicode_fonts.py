@@ -11,6 +11,11 @@ REQUIRED = {
     "assets/fonts/NotoSansDevanagari.ttf": {
         0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964,
     },
+    # Sanskrit uses a dedicated serif Devanagari face with Vedic extensions.
+    "assets/fonts/NotoSerifDevanagari.ttf": {
+        0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964,
+        0x1CD0, 0x1CD2, 0x1CD3,
+    },
 }
 
 for relative, codepoints in REQUIRED.items():
