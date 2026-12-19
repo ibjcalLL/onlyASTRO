@@ -1,8 +1,8 @@
 """Android-native text shaping for Bengali and Devanagari in the Kivy app.
 
-Kivy 2.x's SDL2 label provider does not perform full Indic shaping. This
-renderer delegates shaping and fallback to Android TextView, then displays the
-result as an ordinary in-app image surface (never as visible HTML/XML source).
+Android TextView uses the platform's HarfBuzz shaping and Noto fallback fonts.
+Do not depend on optional font files being present in the APK: Android ships
+Bengali and Devanagari fallback fonts on supported API levels.
 """
 import html
 import os
@@ -22,44 +22,49 @@ def kivy_markup_to_html(value):
         lambda match: '<font color="#' + match.group(1) + '">',
         text,
     )
-    text = text.replace("[/color]", "</font>")
-    return text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br/>")
+    text = text.replace("[/color]", "")
+    return text.replace("\\r\\n", "\\n").replace("\\r", "\\n").replace("\\n", "<br/>")
+
+
+def _script_locale(value):
+    """Return an Android locale tag for the first Indic script present."""
+    for char in str(value or ""):
+        code = ord(char)
+        if 0x0980 <= code <= 0x09FF:
+            return "bn-IN"
+        if 0x0900 <= code <= 0x097F or 0x1CD0 <= code <= 0x1CFF:
+            return "hi-IN"
+    return "en-IN"
 
 
 def render_android_text_bitmap(markup_text, output_path, width_px,
                                font_size_sp=13, text_color="#EEF0F8"):
-    """Render styled report text with Android's Indic-capable TextView engine."""
+    """Render UTF-8 text with Android-native Indic shaping and script fallback."""
     from jnius import autoclass
 
     PythonActivity = autoclass("org.kivy.android.PythonActivity")
     TextView = autoclass("android.widget.TextView")
     Html = autoclass("android.text.Html")
-    View = autoclass("android.view.View")
     MeasureSpec = autoclass("android.view.View$MeasureSpec")
     Bitmap = autoclass("android.graphics.Bitmap")
     Canvas = autoclass("android.graphics.Canvas")
     Color = autoclass("android.graphics.Color")
     Typeface = autoclass("android.graphics.Typeface")
+    Locale = autoclass("java.util.Locale")
     FileOutputStream = autoclass("java.io.FileOutputStream")
 
     width = max(160, int(width_px))
     activity = PythonActivity.mActivity
     view = TextView(activity)
-    view.setText(Html.fromHtml(kivy_markup_to_html(markup_text), Html.FROM_HTML_MODE_LEGACY))
+    source = str(markup_text or "")
+    # TextView accepts Java Unicode strings; Kivy/Python strings are Unicode.
+    view.setText(Html.fromHtml(kivy_markup_to_html(source), Html.FROM_HTML_MODE_LEGACY))
     view.setTextSize(float(font_size_sp))
     view.setTextColor(Color.parseColor(text_color))
-    # Prefer bundled script-specific fonts; generic Android fallback varies by vendor.
-    try:
-        if any(0x0980 <= ord(ch) <= 0x09FF for ch in str(markup_text)):
-            font_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "fonts", "NotoSansBengali.ttf"))
-            view.setTypeface(Typeface.createFromFile(font_path))
-        elif any(0x0900 <= ord(ch) <= 0x097F or 0x1CD0 <= ord(ch) <= 0x1CFF for ch in str(markup_text)):
-            font_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "fonts", "NotoSansDevanagari.ttf"))
-            view.setTypeface(Typeface.createFromFile(font_path))
-        else:
-            view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
-    except Exception:
-        view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
+    view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
+    # Locale-aware fallback selects the correct Android Noto script family.
+    # This avoids failing when an optional app-bundled TTF is absent.
+    view.setTextLocale(Locale.forLanguageTag(_script_locale(source)))
     view.setBackgroundColor(Color.TRANSPARENT)
     view.setPadding(14, 12, 14, 12)
     view.setLineSpacing(2.0, 1.12)
@@ -81,13 +86,12 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     stream = FileOutputStream(output_path)
     try:
         if not bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream):
-            raise RuntimeError("Android could not encode the report preview.")
+            raise RuntimeError("Android could not encode the native text preview.")
         stream.flush()
     finally:
         stream.close()
         bitmap.recycle()
     return height
-
 
 
 def split_markup_pages(markup_text, max_chars=4200):
@@ -99,11 +103,11 @@ def split_markup_pages(markup_text, max_chars=4200):
     for line in lines:
         line_size = len(line) + 1
         if current and current_size + line_size > max_chars:
-            pages.append("\n".join(current))
+            pages.append("\\n".join(current))
             current = []
             current_size = 0
         current.append(line)
         current_size += line_size
     if current or not pages:
-        pages.append("\n".join(current))
+        pages.append("\\n".join(current))
     return pages
