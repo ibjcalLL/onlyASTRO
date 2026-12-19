@@ -404,6 +404,8 @@ class JyotiSangamApp(App):
 
     def _switch_screen(self, name, *_):
         self._update_birth_details_status()
+        if name != "report":
+            self._kundali_mode_requested = False
         self.screen_manager.current=name
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key==name else (.16,.17,.32,1)
@@ -596,8 +598,9 @@ class JyotiSangamApp(App):
         self.reading_type.set_value("Astrology")
         self._update_report_mode(self.report_mode, "Details Report")
         self._kundali_mode_requested = True
+        self.generate_btn.text = "Generate Kundali Report"
         self._switch_screen("report")
-        self.status.text = "Kundali is ready to generate. Review the shared birth details, then select Generate Prediction Report."
+        self.status.text = "Kundali is ready to generate. Review the shared birth details, then select Generate Kundali Report."
 
     def build(self):
         self.title="JyotiSangam"
@@ -1271,6 +1274,9 @@ class JyotiSangamApp(App):
         return normalize_language(self.lang.text)
 
     def _update_report_mode(self, spinner, value):
+        self._kundali_mode_requested = False
+        if hasattr(self, "generate_btn"):
+            self.generate_btn.text = "Generate Prediction Report"
         detailed = value == "Details Report"
         remedy_only = value == "Traditional Remedies & Guidance"
         forecast = value in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
