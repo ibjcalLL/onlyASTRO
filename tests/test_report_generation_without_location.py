@@ -4,7 +4,7 @@ from core.report_modes import build_numerology_report, build_palmistry_report
 from core.special_comparative_report import build_special_comparative_report
 from core.unified_reading import calculate_report_inputs
 
-class OfflineReportGenerationTests(unittest.TestCase):
+class OptionalReportWithoutBirthplaceTests(unittest.TestCase):
     def test_numerology_report_builds_without_place_or_time(self):
         numerology, palms = calculate_report_inputs("Test User", "2000-01-01", {}, {})
         self.assertIsNotNone(numerology)

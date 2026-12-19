@@ -1129,7 +1129,6 @@ class JyotiSangamApp(App):
                 return
             data[hand + "_palm_photo"] = photo_path
 
-        data["location_mode"] = "Online"
         data["left_palm"] = {
             key: widget.text for key, widget in self.palm_fields["left"].items()
         } if hasattr(self, "palm_fields") else {}
@@ -1162,17 +1161,10 @@ class JyotiSangamApp(App):
             )
             if astrology_required:
                 stage = "resolving birthplace"
-                lat, lon, place_label, utc_offset, resolved_mode, fallback_reason = resolve_birthplace(
-                    data.get("place", ""), data.get("location_mode", "Online")
-                )
+                lat, lon, place_label = resolve_birthplace(data.get("place", ""))
                 utc = local_to_utc(
                     data["date"], data["time"], lat, lon, place_label,
-                    utc_offset_hours=utc_offset,
                 )
-                data["resolved_location_mode"] = resolved_mode
-                if fallback_reason:
-                    data["online_fallback_reason"] = fallback_reason
-
                 stage = "calculating astrology"
                 chart = calculate_chart(utc, lat, lon)
                 report = synthesize(chart)
@@ -1314,7 +1306,7 @@ class JyotiSangamApp(App):
             "Report ready • Normal Text View. PDF export is optional."
         )
         self.screen_manager.current="report"
-        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": "Online" if chart else "Not required", "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
+        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})
