@@ -481,7 +481,6 @@ class JyotiSangamApp(App):
         self.report_type_panel.add_widget(self.reading_type)
         self.reading_type.bind(text=self._update_reading_type)
         form_card.add_widget(self.report_type_panel)
-        self._update_report_mode(self.report_mode, self.report_mode.text)
         self.forecast_panel=BoxLayout(orientation="vertical",spacing=dp(5),size_hint_y=None,height=dp(0),opacity=0,disabled=True)
         self.forecast_panel.add_widget(Label(text="[b][color=F5D88B]FORECAST YEAR / PERIOD[/color][/b]",markup=True,size_hint_y=None,height=dp(27),halign="center"))
         current_year=datetime.now().year
@@ -489,6 +488,7 @@ class JyotiSangamApp(App):
         self.forecast_period=Spinner(text="Yearly",values=("Yearly","Monthly"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.16,.17,.32,1),color=(1,1,1,1),font_size="12sp")
         self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
         form_card.add_widget(self.forecast_panel)
+        self._update_report_mode(self.report_mode, self.report_mode.text)
         form_card.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(30),halign="center"))
         self.lang=Spinner(text="English",values=("English","Bengali","Hindi"),size_hint_y=None,height=dp(45),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_name="JyotiLatin")
         self.lang_script_preview=Image(source="",size_hint=(None,1),width=dp(78),allow_stretch=True,keep_ratio=True)
