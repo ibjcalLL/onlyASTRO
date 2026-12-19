@@ -7,11 +7,9 @@ from html import escape as html_escape
 
 def plain_report(text):
     """Remove Kivy presentation tags while preserving readable Unicode text."""
-    value = re.sub(r"\\[/?(?:b|i|u|font)(?:=[^\\]]+)?\\]", "", str(text or ""))
-    value = re.sub(r"\\[color=[^\\]]+\\]", "", value)
+    value = re.sub(r"\[/?(?:b|i|u|font)(?:=[^\]]+)?\]", "", str(text or ""))
+    value = re.sub(r"\[color=[^\]]+\]", "", value)
     return value.replace("[/color]", "").replace("&bl;", "[").replace("&br;", "]")
-
-
 def export_xml(report_text, metadata, output_path):
     root = ET.Element("JyotiSangamReport", {"version": "1.0"})
     meta = ET.SubElement(root, "Metadata")
