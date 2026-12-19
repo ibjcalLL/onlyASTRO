@@ -690,7 +690,11 @@ class JyotiSangamApp(App):
             self.status.text = "Native language label fallback: " + str(exc)[:100]
 
     def use_current_location(self, *_):
-        """Request the phone's current GPS/network location with user permission."""
+        """Request one device location only after the user taps the button."""
+        if getattr(self, "_location_request_active", False):
+            return
+        self._location_request_active = True
+        self._location_stage = "permission"
         self.current_location_btn.disabled = True
         self.status.text = "Requesting current location permission…"
         try:
@@ -704,50 +708,80 @@ class JyotiSangamApp(App):
             else:
                 self._start_location_provider()
         except Exception as exc:
-            self.current_location_btn.disabled = False
-            self.status.text = "Location unavailable: " + str(exc)[:120]
+            self._location_failed(str(exc))
 
     def _on_location_permissions(self, permissions, grants):
         if not grants or not any(grants):
-            self.current_location_btn.disabled = False
-            self.status.text = "Location permission denied. You can enter the birthplace manually."
+            self._location_failed(
+                "Location permission denied. You can enter the birthplace manually."
+            )
             return
-        Clock.schedule_once(lambda _dt: self._start_location_provider(), 0)
+        if getattr(self, "_location_request_active", False):
+            Clock.schedule_once(lambda _dt: self._start_location_provider(), 0)
 
     def _start_location_provider(self):
+        if not getattr(self, "_location_request_active", False):
+            return
         try:
             from plyer import gps
             gps.configure(
                 on_location=self._on_gps_location,
                 on_status=self._on_gps_status,
             )
+            self._location_stage = "acquiring"
             gps.start(minTime=1000, minDistance=0)
-            self.status.text = "Getting location from GPS / mobile network / Wi-Fi…"
-            Clock.schedule_once(self._location_timeout, 25)
+            self.status.text = "Getting one location from GPS / mobile network / Wi-Fi…"
+            self._location_timeout_event = Clock.schedule_once(
+                self._location_timeout, 25
+            )
         except Exception as exc:
-            self.current_location_btn.disabled = False
-            self.status.text = "Could not start location service: " + str(exc)[:100]
+            self._location_failed("Could not start location service: " + str(exc)[:100])
+
+    def _cancel_location_timeout(self):
+        event = getattr(self, "_location_timeout_event", None)
+        if event is not None:
+            event.cancel()
+            self._location_timeout_event = None
+
+    def _stop_location_provider(self):
+        try:
+            from plyer import gps
+            gps.stop()
+        except Exception:
+            pass
 
     def _on_gps_status(self, status_type, status):
-        Clock.schedule_once(
-            lambda _dt: setattr(self.status, "text", "Location: " + str(status)[:120]), 0
-        )
+        if getattr(self, "_location_request_active", False):
+            Clock.schedule_once(
+                lambda _dt: setattr(self.status, "text", "Location: " + str(status)[:120]), 0
+            )
 
     def _on_gps_location(self, **kwargs):
+        if (not getattr(self, "_location_request_active", False)
+                or getattr(self, "_location_stage", "") != "acquiring"):
+            return
         try:
             lat, lon = float(kwargs["lat"]), float(kwargs["lon"])
             if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-                raise ValueError("Invalid coordinates")
-            try:
-                from plyer import gps
-                gps.stop()
-            except Exception:
-                pass
-            self.status.text = "Location received. Finding the nearest place name…"
-            threading.Thread(target=self._reverse_current_location,
-                             args=(lat, lon), daemon=True).start()
+                raise ValueError("Device returned invalid coordinates.")
+            # Stop at the first valid fix: this is a one-shot lookup, not tracking.
+            self._location_stage = "reverse_geocoding"
+            self._cancel_location_timeout()
+            self._stop_location_provider()
+            Clock.schedule_once(
+                lambda _dt: setattr(
+                    self.status, "text", "Location received. Finding the nearest place name…"
+                ), 0
+            )
+            threading.Thread(
+                target=self._reverse_current_location,
+                args=(lat, lon), daemon=True,
+            ).start()
         except Exception as exc:
-            Clock.schedule_once(lambda _dt: self._location_failed(str(exc)), 0)
+            message = str(exc)
+            Clock.schedule_once(
+                lambda _dt, error=message: self._location_failed(error), 0
+            )
 
     def _reverse_current_location(self, lat, lon):
         try:
@@ -756,26 +790,38 @@ class JyotiSangamApp(App):
             Clock.schedule_once(lambda _dt: self._apply_current_location(place), 0)
         except Exception as exc:
             message = str(exc)[:120]
-            Clock.schedule_once(lambda _dt: self._location_failed(message), 0)
+            Clock.schedule_once(
+                lambda _dt, error=message: self._location_failed(error), 0
+            )
 
     def _apply_current_location(self, place):
+        if not getattr(self, "_location_request_active", False):
+            return
+        self._cancel_location_timeout()
         self.fields["place"].text = place
+        self._location_request_active = False
+        self._location_stage = "idle"
         self.current_location_btn.disabled = False
-        self.status.text = "Current location selected: " + place[:110]
+        self.status.text = (
+            "Suggested current location: " + place[:100]
+            + " • Confirm it is the actual birthplace, or edit manually."
+        )
 
     def _location_failed(self, message):
+        self._cancel_location_timeout()
+        self._stop_location_provider()
+        self._location_request_active = False
+        self._location_stage = "idle"
         self.current_location_btn.disabled = False
-        self.status.text = "Location lookup failed: " + message
+        self.status.text = "Location lookup failed: " + str(message)[:140]
 
     def _location_timeout(self, _dt):
-        if self.current_location_btn.disabled:
-            try:
-                from plyer import gps
-                gps.stop()
-            except Exception:
-                pass
-            self.current_location_btn.disabled = False
-            self.status.text = "Could not get location. Enable GPS / location services and try again."
+        self._location_timeout_event = None
+        if (getattr(self, "_location_request_active", False)
+                and getattr(self, "_location_stage", "") == "acquiring"):
+            self._location_failed(
+                "Could not get a location within 25 seconds. Enable GPS / location services and try again."
+            )
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
