@@ -760,9 +760,122 @@ class JyotiSangamApp(App):
             Clock.schedule_once(lambda _dt: self._start_location_provider(), 0)
 
     def _start_location_provider(self):
+        """Acquire a one-shot fix from Android GPS and network providers."""
         if not getattr(self, "_location_request_active", False):
             return
         try:
+            from kivy.utils import platform
+            if platform == "android":
+                from jnius import PythonJavaClass, java_method, autoclass
+
+                activity = autoclass("org.kivy.android.PythonActivity").mActivity
+                Context = autoclass("android.content.Context")
+                Looper = autoclass("android.os.Looper")
+                System = autoclass("java.lang.System")
+                manager = activity.getSystemService(Context.LOCATION_SERVICE)
+                if manager is None:
+                    raise RuntimeError("Android location service is unavailable.")
+
+                app = self
+
+                class _OneShotLocationListener(PythonJavaClass):
+                    __javainterfaces__ = ["android/location/LocationListener"]
+                    __javacontext__ = "app"
+
+                    @java_method("(Landroid/location/Location;)V")
+                    def onLocationChanged(listener, location):
+                        if location is not None:
+                            app._on_gps_location(
+                                lat=location.getLatitude(),
+                                lon=location.getLongitude(),
+                            )
+
+                    @java_method("(Ljava/lang/String;)V")
+                    def onProviderEnabled(listener, provider):
+                        Clock.schedule_once(
+                            lambda _dt: setattr(
+                                app.status, "text",
+                                "Location provider active: " + str(provider),
+                            ), 0,
+                        )
+
+                    @java_method("(Ljava/lang/String;)V")
+                    def onProviderDisabled(listener, provider):
+                        Clock.schedule_once(
+                            lambda _dt: setattr(
+                                app.status, "text",
+                                "Waiting for another location provider…",
+                            ), 0,
+                        )
+
+                    @java_method("(Ljava/lang/String;ILandroid/os/Bundle;)V")
+                    def onStatusChanged(listener, provider, status, extras):
+                        pass
+
+                providers = [
+                    provider for provider in ("gps", "network")
+                    if manager.isProviderEnabled(provider)
+                ]
+                if not providers:
+                    raise RuntimeError(
+                        "Turn on Android Location services and allow precise or approximate location."
+                    )
+
+                listener = _OneShotLocationListener()
+                self._android_location_manager = manager
+                self._android_location_listener = listener
+                self._location_stage = "acquiring"
+                requested = []
+                for provider in providers:
+                    try:
+                        manager.requestLocationUpdates(
+                            provider, 1000, 0.0, listener, Looper.getMainLooper()
+                        )
+                        requested.append(provider)
+                    except Exception as provider_error:
+                        print(
+                            "JYOTISANGAM_LOCATION_PROVIDER_UNAVAILABLE "
+                            + provider + ": " + str(provider_error),
+                            flush=True,
+                        )
+                if not requested:
+                    raise RuntimeError(
+                        "Android could not start GPS or network location updates."
+                    )
+
+                # A recent cached fix gives a fast result while fresh updates arrive.
+                now_ms = int(System.currentTimeMillis())
+                cached = []
+                for provider in requested:
+                    try:
+                        location = manager.getLastKnownLocation(provider)
+                        if location is None:
+                            continue
+                        age_ms = now_ms - int(location.getTime())
+                        accuracy = (
+                            float(location.getAccuracy())
+                            if location.hasAccuracy() else 99999.0
+                        )
+                        if 0 <= age_ms <= 600000 and accuracy <= 2000:
+                            cached.append((age_ms, accuracy, location))
+                    except Exception:
+                        continue
+                if cached:
+                    _age, _accuracy, location = min(
+                        cached, key=lambda item: (item[0], item[1])
+                    )
+                    self._on_gps_location(
+                        lat=location.getLatitude(), lon=location.getLongitude()
+                    )
+
+                self.status.text = (
+                    "Getting current location from GPS / mobile network / Wi-Fi…"
+                )
+                self._location_timeout_event = Clock.schedule_once(
+                    self._location_timeout, 45
+                )
+                return
+
             from plyer import gps
             gps.configure(
                 on_location=self._on_gps_location,
@@ -770,12 +883,12 @@ class JyotiSangamApp(App):
             )
             self._location_stage = "acquiring"
             gps.start(minTime=1000, minDistance=0)
-            self.status.text = "Getting one location from GPS / mobile network / Wi-Fi…"
+            self.status.text = "Getting one location from the available device providers…"
             self._location_timeout_event = Clock.schedule_once(
-                self._location_timeout, 25
+                self._location_timeout, 45
             )
         except Exception as exc:
-            self._location_failed("Could not start location service: " + str(exc)[:100])
+            self._location_failed("Could not start location service: " + str(exc)[:140])
 
     def _cancel_location_timeout(self):
         event = getattr(self, "_location_timeout_event", None)
@@ -784,6 +897,16 @@ class JyotiSangamApp(App):
             self._location_timeout_event = None
 
     def _stop_location_provider(self):
+        """Stop every native Android provider registered for this one-shot request."""
+        manager = getattr(self, "_android_location_manager", None)
+        listener = getattr(self, "_android_location_listener", None)
+        if manager is not None and listener is not None:
+            try:
+                manager.removeUpdates(listener)
+            except Exception as exc:
+                print("JYOTISANGAM_LOCATION_STOP_WARNING: " + str(exc), flush=True)
+        self._android_location_manager = None
+        self._android_location_listener = None
         try:
             from plyer import gps
             gps.stop()
@@ -863,7 +986,7 @@ class JyotiSangamApp(App):
         if (getattr(self, "_location_request_active", False)
                 and getattr(self, "_location_stage", "") == "acquiring"):
             self._location_failed(
-                "Could not get a location within 25 seconds. Enable GPS / location services and try again."
+                "Could not get a location within 45 seconds. Enable Android Location and allow precise or approximate access; check mobile network / Wi-Fi and try again."
             )
 
     def _load_pincode_states(self, *_):
