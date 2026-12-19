@@ -38,6 +38,16 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         self.assertEqual(ol_chiki[0], 2)
         self.assertEqual(bengali[0], ol_chiki[1])
 
+    def test_bengali_opening_mantra_uses_one_ui_font_run(self):
+        mantra = "ওঁ গং গণপতয়ে নমঃ"
+        runs = script_font_runs(
+            mantra, {"Bengali": "NotoSansBengaliUI.ttf"}
+        )
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0][2], "NotoSansBengaliUI.ttf")
+        self.assertEqual(runs[0][0], 0)
+        self.assertEqual(runs[0][1], len(mantra))
+
     def test_long_reports_are_split_at_paragraph_boundaries(self):
         pages = split_markup_pages("a" * 10 + "\n" + "b" * 10 + "\n" + "c" * 10, max_chars=12)
         self.assertEqual(pages, ["a" * 10, "b" * 10, "c" * 10])

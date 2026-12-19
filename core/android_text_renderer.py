@@ -36,7 +36,7 @@ def _script_for_char(char):
     return None
 
 
-def script_font_runs(value):
+def script_font_runs(value, font_overrides=None):
     """Return (UTF-16 start, end, font filename, locale) for each script run."""
     source = str(value or "")
     targets = [_script_for_char(char) for char in source]
@@ -78,7 +78,8 @@ def script_font_runs(value):
             return
         sample = source[run_start_char:run_end_char]
         language = "sa" if any(0x1CD0 <= ord(ch) <= 0x1CFF for ch in sample) else None
-        runs.append((run_start, run_end, font_for_text(sample, language),
+        font_name = (font_overrides or {}).get(run_script) or font_for_text(sample, language)
+        runs.append((run_start, run_end, font_name,
                      SCRIPT_LOCALES.get(run_script, "en-IN")))
 
     for index, char in enumerate(source):
@@ -137,7 +138,7 @@ def _load_typeface(filename, Typeface):
 
 
 def render_android_text_bitmap(markup_text, output_path, width_px,
-                               font_size_sp=13, text_color="#EEF0F8"):
+                               font_size_sp=13, text_color="#EEF0F8", script_font_overrides=None):
     """Render mixed Unicode scripts with per-run Noto fonts and native shaping."""
     from jnius import autoclass
 
@@ -172,7 +173,7 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     # Android API 31+ supports TypefaceSpan(Typeface). Apply each font span
     # using UTF-16 offsets, as required by SpannableStringBuilder.
     plain_text = str(parsed.toString())
-    for start, end, filename, locale_tag in script_font_runs(plain_text):
+    for start, end, filename, locale_tag in script_font_runs(plain_text, script_font_overrides):
         face = _load_typeface(filename, Typeface)
         if face is None:
             continue
