@@ -87,13 +87,13 @@ def mantra_welcome_screen():
                 size=lambda *_: setattr(layout._welcome_bg, "size", layout.size))
     layout.add_widget(Label(text="[color=E6C77A]✦  J Y O T I S A N G A M  ✦[/color]",
         markup=True, font_size="15sp", size_hint_y=.22, halign="center", valign="middle"))
-    layout.add_widget(Label(text="[color=F3D58A]ॐ[/color]", markup=True,
+    layout.add_widget(Label(text="ॐ", font_name="JyotiDevanagari", color=(.95,.84,.55,1),
         font_size="58sp", size_hint_y=.23, halign="center"))
-    layout.add_widget(Label(text="[b][color=FFF3D2]ॐ गं गणपतये नमः[/color][/b]",
-        markup=True, font_size="27sp", size_hint_y=.18, font_name="JyotiDevanagari",
+    layout.add_widget(Label(text="ॐ गं गणपतये नमः", font_name="JyotiDevanagari", bold=True,
+        color=(1,.95,.82,1), font_size="27sp", size_hint_y=.18,
         halign="center", valign="middle"))
-    layout.add_widget(Label(text="[color=E7C987]ওঁ গং গণপতয়ে নমঃ[/color]",
-        markup=True, font_size="23sp", size_hint_y=.15, font_name="JyotiBengali",
+    layout.add_widget(Label(text="ওঁ গং গণপতয়ে নমঃ", font_name="JyotiBengali",
+        color=(.91,.80,.55,1), font_size="23sp", size_hint_y=.15,
         halign="center", valign="middle"))
     layout.add_widget(Label(text="[color=E8E4F4]Om Gam Ganapataye Namah[/color]",
         markup=True, font_size="20sp", font_name="JyotiLatin", size_hint_y=.13, halign="center", valign="middle"))
@@ -460,20 +460,22 @@ class JyotiSangamApp(App):
         add_dashamahavidya_watermark(report_screen)
         report_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
         self._add_brand_intro(report_box)
-        report_actions=BoxLayout(size_hint_y=None,height=dp(42),spacing=dp(8))
-        copy=Button(text="Copy report",background_normal="",background_color=(.14,.28,.43,1))
+        report_actions=BoxLayout(size_hint_y=None,height=dp(38),spacing=dp(6))
+        copy=Button(text="Copy text",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
-        xml_button=Button(text="Save XML", background_normal="",background_color=(.14,.28,.43,1))
+        xml_button=Button(text="XML (advanced)",font_size="9sp",background_normal="",background_color=(.14,.28,.43,1))
         xml_button.bind(on_press=lambda *_:self.export_report("xml")); report_actions.add_widget(xml_button)
-        pdf_button=Button(text="Save PDF (optional)",background_normal="",background_color=(.14,.28,.43,1))
+        pdf_button=Button(text="PDF (optional)",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         pdf_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(pdf_button)
         report_box.add_widget(report_actions)
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
+        report_card.add_widget(Label(text="[b][color=F5D88B]REPORT • NORMAL TEXT VIEW[/color][/b]",markup=True,
+                                     size_hint_y=None,height=dp(28),font_size="12sp",halign="left"))
         report_card.size_hint_y=1
         report_scroll=ScrollView(do_scroll_x=False,bar_width=dp(3))
         self.output=Label(text="[color=F5D88B]Your comparative report will appear here after calculation.[/color]",markup=True,size_hint_y=None,halign="left",valign="top",padding=(dp(8),dp(8)),font_size="13sp",font_name="JyotiLatin",color=(.93,.95,1,1))
         self.output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(22)))
-        self.output.bind(width=lambda inst,w:setattr(inst,"text_size",(w,None)))
+        self.output.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w-dp(16)),None)))
         report_scroll.add_widget(self.output); report_card.add_widget(report_scroll)
         report_screen.add_widget(report_box)
         history_screen=Screen(name="history")
@@ -512,7 +514,7 @@ class JyotiSangamApp(App):
             "सब एक साथ: ज्योतिष, अंक-ज्योतिष, हस्तरेखा - सभी विधियों का एकीकृत और तुलनात्मक अध्ययन तथा पूर्वानुमान।",
         ]
         self.footer_message_index = 0
-        self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]), size_hint_y=None, height=dp(58), color=(1,.88,.55,1), font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
+        self.footer_message = Label(text=apply_script_fonts(self.footer_messages[0]), markup=True, size_hint_y=None, height=dp(58), color=(1,.88,.55,1), font_size="10sp", font_name="JyotiLatin", halign="center", valign="middle", bold=True)
         self.footer_message.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
         with self.footer_message.canvas.before:
             Color(.24,.15,.34,.98)
@@ -589,19 +591,70 @@ class JyotiSangamApp(App):
             self.status.text = "Palm photo attachment enabled." if active else "Palm photos are optional."
 
     def select_palm_photo(self, hand):
-        """Open Android's image provider for any image/* MIME type."""
+        """Use Android's Storage Access Framework so the selected URI is granted to the app."""
+        self.palm_photo_status[hand].text = "Opening secure image picker…"
+        self.status.text = "Choose the " + hand + " palm image."
         try:
+            from kivy.utils import platform
+            if platform == "android":
+                from android import activity
+                from jnius import autoclass
+                Intent = autoclass("android.content.Intent")
+                intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                intent.addCategory(Intent.CATEGORY_OPENABLE)
+                intent.setType("image/*")
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                self._pending_palm_hand = hand
+                self._palm_photo_activity = activity
+                if not getattr(self, "_palm_photo_result_bound", False):
+                    activity.bind(on_activity_result=self._on_android_photo_result)
+                    self._palm_photo_result_bound = True
+                activity.startActivityForResult(intent, 0x4A53)
+                return
             from plyer import filechooser
-            self.palm_photo_status[hand].text = "Opening image picker…"
-            self.status.text = "Choose the " + hand + " palm image."
             filechooser.open_file(
                 on_selection=lambda selection, selected_hand=hand:
                     self._on_palm_photo_selected(selected_hand, selection),
-                filters=["image/*", "*"],
+                filters=["image/*"],
             )
         except Exception as exc:
             self.palm_photo_status[hand].text = "Picker unavailable"
-            self.status.text = "Photo picker could not open: " + str(exc)[:120]
+            self.status.text = "Photo picker could not open: " + str(exc)[:150]
+
+    def _on_android_photo_result(self, request_code, result_code, intent):
+        """Receive the SAF result and retain its read grant before opening the URI."""
+        if request_code != 0x4A53:
+            return
+        hand = getattr(self, "_pending_palm_hand", None)
+        self._pending_palm_hand = None
+        if hand not in ("left", "right"):
+            return
+        if result_code != -1 or intent is None:
+            self.palm_photo_status[hand].text = "No image selected"
+            self.status.text = "Palm image selection cancelled."
+            return
+        try:
+            uri = intent.getData()
+            if uri is None:
+                raise ValueError("Android did not return an image URI.")
+            uri_text = str(uri.toString())
+            try:
+                from jnius import autoclass
+                Intent = autoclass("android.content.Intent")
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                grant_flags = int(intent.getFlags()) & int(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if grant_flags:
+                    PythonActivity.mActivity.getContentResolver().takePersistableUriPermission(uri, grant_flags)
+            except Exception:
+                # The transient grant returned by ACTION_OPEN_DOCUMENT remains valid
+                # for this callback even when a provider disallows persistable grants.
+                pass
+            self._on_palm_photo_selected(hand, [uri_text])
+        except Exception as exc:
+            self.palm_photo_paths[hand] = None
+            self.palm_photo_status[hand].text = "Upload failed • choose again"
+            self.status.text = "Android image selection failed: " + str(exc)[:150]
 
     def _copy_selected_photo(self, source, destination):
         """Copy a filesystem image or Android content URI into app-private storage."""
@@ -777,7 +830,7 @@ class JyotiSangamApp(App):
             photo_path = (getattr(self, "palm_photo_paths", {}) or {}).get(hand)
             try:
                 valid_photo = bool(photo_path and os.path.isfile(photo_path) and
-                                   0 < os.path.getsize(photo_path) <= 12 * 1024 * 1024)
+                                   0 < os.path.getsize(photo_path) <= 20 * 1024 * 1024)
             except OSError:
                 valid_photo = False
             if not valid_photo:
@@ -937,18 +990,10 @@ class JyotiSangamApp(App):
     def _show_report(self,text,data,chart,report,lang):
         # Calculation runs off the UI thread; only report display is scheduled here.
         self.generate_btn.disabled=False; self.report_text=text
-        # XML is the default report presentation and is also saved as the primary output.
-        try:
-            folder=os.path.join(self.user_data_dir,"reports"); os.makedirs(folder,exist_ok=True)
-            stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
-            safe_name="".join(ch for ch in data.get("name","report") if ch.isalnum() or ch in "-_")[:40] or "report"
-            xml_path=os.path.join(folder,"JyotiSangam_"+safe_name+"_"+stamp+".xml")
-            metadata={"name":data.get("name",""),"gender":data.get("gender",""),"report_scope":data.get("report_scope",""),"forecast_year":data.get("forecast_year",""),"forecast_period":data.get("forecast_period",""),"birth_date":data.get("date",""),"birth_time":data.get("time",""),"language":lang,"place":data.get("place",""),"location_mode":data.get("resolved_location_mode",data.get("location_mode","Not required")),"left_palm_photo":"attached" if data.get("left_palm_photo") else "not attached","right_palm_photo":"attached" if data.get("right_palm_photo") else "not attached"}
-            export_xml(text,metadata,xml_path)
-            with open(xml_path,"r",encoding="utf-8") as handle: self.output.text=apply_script_fonts(handle.read())
-            self.status.text="Report ready • XML displayed and saved. PDF is optional from the report screen."
-        except Exception as exc:
-            self.output.text=text; self.status.text="Report ready, but XML display/save failed: "+str(exc)[:120]
+        # The in-app report is always the readable Text View. XML/PDF are explicit exports only.
+        self.output.markup = True
+        self.output.text = text
+        self.status.text = "Report ready • Normal Text View. XML and PDF are optional exports."
         self.screen_manager.current="report"
         self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "location_mode": data.get("resolved_location_mode", data.get("location_mode", "Not required")), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
@@ -1070,10 +1115,10 @@ class JyotiSangamApp(App):
         if format_name == "xml":
             try:
                 export_xml(self.report_text, self.last_report_metadata, path)
-                with open(path, "r", encoding="utf-8") as handle:
-                    self.output.text = apply_script_fonts(handle.read())
+                self.output.text = self.report_text
+                self.output.markup = True
                 self.screen_manager.current = "report"
-                self.status.text = "XML report saved and displayed: " + path
+                self.status.text = "XML export saved. Normal Text View remains displayed: " + path
             except Exception as exc:
                 self.status.text = "XML export failed: " + str(exc)[:140]
         elif format_name == "pdf":
@@ -1081,14 +1126,18 @@ class JyotiSangamApp(App):
                 export_pdf(self.report_text, self.last_report_metadata, path, self.last_report_metadata.get("language", "en"))
                 self.status.text = "PDF saved: " + path
             except Exception as exc:
-                self._show_xml_fallback(folder, safe_name, stamp, exc)
+                # A failed optional PDF export must never replace the readable report.
+                self.output.text = self.report_text
+                self.output.markup = True
+                self.status.text = "PDF export unavailable; normal Text View remains displayed: " + str(exc)[:120]
         else:
             self.status.text = "Unsupported report format."
 
     def copy_report(self,*_):
         if self.report_text:
-            Clipboard.copy(self.report_text)
-            self.status.text="Report copied to clipboard."
+            from core.report_export import plain_report
+            Clipboard.copy(plain_report(self.report_text))
+            self.status.text="Readable report text copied to clipboard."
         else:
             self.status.text="Generate a report first."
 
