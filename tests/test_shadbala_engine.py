@@ -506,3 +506,76 @@ def test_shadbala_wrapper_rejects_missing_chart_dependent_component():
     }
     with pytest.raises(ValueError, match="missing components"):
         calculate_shadbala_with_derived_naisargika(chart_inputs)
+
+
+def test_shadbala_wrapper_derives_dig_and_naisargika_from_chart_geometry():
+    from core.shadbala_engine import (
+        COMPONENTS, MINIMUM_RUPAS, DIG_BALA_STRONGEST_HOUSE,
+        NAISARGIKA_BALA_VIRUPAS,
+        calculate_shadbala_with_derived_dig_and_naisargika,
+    )
+
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {
+        planet: midpoints[house]
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    inputs = {
+        planet: {
+            component: 60.0 for component in COMPONENTS
+            if component not in ("dig_bala", "naisargika_bala")
+        }
+        for planet in MINIMUM_RUPAS
+    }
+    result = calculate_shadbala_with_derived_dig_and_naisargika(
+        inputs, positions, midpoints
+    )
+    for planet, row in result["planets"].items():
+        assert row["components_virupas"]["dig_bala"] == 60.0
+        assert row["components_virupas"]["naisargika_bala"] == (
+            NAISARGIKA_BALA_VIRUPAS[planet]
+        )
+        assert row["total_virupas"] == round(
+            240.0 + 60.0 + NAISARGIKA_BALA_VIRUPAS[planet], 4
+        )
+    assert result["derived_components"]["dig_bala"]["source"] == (
+        "supplied_bhava_midpoints"
+    )
+
+
+def test_shadbala_wrapper_rejects_derived_component_overrides():
+    from core.shadbala_engine import (
+        COMPONENTS, MINIMUM_RUPAS,
+        calculate_shadbala_with_derived_dig_and_naisargika,
+    )
+
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {planet: 0.0 for planet in MINIMUM_RUPAS}
+    inputs = {
+        planet: {component: 10.0 for component in COMPONENTS
+                 if component != "naisargika_bala"}
+        for planet in MINIMUM_RUPAS
+    }
+    with pytest.raises(ValueError, match="unsupported components"):
+        calculate_shadbala_with_derived_dig_and_naisargika(
+            inputs, positions, midpoints
+        )
+
+
+def test_shadbala_wrapper_requires_all_four_caller_supplied_components():
+    from core.shadbala_engine import (
+        COMPONENTS, MINIMUM_RUPAS,
+        calculate_shadbala_with_derived_dig_and_naisargika,
+    )
+
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {planet: 0.0 for planet in MINIMUM_RUPAS}
+    inputs = {
+        planet: {component: 10.0 for component in COMPONENTS
+                 if component not in ("dig_bala", "naisargika_bala", "drik_bala")}
+        for planet in MINIMUM_RUPAS
+    }
+    with pytest.raises(ValueError, match="missing components"):
+        calculate_shadbala_with_derived_dig_and_naisargika(
+            inputs, positions, midpoints
+        )
