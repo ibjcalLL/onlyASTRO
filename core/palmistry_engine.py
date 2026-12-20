@@ -58,6 +58,8 @@ def analyze_hand_observations(observations):
 
 def _crease_candidate_regions(image, limit=12):
     """Find elongated edge-connected regions as review prompts, not named lines."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 30:
+        raise ValueError("Candidate region limit must be an integer from 1 to 30.")
     from collections import deque
     from PIL import ImageFilter
 
@@ -105,20 +107,32 @@ def _crease_candidate_regions(image, limit=12):
     return regions[:max(1, min(int(limit), 30))]
 
 
-def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
-    """Return conservative image-quality and candidate-region diagnostics."""
+def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024, max_pixels=25_000_000):
+    """Return conservative image-quality and candidate-region diagnostics.
+
+    The input is read for this analysis only; this function does not upload or
+    persist the photograph. Named palm-line recognition remains unimplemented.
+    """
     import os
-    if not path or not os.path.isfile(path):
+    if not isinstance(path, (str, os.PathLike)) or not os.fspath(path).strip():
+        raise ValueError("Palm photo file is unavailable.")
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+        raise ValueError("max_bytes must be a positive integer.")
+    if isinstance(max_pixels, bool) or not isinstance(max_pixels, int) or max_pixels < 1:
+        raise ValueError("max_pixels must be a positive integer.")
+    if not os.path.isfile(path):
         raise ValueError("Palm photo file is unavailable.")
     if os.path.getsize(path) <= 0 or os.path.getsize(path) > max_bytes:
-        raise ValueError("Palm photo must be between 1 byte and 20 MB.")
+        raise ValueError("Palm photo exceeds the configured byte limit.")
     try:
         from PIL import Image, ImageStat, ImageFilter, ImageChops
         with Image.open(path) as source:
             source.verify()
         with Image.open(path) as source:
+            width, height = source.size
+            if width * height > max_pixels:
+                raise ValueError("Palm photo exceeds the configured pixel limit.")
             image = source.convert("L")
-            width, height = image.size
             if width < 160 or height < 160:
                 raise ValueError("Photo is too small; use at least 160 × 160 pixels.")
             crop = image.crop((int(width*.12), int(height*.12), int(width*.88), int(height*.88)))
@@ -153,6 +167,7 @@ def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
         "candidate_count": len(candidates),
         "candidate_method": "thresholded edge-connected elongated regions; visual review required",
         "recognition_scope": "candidate crease-like regions only; no named palm-line recognition or fate inference",
+        "photo_storage": "not_performed_by_analysis_function",
     }
 
 
