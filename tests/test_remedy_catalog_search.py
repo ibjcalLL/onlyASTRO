@@ -17,4 +17,4 @@ def test_remedy_catalogue_search_is_wired_to_name_and_guidance_fields():
     section = source.split("def _open_remedy_catalog", 1)[1].split("def _open_exhaustive_mantra_table", 1)[0]
     assert 'hint_text="Search by name, purpose or traditional usage"' in section
     assert 'search.bind(text=filter_catalog)' in section
-    assert '("name", "purpose", "use", "process", "sanskrit",' in section
+    assert "search_remedy_entries(" in section
