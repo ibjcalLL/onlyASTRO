@@ -655,3 +655,82 @@ def calculate_shadbala_with_derived_dig_and_naisargika(
         "Minimum-strength flags are traditional reference comparisons, not scientific measurements.",
     ]
     return result
+
+
+def calculate_shadbala_from_chart_strength_inputs(
+    planetary_longitudes, ascendant_longitude, bhava_midpoints, varga_classifications,
+    kala_bala_inputs, cheshta_bala_inputs, drik_bala_inputs
+):
+    """Derive Sthana, Dig and Naisargika; accept the remaining three totals.
+
+    The Sthana Bala engine consumes supplied seven-varga dignity
+    classifications. Dig Bala consumes supplied bhava midpoints. Kala,
+    Cheshta and Drik Bala remain independently calculated caller inputs.
+    This function therefore provides a chart-strength integration boundary,
+    not a claim that all six components are calculated internally.
+    """
+    sthana = calculate_sthana_bala(
+        planetary_longitudes, ascendant_longitude,
+        varga_classifications
+    )
+    dig = calculate_dig_bala_from_bhava_midpoints(
+        planetary_longitudes, bhava_midpoints
+    )
+    expected = set(MINIMUM_RUPAS)
+    supplied_groups = {
+        "kala_bala": kala_bala_inputs,
+        "cheshta_bala": cheshta_bala_inputs,
+        "drik_bala": drik_bala_inputs,
+    }
+    for name, values in supplied_groups.items():
+        if not isinstance(values, dict):
+            raise TypeError(f"{name} inputs must be a mapping.")
+        if set(values) != expected:
+            missing = sorted(expected - set(values))
+            extra = sorted(set(values) - expected)
+            details = []
+            if missing:
+                details.append("missing planets: " + ", ".join(missing))
+            if extra:
+                details.append("unsupported planets: " + ", ".join(extra))
+            raise ValueError(f"{name}: " + "; ".join(details))
+
+    completed = {}
+    for planet in MINIMUM_RUPAS:
+        completed[planet] = {
+            "sthana_bala": sthana["planets"][planet]["total_virupas"],
+            "dig_bala": dig[planet]["virupas"],
+            "kala_bala": kala_bala_inputs[planet],
+            "cheshta_bala": cheshta_bala_inputs[planet],
+            "naisargika_bala": NAISARGIKA_BALA_VIRUPAS[planet],
+            "drik_bala": drik_bala_inputs[planet],
+        }
+    result = calculate_shadbala(completed)
+    result["derived_components"] = {
+        "sthana_bala": {
+            "source": "calculate_sthana_bala",
+            "details": sthana,
+        },
+        "dig_bala": {
+            "source": "supplied_bhava_midpoints",
+            "details": dig,
+        },
+        "naisargika_bala": {
+            "source": "classical_fixed_natural_strength_table",
+            "values_virupas": dict(NAISARGIKA_BALA_VIRUPAS),
+        },
+    }
+    result["method_note"] = (
+        "Sthana Bala is calculated from planetary longitudes and supplied "
+        "varga dignity classifications; Dig Bala is calculated from supplied "
+        "bhava midpoints; Naisargika Bala uses the fixed classical table. "
+        "Kala, Cheshta and Drik Bala remain caller-supplied."
+    )
+    result["limitations"] = [
+        "The ascendant longitude is required for Kendradi Bala and must be supplied separately.",
+        "Varga placements and dignity classifications must be independently validated.",
+        "Bhava midpoint accuracy and house convention are external inputs.",
+        "Kala, Cheshta and Drik Bala are not calculated by this integration function.",
+        "Traditional rules and source conventions can vary.",
+    ]
+    return result
