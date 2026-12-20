@@ -213,6 +213,98 @@ def _jaimini_forecast_lines(chart, lang):
     return lines if len(lines) > 2 else []
 
 
+
+def build_monthly_forecast_data(chart, birth_date, start_year=None, years=5):
+    """Return a structured, gap-checked monthly forecast for 1..10 years.
+
+    This exposes the same transparent whole-sign transit and numerology
+    heuristics used by the text report as machine-readable month records.
+    It does not convert these heuristic scores into event probabilities.
+    """
+    from datetime import date
+
+    if not isinstance(chart, dict):
+        raise TypeError("chart must be a mapping.")
+    if isinstance(years, bool) or not isinstance(years, int):
+        raise TypeError("Forecast years must be an integer.")
+    if not 1 <= years <= 10:
+        raise ValueError("Forecast years must be between 1 and 10.")
+    if start_year is None:
+        start_year = date.today().year + 1
+    if isinstance(start_year, bool) or not isinstance(start_year, int):
+        raise TypeError("Forecast start year must be an integer.")
+    if not 1900 <= start_year <= 9999 - years:
+        raise ValueError("Forecast start year plus duration must end by year 9999.")
+    if isinstance(birth_date, str):
+        try:
+            birth = date.fromisoformat(birth_date)
+        except ValueError as exc:
+            raise ValueError("birth_date must be an ISO date (YYYY-MM-DD).") from exc
+    elif isinstance(birth_date, date):
+        birth = birth_date
+    else:
+        raise TypeError("birth_date must be a date or ISO date string.")
+
+    try:
+        ascendant = float(chart["ascendant"])
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("chart must contain a numeric ascendant longitude.")
+    if not __import__("math").isfinite(ascendant):
+        raise ValueError("ascendant longitude must be finite.")
+
+    window_start = datetime(start_year, 1, 1, tzinfo=timezone.utc)
+    window_end = datetime(start_year + years, 1, 1, tzinfo=timezone.utc)
+    events = calculate_transit_events(window_start, window_end)
+    events_by_month = {}
+    for event in events:
+        moment = datetime.fromisoformat(event["moment_utc"])
+        events_by_month.setdefault((moment.year, moment.month), []).append(event)
+
+    records = []
+    for year in range(start_year, start_year + years):
+        personal_year = _personal_year(birth, year)
+        for month in range(1, 13):
+            houses = _transit_snapshot(year, month, ascendant)
+            scores = {
+                "career": _grade(houses, (2, 6, 10, 11), personal_year),
+                "marriage": _grade(houses, (2, 7, 11), personal_year),
+                "business": _grade(houses, (7, 10, 11), personal_year),
+                "money": _grade(houses, (2, 8, 11), personal_year),
+                "study": _grade(houses, (4, 5, 9), personal_year),
+                "travel": _grade(houses, (3, 9, 12), personal_year),
+            }
+            ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
+            top_score = ranked[0][1]
+            status = "supportive" if top_score >= 3 else "mixed" if top_score >= 1 else "caution"
+            records.append({
+                "year": year,
+                "month": month,
+                "personal_year": personal_year,
+                "personal_month": _root(personal_year + month),
+                "transit_houses": houses,
+                "scores": scores,
+                "ranked_themes": [name for name, _ in ranked],
+                "status": status,
+                "transit_events": events_by_month.get((year, month), []),
+            })
+
+    expected = years * 12
+    coverage = [(row["year"], row["month"]) for row in records]
+    return {
+        "start_year": start_year,
+        "years": years,
+        "expected_months": expected,
+        "actual_months": len(records),
+        "coverage_complete": len(records) == expected and len(set(coverage)) == expected,
+        "method_note": (
+            "Whole-sign sidereal transit snapshot on each month's 15th at 12:00 UTC; "
+            "career, marriage, business, money, study and travel scores are "
+            "transparent heuristic planning indicators, not event probabilities."
+        ),
+        "months": records,
+    }
+
+
 def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedies=None, lang="en", start_year=None, years=5, forecast_kind="both"):
     """Return up to ten annual summaries and 12 monthly plans per year."""
     from datetime import date
@@ -225,8 +317,8 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
         start_year = date.today().year + 1
     if isinstance(start_year, bool) or not isinstance(start_year, int):
         raise TypeError("Forecast start year must be an integer.")
-    if not 1900 <= start_year <= 9990:
-        raise ValueError("Forecast start year must be between 1900 and 9990.")
+    if not 1900 <= start_year <= 9999 - years:
+        raise ValueError("Forecast start year plus duration must end by year 9999.")
     forecast_years = range(start_year, start_year + years)
     birth=date.fromisoformat(birth_date) if isinstance(birth_date,str) else birth_date
     t=TEXT[lang]; asc=float(chart.get("ascendant",0))
