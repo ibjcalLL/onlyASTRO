@@ -36,6 +36,8 @@ jobs:
         run: bandit -r main.py core tests -ll
       - name: Verify Python dependency consistency
         run: python -m pip check
+      - name: Audit repository source integrity
+        run: python tools/check_source_integrity.py
 
   secret-scan:
     runs-on: ubuntu-22.04
