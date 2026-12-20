@@ -100,6 +100,7 @@ def assemble_kala_bala_calculations(
             for planet in PLANETS
         }
         result["aggregate"] = aggregate_kala_bala(
-            values, convention=result["convention"]
+            values, convention=result["convention"],
+            require_factor_bounds=require_factor_bounds,
         )
     return result
