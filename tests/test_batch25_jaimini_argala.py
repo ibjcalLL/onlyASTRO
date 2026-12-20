@@ -8,9 +8,11 @@ def test_argala_reports_intervention_and_obstruction_occupancy():
     assert len(rows) == 4
     assert rows[0]["argala_sign"] == "Taurus"
     assert rows[0]["argala_planets"] == ["Sun"]
-    assert rows[0]["obstruction_sign"] == "Aquarius"
-    assert rows[0]["obstruction_planets"] == ["Mars"]
-    assert rows[0]["net_count"] == 0
+    # The documented first virodhargala position is the 12th sign (Pisces).
+    # Mars at 300° is in Aquarius and therefore does not occupy this position.
+    assert rows[0]["obstruction_sign"] == "Pisces"
+    assert rows[0]["obstruction_planets"] == []
+    assert rows[0]["net_count"] == 1
 
 
 def test_argala_rejects_invalid_target_and_non_mapping_positions():
