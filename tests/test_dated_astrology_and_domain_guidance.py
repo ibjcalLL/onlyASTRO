@@ -13,6 +13,11 @@ class DatedDashaTests(unittest.TestCase):
         # IENA formula: 22°27′37.65″ + 5025.75″T + 1.11″T²,
         # where T is in 36525-day centuries from JD 2415020.0.
         self.assertAlmostEqual(ayanamsa(2415020.0), 22.4604583333, places=8)
+        # Historical IENA comparison epochs documented in Swiss Ephemeris
+        # Appendix E (mean Lahiri/ICRC polynomial, not modern true Lahiri).
+        self.assertAlmostEqual(ayanamsa(2433282.42345905), 23.1585533205, places=8)
+        self.assertAlmostEqual(ayanamsa(2441682.99403101), 23.4797232742, places=8)
+        self.assertAlmostEqual(ayanamsa(2442048.23622979), 23.4936879250, places=8)
         self.assertAlmostEqual(
             ayanamsa(2451545.0), 23 + 51 / 60 + 24.51 / 3600, places=8
         )
