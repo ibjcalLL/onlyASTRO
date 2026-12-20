@@ -257,9 +257,11 @@ def test_partial_sthana_bala_aggregates_only_implemented_subcomponents():
     positions = dict(EXALTATION_LONGITUDES)
     result = calculate_partial_sthana_bala(positions, 0.0)
     assert result["status"] == "partial"
-    assert result["included_subcomponents"] == ["uchcha_bala", "kendradi_bala"]
+    assert result["included_subcomponents"] == [
+        "uchcha_bala", "kendradi_bala", "ojhayugma_bala"
+    ]
     assert result["missing_subcomponents"] == [
-        "saptavargaja_bala", "ojhayugma_bala", "drekkana_bala"
+        "saptavargaja_bala", "drekkana_bala"
     ]
     for planet, row in result["planets"].items():
         assert row["uchcha_bala_virupas"] == 60.0
