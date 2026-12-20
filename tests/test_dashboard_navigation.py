@@ -62,7 +62,8 @@ def test_six_report_choices_and_forecast_remedy_engines_remain_wired():
 def test_report_selector_popup_has_large_six_option_viewport():
     text = source()
     assert 'title="Choose your report (" + str(len(self.values)) + " options)"' in text
-    assert 'popup_height = min(Window.height * .92, dp(520))' in text
+    assert 'max(dp(300), Window.height * .78)' in text
+    assert 'Window.height * .92' in text
     assert 'size_hint=(.96, None), height=popup_height' in text
     assert 'height=dp(52)' in text
     assert 'scroll.add_widget(options)' in text
