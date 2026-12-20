@@ -1,5 +1,7 @@
 """Presentation helpers for the Horoscope Matching dashboard."""
 
+import math
+
 
 def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahendra=None, stree_deergha=None, seventh_navamsa=None):
     """Format validated Ashtakoota output for the on-device matching view."""
@@ -8,10 +10,21 @@ def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahe
     kootas = result.get("kootas")
     if not isinstance(kootas, list) or len(kootas) != 8:
         raise ValueError("The matching result must contain all eight Koota factors.")
-    maximum = sum(float(item.get("maximum", 0)) for item in kootas if isinstance(item, dict))
-    total = float(result.get("total_points", -1))
-    if maximum != 36 or not 0 <= total <= 36:
-        raise ValueError("The Ashtakoota score is outside the valid 0–36 range.")
+    if any(not isinstance(item, dict) or not str(item.get("name", "")).strip() for item in kootas):
+        raise ValueError("A Koota entry is incomplete.")
+    try:
+        maxima = [float(item["maximum"]) for item in kootas]
+        scores = [float(item.get("points", 0)) for item in kootas]
+        total = float(result["total_points"])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        raise ValueError("Koota scores and maximums must be valid numbers.") from None
+    if (not all(math.isfinite(value) for value in maxima + scores + [total])
+            or any(value <= 0 for value in maxima)
+            or any(score < 0 or score > maximum for score, maximum in zip(scores, maxima))
+            or not math.isclose(sum(maxima), 36.0)
+            or not math.isclose(sum(scores), total)
+            or not 0 <= total <= 36):
+        raise ValueError("The Ashtakoota scores must be finite, internally consistent, and within the valid 0–36 range.")
 
     def display(value):
         if isinstance(value, dict):
@@ -29,8 +42,6 @@ def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahe
         "Factor | Bride | Groom | Points",
     ]
     for item in kootas:
-        if not isinstance(item, dict) or not item.get("name"):
-            raise ValueError("A Koota entry is incomplete.")
         lines.append(
             f"{item['name']} | {display(item.get('bride', '—'))} | "
             f"{display(item.get('groom', '—'))} | "
