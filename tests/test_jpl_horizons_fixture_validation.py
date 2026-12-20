@@ -39,6 +39,7 @@ class JplHorizonsFixtureValidationTests(unittest.TestCase):
             ("time_scale", "UTC"),
             ("quantity", 1),
             ("ephemeris_type", "VECTORS"),
+            ("target_id", "399"),
         ):
             invalid = fixture()
             invalid[key] = value
@@ -46,37 +47,52 @@ class JplHorizonsFixtureValidationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_fixture_metadata(invalid)
 
-    def test_compares_every_epoch_and_reports_maximum_error(self):
+    def test_compares_every_epoch_longitude_and_latitude(self):
         calls = []
 
         def calculator(jd):
             calls.append(jd)
-            return {"Mars": 280.0 if len(calls) == 1 else 281.0}
+            return {"Mars": {
+                "longitude_deg": 280.0 if len(calls) == 1 else 281.0,
+                "latitude_deg": -1.0 if len(calls) == 1 else -1.1,
+            }}
 
         result = compare_horizons_fixture(
             fixture(), calculator=calculator, tolerance_arcsec=60.0
         )
         self.assertTrue(result["passed"])
         self.assertEqual(result["epochs_checked"], 2)
-        self.assertEqual(result["max_error_arcsec"], 0.0)
+        self.assertEqual(result["max_longitude_error_arcsec"], 0.0)
+        self.assertEqual(result["max_latitude_error_arcsec"], 0.0)
         self.assertEqual(len(calls), 2)
         self.assertEqual(result["api_version"], "1.3")
 
-    def test_reports_tolerance_failure_without_hiding_error(self):
+    def test_latitude_failure_is_reported_separately(self):
         result = compare_horizons_fixture(
-            fixture(), calculator=lambda jd: {"Mars": 282.0},
-            tolerance_arcsec=60.0,
+            fixture(), calculator=lambda jd: {"Mars": {
+                "longitude_deg": 280.0, "latitude_deg": 2.0,
+            }}, tolerance_arcsec=60.0,
         )
         self.assertFalse(result["passed"])
-        self.assertGreater(result["max_error_arcsec"], 60.0)
+        self.assertEqual(result["results"][0]["longitude_passed"], True)
+        self.assertFalse(result["results"][0]["latitude_passed"])
+        self.assertGreater(result["max_latitude_error_arcsec"], 60.0)
 
-    def test_rejects_empty_values_and_unknown_target(self):
+    def test_rejects_empty_values_unknown_target_bad_coordinates_and_epoch_order(self):
         invalid = fixture()
         invalid["values"] = []
         with self.assertRaises(ValueError):
             validate_fixture_metadata(invalid)
         invalid = fixture()
         invalid["target"] = "Ceres"
+        with self.assertRaises(ValueError):
+            validate_fixture_metadata(invalid)
+        invalid = fixture()
+        invalid["values"][0]["latitude_deg"] = 91.0
+        with self.assertRaises(ValueError):
+            validate_fixture_metadata(invalid)
+        invalid = fixture()
+        invalid["values"].reverse()
         with self.assertRaises(ValueError):
             validate_fixture_metadata(invalid)
 
