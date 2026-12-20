@@ -258,7 +258,7 @@ def test_partial_sthana_bala_aggregates_only_implemented_subcomponents():
     result = calculate_partial_sthana_bala(positions, 0.0)
     assert result["status"] == "partial"
     assert result["included_subcomponents"] == [
-        "uchcha_bala", "kendradi_bala", "ojhayugma_bala"
+        "uchcha_bala", "kendradi_bala", "ojhayugma_bala", "drekkana_bala"
     ]
     assert result["missing_subcomponents"] == ["saptavargaja_bala"]
     for planet, row in result["planets"].items():
@@ -347,7 +347,7 @@ def test_partial_sthana_bala_includes_ojhayugma_and_marks_remaining_gaps():
     positions = dict(EXALTATION_LONGITUDES)
     result = calculate_partial_sthana_bala(positions, 0.0)
     assert result["included_subcomponents"] == [
-        "uchcha_bala", "kendradi_bala", "ojhayugma_bala"
+        "uchcha_bala", "kendradi_bala", "ojhayugma_bala", "drekkana_bala"
     ]
     assert result["missing_subcomponents"] == ["saptavargaja_bala"]
     for planet, row in result["planets"].items():
@@ -360,3 +360,32 @@ def test_partial_sthana_bala_includes_ojhayugma_and_marks_remaining_gaps():
         )
         assert row["partial_sthana_bala_virupas"] == round(expected, 4)
         assert row["ojhayugma_bala_virupas"] == calculate_ojhayugma_bala(positions)[planet]["virupas"]
+
+def test_complete_sthana_bala_aggregates_all_five_subcomponents_from_classified_vargas():
+    from core.shadbala_engine import calculate_sthana_bala, EXALTATION_LONGITUDES
+    from core.saptavargaja_bala import VARGAS
+
+    positions = dict(EXALTATION_LONGITUDES)
+    classifications = {
+        planet: {varga: "own" for varga in VARGAS}
+        for planet in EXALTATION_LONGITUDES
+    }
+    result = calculate_sthana_bala(positions, 0.0, classifications)
+    assert result["status"] == "complete_for_supplied_varga_classifications"
+    assert result["included_subcomponents"] == [
+        "uchcha_bala", "saptavargaja_bala", "ojhayugma_bala",
+        "kendradi_bala", "drekkana_bala"
+    ]
+    for row in result["planets"].values():
+        assert row["complete"] is True
+        assert set(row["components_virupas"]) == set(result["included_subcomponents"])
+        assert row["total_virupas"] == round(sum(row["components_virupas"].values()), 4)
+
+
+def test_complete_sthana_bala_rejects_incomplete_varga_classifications():
+    from core.shadbala_engine import calculate_sthana_bala, EXALTATION_LONGITUDES
+    with pytest.raises(ValueError, match="missing vargas"):
+        calculate_sthana_bala(
+            dict(EXALTATION_LONGITUDES), 0.0,
+            {planet: {"rasi": "own"} for planet in EXALTATION_LONGITUDES},
+        )
