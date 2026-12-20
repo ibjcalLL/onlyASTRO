@@ -43,3 +43,28 @@ def delete_exported_reports(user_data_dir):
         path.unlink()
         deleted += 1
     return deleted
+
+
+def delete_palm_photo_files(user_data_dir, hand=None):
+    """Delete app-copied palm originals/previews for one or both hands only."""
+    if hand not in (None, "left", "right"):
+        raise ValueError("Hand must be left, right or None.")
+    root = Path(user_data_dir).expanduser().resolve()
+    directory = root / "palm_photos"
+    if directory.is_symlink():
+        raise ValueError("The private palm-photo directory must not be a symbolic link.")
+    if not directory.exists():
+        return 0
+    resolved = directory.resolve()
+    if resolved.parent != root or not resolved.is_dir():
+        raise ValueError("Palm-photo directory is outside app-private storage.")
+    prefixes = ("left_palm", "right_palm") if hand is None else (hand + "_palm",)
+    deleted = 0
+    for path in resolved.iterdir():
+        if path.is_symlink() or not path.is_file():
+            continue
+        if path.name.startswith(prefixes):
+            if path.resolve().parent == resolved:
+                path.unlink()
+                deleted += 1
+    return deleted
