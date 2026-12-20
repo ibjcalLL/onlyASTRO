@@ -42,10 +42,15 @@ def validate_cheshta_bala_formula_profile(profile):
                 raise TypeError(f"{planet} expected virupas must be numeric.")
             if not isfinite(float(value)) or not 0 <= float(value) <= 60:
                 raise ValueError(f"{planet} expected virupas must be finite and within 0..60.")
+    coverage_result = None
+    if "reference_coverage" in profile:
+        from core.cheshta_bala_reference_coverage import validate_cheshta_bala_reference_coverage
+        coverage_result = validate_cheshta_bala_reference_coverage(profile)
     return {
         "status": "evidence_profile_valid",
         "convention_id": profile["convention_id"],
         "fixture_count": len(fixtures),
+        "reference_coverage": coverage_result,
         "formula_implemented": False,
         "limitations": [
             "Profile validation does not establish source authority or fixture independence.",
