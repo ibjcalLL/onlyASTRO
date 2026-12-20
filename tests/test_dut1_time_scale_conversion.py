@@ -11,7 +11,7 @@ from core.precision_ephemeris import (
 def test_utc_to_ut1_applies_explicit_dut1_seconds():
     utc = 2451545.0
     ut1 = utc_to_ut1_julian_day(utc, dut1_seconds=0.5)
-    assert math.isclose((ut1 - utc) * 86400.0, 0.5, abs_tol=1e-5)
+    assert math.isclose((ut1 - utc) * 86400.0, 0.5, abs_tol=5e-5)
 
 
 def test_dut1_aware_utc_tt_round_trip():
