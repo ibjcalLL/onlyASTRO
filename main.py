@@ -947,7 +947,6 @@ class JyotiSangamApp(App):
             card.add_widget(choose)
             card.bind(minimum_height=card.setter("height"))
             card.height = dp(290)
-            content.add_widget(card)
         self.matching_status = Label(
             text="Both birthplaces must be explicitly selected and verified.",
             color=(.88,.80,.61,1), size_hint_y=None, height=dp(48),
@@ -975,7 +974,6 @@ class JyotiSangamApp(App):
         result_scroll.add_widget(self.matching_output)
         result_card.add_widget(result_scroll)
         result_card.height = dp(490)
-        content.add_widget(result_card)
         note = Label(
             text="Not included yet: Manglik/Kuja, Rajju, Vedha, Mahendra, Stree Deergha and full seventh-house/Navamsa comparison. The score is traditional cultural guidance, not a scientific prediction or a marriage decision.",
             color=(.78,.84,.94,1), size_hint_y=None, height=dp(74),
