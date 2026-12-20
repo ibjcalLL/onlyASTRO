@@ -193,3 +193,55 @@ def test_dig_bala_rejects_missing_and_invalid_inputs():
         calculate_dig_bala(positions, 15.0)
     with pytest.raises(TypeError, match="ascendant_longitude"):
         calculate_dig_bala({p: 0.0 for p in positions}, True)
+
+
+def test_kendra_bala_assigns_classical_house_group_values():
+    from core.shadbala_engine import calculate_kendra_bala
+
+    ascendant = 5.0
+    positions = {
+        "Sun": 5.0,       # house 1: kendra
+        "Moon": 35.0,     # house 2: panaphara
+        "Mars": 65.0,     # house 3: apoklima
+        "Mercury": 95.0,  # house 4: kendra
+        "Jupiter": 125.0, # house 5: panaphara
+        "Venus": 155.0,   # house 6: apoklima
+        "Saturn": 185.0,  # house 7: kendra
+    }
+    result = calculate_kendra_bala(positions, ascendant)
+    assert result["Sun"]["virupas"] == 60.0
+    assert result["Moon"]["virupas"] == 30.0
+    assert result["Mars"]["virupas"] == 15.0
+    assert result["Mercury"]["house_category"] == "kendra"
+    assert result["Jupiter"]["house_category"] == "panaphara"
+    assert result["Venus"]["house_category"] == "apoklima"
+    assert result["Saturn"]["rupas"] == 1.0
+
+
+def test_kendra_bala_wraps_whole_sign_houses_across_zodiac_zero():
+    from core.shadbala_engine import calculate_kendra_bala
+
+    positions = {
+        "Sun": 330.0, "Moon": 0.0, "Mars": 30.0, "Mercury": 60.0,
+        "Jupiter": 90.0, "Venus": 120.0, "Saturn": 150.0,
+    }
+    result = calculate_kendra_bala(positions, 330.0)
+    assert result["Sun"]["house"] == 1
+    assert result["Moon"]["house"] == 2
+    assert result["Mars"]["house"] == 3
+    assert result["Mars"]["virupas"] == 15.0
+
+
+def test_kendra_bala_rejects_missing_or_invalid_values():
+    from core.shadbala_engine import calculate_kendra_bala
+
+    with pytest.raises(ValueError, match="missing planets"):
+        calculate_kendra_bala({"Sun": 10.0}, 0.0)
+    positions = {
+        "Sun": 10.0, "Moon": 20.0, "Mars": 30.0, "Mercury": 40.0,
+        "Jupiter": 50.0, "Venus": 60.0, "Saturn": float("nan"),
+    }
+    with pytest.raises(ValueError, match="finite"):
+        calculate_kendra_bala(positions, 0.0)
+    with pytest.raises(TypeError, match="ascendant_longitude"):
+        calculate_kendra_bala({p: 0.0 for p in positions}, True)
