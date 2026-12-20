@@ -62,11 +62,18 @@ class SiderealTransitTests(unittest.TestCase):
 class DomainGuidanceTests(unittest.TestCase):
     def test_numerology_number_maps_to_traceable_graha_devotion(self):
         report = build_domain_remedy_guidance(
-            {"Pythagorean": {"life_path": 1}}, {}, "en"
+            {"Indian Ank Jyotish (birth-number layer)": {"moolank": 1}}, {}, "en"
         )
         self.assertIn("Number 1", report)
         self.assertIn("Sun", report)
         self.assertIn("ॐ सूर्याय नमः", report)
+
+    def test_pythagorean_values_are_not_mislabelled_as_indian_graha_remedies(self):
+        report = build_domain_remedy_guidance(
+            {"Pythagorean": {"life_path": 1}}, {}, "en"
+        )
+        self.assertNotIn("Traditional graha link: Sun", report)
+        self.assertIn("Pythagorean and Chaldean values are not converted", report)
 
     def test_rahu_mapping_does_not_invent_uncatalogued_mantra_or_yantra(self):
         report = build_domain_remedy_guidance(
