@@ -46,6 +46,16 @@ def _normalize_longitude(value, body="Planet"):
     return value % 360.0
 
 
+def _validated_latitude(value, body="Planet"):
+    """Validate a computed ecliptic latitude in degrees."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(body + " latitude must be numeric.")
+    value = float(value)
+    if not isfinite(value) or not -90.0 <= value <= 90.0:
+        raise ArithmeticError(body + " latitude calculation returned an invalid value.")
+    return value
+
+
 def _time_from_julian_day(jd):
     """Convert the app's UTC Julian Day convention to Astronomy Engine Time."""
     jd = _validated_julian_day(jd)
@@ -143,28 +153,46 @@ def true_lunar_node_longitude(jd):
     return degrees(atan2(hx, -hy)) % 360.0
 
 
-def planetary_longitudes(jd, *, node_mode="mean"):
-    """Return apparent geocentric ecliptic-of-date longitudes in degrees.
+def planetary_ecliptic_coordinates(jd, *, node_mode="mean"):
+    """Return apparent geocentric ecliptic-of-date longitude and latitude.
 
-    node_mode is 'mean' (the backwards-compatible default) or 'true'. The
-    true option estimates the osculating node from the instantaneous lunar
-    orbital plane. Rahu is the ascending node; Ketu is exactly opposite.
+    The result maps each supported body to a mapping with longitude_deg and
+    latitude_deg. Rahu/Ketu are mathematical node directions and are assigned
+    zero ecliptic latitude by definition; their validation remains limited.
     """
     validate_engine_runtime()
     jd = _validated_julian_day(jd)
     if node_mode not in ("mean", "true"):
         raise ValueError("node_mode must be either 'mean' or 'true'.")
     time = _time_from_julian_day(jd)
+    sun = astronomy.SunPosition(time)
+    moon = astronomy.EclipticGeoMoon(time)
     positions = {
-        "Sun": astronomy.SunPosition(time).elon,
-        "Moon": astronomy.EclipticGeoMoon(time).lon,
+        "Sun": {"longitude_deg": sun.elon, "latitude_deg": sun.elat},
+        "Moon": {"longitude_deg": moon.lon, "latitude_deg": moon.lat},
     }
     for name, body in PLANET_BODIES.items():
         vector = astronomy.GeoVector(body, time, True)
-        positions[name] = astronomy.Ecliptic(vector).elon
+        ecliptic = astronomy.Ecliptic(vector)
+        positions[name] = {
+            "longitude_deg": ecliptic.elon,
+            "latitude_deg": ecliptic.elat,
+        }
 
     rahu = (mean_lunar_node_longitude(jd) if node_mode == "mean"
             else true_lunar_node_longitude(jd))
-    positions["Rahu"] = rahu
-    positions["Ketu"] = (rahu + 180.0) % 360.0
-    return {name: _normalize_longitude(value, name) for name, value in positions.items()}
+    positions["Rahu"] = {"longitude_deg": rahu, "latitude_deg": 0.0}
+    positions["Ketu"] = {"longitude_deg": (rahu + 180.0) % 360.0, "latitude_deg": 0.0}
+    return {
+        name: {
+            "longitude_deg": _normalize_longitude(value["longitude_deg"], name),
+            "latitude_deg": _validated_latitude(value["latitude_deg"], name),
+        }
+        for name, value in positions.items()
+    }
+
+
+def planetary_longitudes(jd, *, node_mode="mean"):
+    """Backward-compatible longitude-only API, retaining the existing result shape."""
+    coordinates = planetary_ecliptic_coordinates(jd, node_mode=node_mode)
+    return {name: value["longitude_deg"] for name, value in coordinates.items()}
