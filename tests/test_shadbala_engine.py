@@ -258,7 +258,7 @@ def test_partial_sthana_bala_aggregates_only_implemented_subcomponents():
     result = calculate_partial_sthana_bala(positions, 0.0)
     assert result["status"] == "partial"
     assert result["included_subcomponents"] == [
-        "uchcha_bala", "kendradi_bala", "ojhayugma_bala"
+        "uchcha_bala", "kendradi_bala", "ojhayugma_bala", "drekkana_bala"
     ]
     assert result["missing_subcomponents"] == ["saptavargaja_bala"]
     for planet, row in result["planets"].items():
@@ -347,7 +347,7 @@ def test_partial_sthana_bala_includes_ojhayugma_and_marks_remaining_gaps():
     positions = dict(EXALTATION_LONGITUDES)
     result = calculate_partial_sthana_bala(positions, 0.0)
     assert result["included_subcomponents"] == [
-        "uchcha_bala", "kendradi_bala", "ojhayugma_bala"
+        "uchcha_bala", "kendradi_bala", "ojhayugma_bala", "drekkana_bala"
     ]
     assert result["missing_subcomponents"] == ["saptavargaja_bala"]
     for planet, row in result["planets"].items():
