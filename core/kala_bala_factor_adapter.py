@@ -41,10 +41,22 @@ def extract_factor_virupas(result, *, expected_component, factor_name):
             if abs(rupas - value / 60.0) > 1e-6:
                 raise ValueError(f"{planet} rupas must equal virupas / 60.")
         values[planet] = value
+    metadata = {}
+    for key in ("formula_id", "source_reference", "input_provenance"):
+        if key in result:
+            value = result[key]
+            if not isinstance(value, str):
+                raise TypeError(f"{key} must be a string when supplied.")
+            if not value.strip():
+                raise ValueError(f"{key} must be non-empty when supplied.")
+            metadata[key] = value.strip()
     return {
         "factor_name": factor_name,
         "component": expected_component,
         "convention": convention.strip(),
         "unit": "virupa",
         "values": values,
+        "formula_id": metadata.get("formula_id"),
+        "source_reference": metadata.get("source_reference"),
+        "input_provenance": metadata.get("input_provenance"),
     }
