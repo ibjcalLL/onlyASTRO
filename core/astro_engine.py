@@ -1,6 +1,6 @@
 """Educational multi-tradition astrology engine using Astronomy Engine positions."""
 from math import cos, sin, tan, atan2
-from datetime import timezone
+from datetime import timezone, datetime
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 NAK=["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"]
 DASHAS=["Ketu","Venus","Sun","Moon","Mars","Rahu","Jupiter","Saturn","Mercury"]
@@ -18,7 +18,22 @@ def planetary_longitudes(jd):
  """Return precision geocentric ecliptic longitudes from Astronomy Engine."""
  from core.precision_ephemeris import planetary_longitudes as precision_positions
  return precision_positions(jd)
-def ayanamsa(jd): return 23.85675+(jd-2451545)*.0000383
+def ayanamsa(jd):
+    """Lahiri IENA mean ayanamsha polynomial, degrees.
+
+    Published mean formula: A = 22°27′37.65″ + 5025.75″T + 1.11″T²,
+    T in Julian centuries from JD 2415020.0 (1900 Jan 0.5 ET).
+    This is a mean ayanamsha; it does not add the date-specific nutation
+    term used by true-ayanamsha variants. Reference: Swiss Ephemeris
+    documentation, Indian Ephemeris and Nautical Almanac formula discussion.
+    """
+    if not isinstance(jd, (int, float)):
+        raise TypeError("Julian day must be numeric.")
+    t = (float(jd) - 2415020.0) / 36525.0
+    arcseconds = 22 * 3600 + 27 * 60 + 37.65 + 5025.75 * t + 1.11 * t * t
+    return arcseconds / 3600.0
+
+AYANAMSA_MODEL = "Lahiri IENA mean polynomial (nutation excluded)"
 def ascendant(jd,lat,lon):
  T=(jd-2451545)/36525; gmst=280.46061837+360.98564736629*(jd-2451545)+.000387933*T*T
  lst=__import__("math").radians(norm(gmst+lon)); eps=__import__("math").radians(23.4393-.013*T)
@@ -27,10 +42,14 @@ def ascendant(jd,lat,lon):
 def sign(lon): return SIGNS[int(norm(lon)//30)]
 def nak_info(lon):
  span=360/27; idx=int(norm(lon)//span); within=norm(lon)-idx*span; pada=int(within/(span/4))+1
- pos=within/span; total=0; sub=DASHAS[-1]
- for lord,yrs in zip(DASHAS,YEARS):
-  total+=yrs/120
-  if pos<=total: sub=lord; break
+ pos=within/span; total=0; sub=DASHAS[(idx + 8) % 9]
+ start = idx % 9
+ sequence = DASHAS[start:] + DASHAS[:start]
+ for lord in sequence:
+  total += YEARS[DASHAS.index(lord)] / 120
+  if pos < total:
+   sub = lord
+   break
  return NAK[idx],pada,DASHAS[idx%9],sub
 def _house(lon,asc): return (int(norm(lon)//30)-int(norm(asc)//30))%12+1
 def _scores(pos,asc):
@@ -112,9 +131,13 @@ def _dignity_table(positions):
 def calculate_chart(birth_utc,latitude,longitude):
  jd=julian_day(birth_utc); trop=planetary_longitudes(jd); asc_t=ascendant(jd,latitude,longitude); ay=ayanamsa(jd)
  sid={p:norm(v-ay) for p,v in trop.items()}; asc_s=norm(asc_t-ay); nk,pada,nlord,sub=nak_info(sid["Moon"])
- nak_span=360/27; nak_index=int(sid["Moon"]//nak_span); nak_fraction=(sid["Moon"]%nak_span)/nak_span
- dasha_index=nak_index%9; dasha_balance=YEARS[dasha_index]*(1-nak_fraction)
- dasha_sequence=[DASHAS[(dasha_index+i)%9] for i in range(9)]
+ from core.dasha_engine import calculate_vimshottari_timeline
+ dasha_timeline = calculate_vimshottari_timeline(
+     sid["Moon"], birth_utc, datetime.now(timezone.utc)
+ )
+ dasha_index = nak_index = dasha_timeline["nakshatra_index_1_based"] - 1
+ dasha_balance = dasha_timeline["birth_balance_years"]
+ dasha_sequence = [DASHAS[(dasha_index+i)%9] for i in range(9)]
 
  roles=["Atmakaraka","Amatyakaraka","Bhratrikaraka","Matrikaraka","Putrakaraka","Gnatikaraka","Darakaraka"]
  ordered=sorted(((p,norm(v)%30) for p,v in sid.items()),key=lambda z:z[1],reverse=True)
@@ -127,7 +150,7 @@ def calculate_chart(birth_utc,latitude,longitude):
  "Western (Tropical)":{"ascendant":sign(asc_t),"sun_sign":sign(trop["Sun"]),"moon_sign":sign(trop["Moon"]),"positions":trop,"strengths":_scores(trop,asc_t)},
  "KP-inspired":{"nakshatra":nk,"nakshatra_lord":nlord,"sub_lord":sub,"moon_sign":sign(sid["Moon"]),"note":"Simplified star/sub-lord layer; not a complete KP cusp chart."},
  "Jaimini-inspired":{"chara_karakas":[{"role":r,"planet":p,"degree":round(deg,2)} for r,(p,deg) in zip(roles,ordered)],"note":"Seven-karaka ranking approximation; full Jaimini techniques are not included."},
- "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"note":"Birth-starting Mahadasha balance derived from Moon Nakshatra; later dates need a complete period calculator."},
+ "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"timeline":dasha_timeline,"note":"Date-based Vimshottari Mahadasha and Antardasha timeline; 365.2425-day dasha year convention is stated in the timeline."},
  "Numerology":{"life_path":life,"birth_number":bn},
  "Chinese Zodiac":{"animal":ANIMALS[(birth_utc.year-4)%12],"element":["Wood","Wood","Fire","Fire","Earth","Earth","Metal","Metal","Water","Water"][(birth_utc.year-4)%10]},
  "Vedic Navamsa (D9)":{"planetary_signs":{p:_navamsa_sign(v) for p,v in sid.items()},"method":"Nine-part sign division; derived from the app's approximate sidereal longitudes."},
@@ -137,7 +160,7 @@ def calculate_chart(birth_utc,latitude,longitude):
  "Annual Profection":{"age_years":max(0,__import__("datetime").date.today().year-birth_utc.year),"activated_house":(max(0,__import__("datetime").date.today().year-birth_utc.year)%12)+1,"method":"Simple annual profection house count by completed calendar-year age; exact birthday boundary needs local-date refinement."}}
  systems["KP-inspired"] = __import__("core.kp_engine", fromlist=["calculate_kp_layer"]).calculate_kp_layer(sid, asc_s, jd)
  systems["KP-inspired"]["second_sensitivity"] = __import__("core.kp_engine", fromlist=["compare_second_boundaries"]).compare_second_boundaries(sid, asc_s, jd, latitude, longitude)
- return {"julian_day":jd,"ayanamsa":round(ay,4),"ascendant":asc_s,"positions":sid,"systems":systems,"strength_rows":_scores(sid,asc_s)}
+ return {"julian_day":jd,"ayanamsa":round(ay,6),"ayanamsa_model":AYANAMSA_MODEL,"ascendant":asc_s,"positions":sid,"systems":systems,"strength_rows":_scores(sid,asc_s)}
 def synthesize(chart):
  rows=chart["strength_rows"]; pos=[r for r in rows if r["score"]>=2]; neg=[r for r in rows if r["score"]<=-1]
  strong=[f'{r["planet"]} has a supportive placement in {r["sign"]} (house {r["house"]}).' for r in pos[:4]] or ["The chart shows mixed placements; strengths may emerge through consistent effort and context."]
