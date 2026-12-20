@@ -77,6 +77,26 @@ class HoroscopeMatchingDashboardTests(unittest.TestCase):
         self.assertIn("Inclusive bride-to-groom count: 14", summary)
         self.assertIn("Primary beyond-13 rule met: Yes", summary)
 
+    def test_summary_includes_seventh_house_and_navamsa_comparison(self):
+        assessment = {
+            "system": "Seventh-house and Navamsa comparison",
+            "convention": "Whole-sign D1 and D9 mapping.",
+            "bride": {
+                "d1": {"ascendant": "Aries", "seventh_house_sign": "Libra", "seventh_house_lord": "Venus", "seventh_lord_sign": "Taurus", "seventh_lord_house_from_ascendant": 2, "seventh_house_occupants": [], "venus": {"sign": "Taurus", "house": 2}, "jupiter": {"sign": "Cancer", "house": 4}},
+                "d9": {"ascendant": "Leo", "seventh_house_sign": "Aquarius", "seventh_house_lord": "Saturn", "seventh_lord_sign": "Capricorn", "seventh_lord_house_from_ascendant": 6, "seventh_house_occupants": ["Saturn"], "venus": {"sign": "Pisces", "house": 8}, "jupiter": {"sign": "Sagittarius", "house": 5}},
+            },
+            "groom": {
+                "d1": {"ascendant": "Taurus", "seventh_house_sign": "Scorpio", "seventh_house_lord": "Mars", "seventh_lord_sign": "Cancer", "seventh_lord_house_from_ascendant": 3, "seventh_house_occupants": ["Moon"], "venus": {"sign": "Gemini", "house": 2}, "jupiter": {"sign": "Pisces", "house": 11}},
+                "d9": {"ascendant": "Virgo", "seventh_house_sign": "Pisces", "seventh_house_lord": "Jupiter", "seventh_lord_sign": "Cancer", "seventh_lord_house_from_ascendant": 11, "seventh_house_occupants": ["Jupiter"], "venus": {"sign": "Libra", "house": 2}, "jupiter": {"sign": "Cancer", "house": 11}},
+            },
+            "comparison": {"d1_seventh_lord_same_sign": False, "d9_seventh_lord_same_sign": False},
+            "limitations": ["Descriptive only; no compatibility score."],
+        }
+        summary = format_ashtakoota_summary(self.sample(), seventh_navamsa=assessment)
+        self.assertIn("SEVENTH-HOUSE AND NAVAMSA COMPARISON", summary)
+        self.assertIn("D1 seventh-house lord: Venus in Taurus (house 2)", summary)
+        self.assertIn("D9 seventh-house lord: Saturn in Capricorn (house 6)", summary)
+
 
 if __name__ == "__main__":
     unittest.main()
