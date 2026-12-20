@@ -47,7 +47,13 @@ _KATA_VALUES = {
 }
 
 def _normal(value):
-    return unicodedata.normalize("NFC", str(value or "")).strip()
+    """Normalize a bounded user-supplied name without coercing other types."""
+    if not isinstance(value, str):
+        raise TypeError("Numerology input must be text.")
+    value = value.strip()
+    if len(value) > 256:
+        raise ValueError("Numerology input must not exceed 256 characters.")
+    return unicodedata.normalize("NFC", value)
 
 def _reduce_digits(total, keep_masters=False):
     n = abs(int(total))
