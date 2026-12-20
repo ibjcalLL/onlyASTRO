@@ -1,4 +1,4 @@
-"""Educational multi-tradition astrology engine; approximate planetary positions only."""
+"""Educational multi-tradition astrology engine using Astronomy Engine positions."""
 from math import sin,cos,tan,atan2,sqrt
 from datetime import timezone
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
@@ -44,11 +44,9 @@ def _moon(jd):
  lon+=-.059*math.sin(math.radians(2*M*180/math.pi-2*D))-.057*math.sin(math.radians(M*180/math.pi-2*D+Ms))+.053*math.sin(math.radians(M*180/math.pi+2*D))
  return norm(lon)
 def planetary_longitudes(jd):
- earth=_helio(jd,"Earth"); import math
- out={"Sun":norm(math.degrees(atan2(-earth[1],-earth[0]))),"Moon":_moon(jd)}
- for p in ("Mercury","Venus","Mars","Jupiter","Saturn"):
-  q=_helio(jd,p); out[p]=norm(math.degrees(atan2(q[1]-earth[1],q[0]-earth[0])))
- return out
+ """Return precision geocentric ecliptic longitudes from Astronomy Engine."""
+ from core.precision_ephemeris import planetary_longitudes as precision_positions
+ return precision_positions(jd)
 def ayanamsa(jd): return 23.85675+(jd-2451545)*.0000383
 def ascendant(jd,lat,lon):
  T=(jd-2451545)/36525; gmst=280.46061837+360.98564736629*(jd-2451545)+.000387933*T*T
