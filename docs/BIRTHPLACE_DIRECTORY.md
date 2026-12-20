@@ -1,22 +1,29 @@
-# Birthplace input and location
+# Birthplace dropdown and optional location
 
-JyotiSangam uses one active **Place of Birth** text field on the Home dashboard.
-Enter the town, village or city where the person was born. The **Verify
-Birthplace Online** action checks the name through the online place resolver
-and displays the resolved coordinates. The original text remains editable.
+JyotiSangam provides one searchable **Place of Birth** dropdown on the Home
+dashboard. The list contains Census 2011 towns and villages and is searchable
+by the place name. There are no State or District selection steps. The user
+may also type a birthplace manually.
 
-There are no State, District or Census locality dropdowns. Birthplace
-coordinates are resolved online through OpenStreetMap Nominatim when verified
-or when an astrology-dependent report is generated. Internet access is
-required for coordinate resolution.
+The dropdown is generated from the official Office of the Registrar General
+& Census Commissioner, India, Census 2011 town/village location directory.
+This is a historical directory and may not include newer settlements or
+administrative changes. The list is bundled into the Android app at build
+time. Place names may repeat across districts; the displayed option includes
+the district, state and country to distinguish them.
 
-The separate **Suggest current location as birthplace** action requests Android
-fine-location permission and uses the GPS satellite provider only. It does not
-request coarse-location permission and does not use the mobile-network or
-cell-tower location provider. The result is only a suggestion: the user must
-confirm that the current place is actually the person's birthplace.
+**Verify Birthplace Online** is optional and only runs when the user taps the
+button. It uses OpenStreetMap Nominatim over HTTPS to resolve a place name to
+coordinates. Astrology-dependent report generation still needs coordinates
+and will perform the required online lookup if they are not already resolved.
 
-If GPS is unavailable, the user can still enter the birthplace manually. If
-online place lookup is unavailable, the app keeps the entered text and reports
-the lookup error; astrology-dependent calculations need a successful online
-coordinate resolution.
+**Suggest current location as birthplace** is also optional and only runs
+after the user taps the button. It requests Android fine-location permission
+and uses the GPS satellite provider only. It does not request coarse-location
+permission and does not use mobile-network or cell-tower location. The
+suggestion is not assumed to be the person's birthplace; the user must confirm
+or edit it.
+
+If GPS is unavailable, the user can choose a place from the dropdown or enter
+it manually. If the bundled list does not contain the settlement, manual
+entry and optional online lookup remain available.
