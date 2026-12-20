@@ -136,3 +136,60 @@ def test_uchcha_bala_rejects_missing_or_invalid_planet_longitudes():
     }
     with pytest.raises(ValueError, match="finite"):
         calculate_uchcha_bala(positions)
+
+
+def test_dig_bala_is_maximum_at_traditional_directional_points():
+    from core.shadbala_engine import DIG_BALA_STRONGEST_HOUSE, calculate_dig_bala
+
+    ascendant = 15.0
+    positions = {
+        planet: (ascendant + (house - 1) * 30.0) % 360.0
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    result = calculate_dig_bala(positions, ascendant)
+    for planet, row in result.items():
+        assert row["virupas"] == 60.0
+        assert row["rupas"] == 1.0
+        assert row["angular_distance_from_strongest_point"] == 0.0
+
+
+def test_dig_bala_is_zero_at_opposite_directional_points():
+    from core.shadbala_engine import DIG_BALA_STRONGEST_HOUSE, calculate_dig_bala
+
+    ascendant = 15.0
+    positions = {
+        planet: (ascendant + (house - 1) * 30.0 + 180.0) % 360.0
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    result = calculate_dig_bala(positions, ascendant)
+    assert all(row["virupas"] == 0.0 for row in result.values())
+
+
+def test_dig_bala_uses_shortest_angular_distance_and_labels_method():
+    from core.shadbala_engine import calculate_dig_bala
+
+    positions = {
+        "Sun": 15.0, "Moon": 105.0, "Mars": 285.0,
+        "Mercury": 15.0, "Jupiter": 15.0, "Venus": 105.0,
+        "Saturn": 195.0,
+    }
+    result = calculate_dig_bala(positions, 15.0)
+    assert result["Sun"]["angular_distance_from_strongest_point"] == 90.0
+    assert result["Sun"]["virupas"] == 30.0
+    assert result["Sun"]["method"] == "equal_house_ascendant_approximation"
+
+
+def test_dig_bala_rejects_missing_and_invalid_inputs():
+    from core.shadbala_engine import calculate_dig_bala
+
+    with pytest.raises(ValueError, match="missing planets"):
+        calculate_dig_bala({"Sun": 285.0}, 15.0)
+    positions = {
+        "Sun": 285.0, "Moon": 105.0, "Mars": 285.0,
+        "Mercury": 15.0, "Jupiter": 15.0, "Venus": 105.0,
+        "Saturn": float("nan"),
+    }
+    with pytest.raises(ValueError, match="finite"):
+        calculate_dig_bala(positions, 15.0)
+    with pytest.raises(TypeError, match="ascendant_longitude"):
+        calculate_dig_bala({p: 0.0 for p in positions}, True)

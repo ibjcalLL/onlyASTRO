@@ -175,3 +175,68 @@ def calculate_uchcha_bala(planetary_longitudes):
             "angular_distance_from_exaltation": round(distance, 4),
         }
     return result
+
+
+# Directional-strength reference: the traditional strongest kendra for each
+# planet. The calculation below uses equal-house angular points derived from
+# the ascendant; it is an explicitly labelled approximation, not a bhava-cusp
+# or Sripati-house implementation.
+DIG_BALA_STRONGEST_HOUSE = {
+    "Sun": 10,
+    "Moon": 4,
+    "Mars": 10,
+    "Mercury": 1,
+    "Jupiter": 1,
+    "Venus": 4,
+    "Saturn": 7,
+}
+
+
+def calculate_dig_bala(planetary_longitudes, ascendant_longitude):
+    """Calculate an equal-house directional-bala approximation in virupas.
+
+    Each planet receives 60 virupas at its traditional strongest kendra and
+    0 at the opposite kendra, with linear interpolation by shortest angular
+    distance. House points are spaced by 30 degrees per sign-house from the
+    ascendant. This does not substitute for Dig Bala calculated from validated
+    bhava madhyas under a specified classical house convention.
+    """
+    if not isinstance(planetary_longitudes, dict):
+        raise TypeError("planetary_longitudes must be a mapping.")
+    missing = sorted(set(DIG_BALA_STRONGEST_HOUSE) - set(planetary_longitudes))
+    extra = sorted(set(planetary_longitudes) - set(DIG_BALA_STRONGEST_HOUSE))
+    if missing or extra:
+        parts = []
+        if missing:
+            parts.append("missing planets: " + ", ".join(missing))
+        if extra:
+            parts.append("unsupported planets: " + ", ".join(extra))
+        raise ValueError("; ".join(parts))
+    if isinstance(ascendant_longitude, bool) or not isinstance(
+        ascendant_longitude, (int, float)
+    ):
+        raise TypeError("ascendant_longitude must be numeric degrees.")
+    ascendant_longitude = float(ascendant_longitude)
+    if not isfinite(ascendant_longitude):
+        raise ValueError("ascendant_longitude must be finite.")
+
+    result = {}
+    for planet, strongest_house in DIG_BALA_STRONGEST_HOUSE.items():
+        longitude = planetary_longitudes[planet]
+        if isinstance(longitude, bool) or not isinstance(longitude, (int, float)):
+            raise TypeError(f"{planet} longitude must be numeric degrees.")
+        longitude = float(longitude)
+        if not isfinite(longitude):
+            raise ValueError(f"{planet} longitude must be finite.")
+        strongest_longitude = (ascendant_longitude + (strongest_house - 1) * 30.0) % 360.0
+        separation = abs((longitude - strongest_longitude) % 360.0)
+        distance = min(separation, 360.0 - separation)
+        virupas = 60.0 * (180.0 - distance) / 180.0
+        result[planet] = {
+            "virupas": round(virupas, 4),
+            "rupas": round(virupas / 60.0, 4),
+            "strongest_house": strongest_house,
+            "angular_distance_from_strongest_point": round(distance, 4),
+            "method": "equal_house_ascendant_approximation",
+        }
+    return result
