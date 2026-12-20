@@ -74,7 +74,7 @@ def calculate_numerology(name, birth_date, reference_date=None):
     personal_day = _reduce(personal_month + reference_date.day)
     weekday_lords = ("Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Sun")
     weekday = birth_date.strftime("%A")
-    return {
+    result = {
         "Pythagorean": {
             "life_path": _reduce(life_total), "expression": _reduce(pyth_name) if pyth_name is not None else None,
             "method": "Full birth-date digit sum and A=1…Z=8/9 cycle."
@@ -121,6 +121,12 @@ def calculate_numerology(name, birth_date, reference_date=None):
             "method": "Latin-letter proxy only; not authentic Greek spelling or isopsephy."
         },
     }
+    from core.native_numerology import calculate_native_script_numerology, numerology_specific_remedies
+    native = calculate_native_script_numerology(name)
+    result.update(native)
+    result["Numerology-specific guidance"] = numerology_specific_remedies(native)
+    return result
+
 
 PALM_FEATURES = {
     "hand_shape": ("Earth","Air","Fire","Water","not_observed"),
