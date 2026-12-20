@@ -18,3 +18,25 @@ An installed `timezonefinder` dataset is preferred for offline coordinate-to-zon
 Daylight-saving clock gaps are rejected. Repeated local times during a DST rollback require the user to confirm the earlier or later occurrence. If timezone resolution fails, the chart calculation stops and asks for a verified timezone; there is no longitude-based fallback.
 
 Open-Meteo timezone API: https://open-meteo.com/en/docs. Follow the provider's current usage and attribution terms. Commercial deployment must use an API/service plan that permits the intended use.
+
+
+## Worldwide birthplace search and explicit selection
+
+The Home dashboard's birthplace picker supports both the bundled Census 2011
+town/village directory and an explicit worldwide search. The worldwide search
+requires at least three characters and is triggered by the user's Search
+button; it is not sent on every keystroke. This avoids treating a public
+geocoder as a high-frequency autocomplete API.
+
+The search presents up to eight distinct geocoder candidates with their full
+place labels. The user must select the exact city/town/village result. The
+selected latitude and longitude are retained for that birth profile and reused
+during chart calculation only while the editable Place of Birth text exactly
+matches the selected result. Editing the field invalidates the cached
+coordinates. Manual text remains supported and is resolved at report time.
+
+The selected coordinates are validated against geographic ranges. Historical
+local birth time is still converted separately using the IANA timezone
+resolution and timezone database described above. A failed timezone lookup
+stops astrology calculation; the app must not silently substitute device
+location or a longitude-derived offset.
