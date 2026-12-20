@@ -296,6 +296,10 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
     if numerology:
         key_values = []
         for method, data in numerology.items():
+            # Some traditions return native-script lists rather than keyed mappings.
+            # Keep those visible in the table above without treating them as dicts here.
+            if not isinstance(data, dict):
+                continue
             vals = {k: v for k, v in data.items()
                     if k in ("life_path", "expression", "name_number", "soul_urge",
                              "personality", "birthday_number", "attitude_number",
