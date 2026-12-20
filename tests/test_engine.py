@@ -28,6 +28,12 @@ class EngineTests(unittest.TestCase):
  def test_longitudes(self):
   for x in self.chart["positions"].values(): self.assertTrue(0<=x<360)
  def test_nakshatra(self): self.assertEqual(nak_info(0)[0],"Ashwini")
+ def test_nakshatra_pada_and_lord_boundaries(self):
+  self.assertEqual(nak_info(0.0)[:3],("Ashwini",1,"Ketu"))
+  self.assertEqual(nak_info(3.3333333333333335)[1],2)
+  self.assertEqual(nak_info(13.333333333333334)[:3],("Bharani",1,"Venus"))
+  self.assertEqual(nak_info(26.666666666666668)[:3],("Krittika",1,"Sun"))
+  self.assertEqual(nak_info(360.0)[:3],("Ashwini",1,"Ketu"))
  def test_report(self):
   r=synthesize(self.chart); self.assertTrue(r["strong"] and r["weak"] and r["problems"]); self.assertTrue(remedies(self.chart))
 if __name__=="__main__": unittest.main()
