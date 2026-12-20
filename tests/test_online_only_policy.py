@@ -60,7 +60,7 @@ class OnlineLocationPolicyTests(unittest.TestCase):
         calculation = app.split("    def _calculate(self,data,lang,mode=", 1)[1].split("    def _error(self,message):", 1)[0]
         self.assertIn('elif reading_type == "Numerology":', calculation)
         self.assertIn("build_numerology_report(numerology, code)", calculation)
-        self.assertIn("build_palmistry_report(palm_inputs, code)", calculation)
+        self.assertIn("build_palmistry_report(palm_inputs, code,", calculation)
 
     def test_settings_and_footer_use_native_android_text(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")

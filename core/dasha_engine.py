@@ -30,6 +30,23 @@ def _add_dasha_years(moment, years):
     return moment + timedelta(days=float(years) * DAYS_PER_DASHA_YEAR)
 
 
+def nakshatra_index(longitude):
+    """Return a zero-based Nakshatra index with stable exact-boundary handling.
+
+    Decimal representations of n * (360/27) can divide to n-epsilon.
+    Snap only machine-scale representation noise (1e-12 of a Nakshatra);
+    genuine values just before a boundary remain in the previous Nakshatra.
+    """
+    value = float(longitude)
+    if not 0.0 <= value < 360.0:
+        raise ValueError("Moon sidereal longitude must be in [0, 360).")
+    ratio = value / NAKSHATRA_SPAN
+    nearest = round(ratio)
+    if abs(ratio - nearest) <= 1e-12:
+        return min(26, int(nearest))
+    return min(26, int(ratio))
+
+
 def _sequence_from(lord):
     index = DASHA_LORDS.index(lord)
     return DASHA_LORDS[index:] + DASHA_LORDS[:index]
@@ -52,7 +69,7 @@ def calculate_vimshottari_timeline(moon_sidereal_longitude, birth_utc,
     if not 1 <= int(mahadasha_count) <= 36:
         raise ValueError("Mahadasha count must be between 1 and 36.")
 
-    nak_index = int(longitude // NAKSHATRA_SPAN)
+    nak_index = nakshatra_index(longitude)
     within_nak = longitude - nak_index * NAKSHATRA_SPAN
     progress = within_nak / NAKSHATRA_SPAN
     first_lord = DASHA_LORDS[nak_index % 9]

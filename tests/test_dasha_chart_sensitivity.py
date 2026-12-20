@@ -11,7 +11,7 @@ class DashaChartSensitivityTests(unittest.TestCase):
         start = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
         charts = [
             {"positions": {"Moon": 12.0}},
-            {"positions": {"Moon": 14.0}},
+            {"positions": {"Moon": 13.0}},
         ]
         with patch(
             "core.dasha_chart_sensitivity.calculate_chart",
