@@ -54,4 +54,4 @@ def test_drekkana_bala_reports_convention_and_units():
     result = calculate_drekkana_bala(positions_at_degree(5.0))
     assert result["component"] == "Drekkana Bala"
     assert result["status"] == "component_only"
-    assert "other textual" in result["convention_note"]
+    assert "other textual" in result["convention_note"].casefold()
