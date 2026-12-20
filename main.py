@@ -832,10 +832,21 @@ class JyotiSangamApp(App):
             ("7. YOGAS", "Selected traditional yoga indications with transparent rule notes; this is not an exhaustive yoga catalogue."),
             ("8. BHAVA ANALYSIS", "All 12 whole-sign houses with their sign, occupants and traditional life themes."),
         ]
-        for heading, description in sections:
+        self.kundali_section_checks = {}
+        technical_keys = (
+            "rashi_d1", "navamsa_d9", "planetary_positions", "lagna",
+            "nakshatra_pada", "vimshottari_dasha", "yogas", "bhava_analysis",
+        )
+        for key, (heading, description) in zip(technical_keys, sections):
             card = self._make_card(content, color=(.10,.09,.21,1))
-            card.add_widget(Label(text="[b][color=F5D88B]" + heading + "[/color][/b]",
-                                  markup=True, size_hint_y=None, height=dp(28), halign="left"))
+            line = BoxLayout(orientation="horizontal", spacing=dp(8),
+                             size_hint_y=None, height=dp(34))
+            check = CheckBox(active=True, size_hint=(None, None), size=(dp(34), dp(34)))
+            self.kundali_section_checks[key] = check
+            line.add_widget(check)
+            line.add_widget(Label(text="[b][color=F5D88B]" + heading + "[/color][/b]",
+                                  markup=True, halign="left", valign="middle"))
+            card.add_widget(line)
             body = Label(text=description, color=(.86,.90,.97,1), font_size="12sp",
                          size_hint_y=None, height=dp(54), halign="left", valign="middle")
             body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
@@ -855,15 +866,40 @@ class JyotiSangamApp(App):
             ("7. DASHA & IMPORTANT LIFE PERIODS PREDICTION", "Planetary Dasha periods and their traditional interpretations."),
             ("8. DOSHA & REMEDIES", "Traditional Dosha indications and optional prayers or spiritual practices."),
         ]
-        for heading, description in group2:
+        area_keys = (
+            "life_personality", "life_forecast", "marriage_relationship", "career_job",
+            "finance", "health_wellness", "dasha_periods", "dosha_remedies",
+        )
+        for key, (heading, description) in zip(area_keys, group2):
             card = self._make_card(content, color=(.10,.09,.21,1))
-            card.add_widget(Label(text="[b][color=F5D88B]" + heading + "[/color][/b]", markup=True, size_hint_y=None, height=dp(30), halign="left"))
+            line = BoxLayout(orientation="horizontal", spacing=dp(8),
+                             size_hint_y=None, height=dp(34))
+            check = CheckBox(active=True, size_hint=(None, None), size=(dp(34), dp(34)))
+            self.kundali_section_checks[key] = check
+            line.add_widget(check)
+            line.add_widget(Label(text="[b][color=F5D88B]" + heading + "[/color][/b]", markup=True, halign="left", valign="middle"))
+            card.add_widget(line)
             body = Label(text=description, color=(.86,.90,.97,1), font_size="12sp", size_hint_y=None, height=dp(48), halign="left", valign="middle")
             body.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
             body.bind(texture_size=lambda inst,size:setattr(inst,"height",max(dp(44),size[1]+dp(8))))
             card.add_widget(body)
             card.bind(minimum_height=card.setter("height"))
             card.height = dp(82)
+        selection_actions = BoxLayout(orientation="horizontal", spacing=dp(8),
+                                      size_hint_y=None, height=dp(44))
+        select_all = Button(text="Select all", background_normal="",
+                            background_color=(.22,.30,.48,1), color=(1,1,1,1))
+        select_none = Button(text="Clear all", background_normal="",
+                             background_color=(.22,.30,.48,1), color=(1,1,1,1))
+        select_all.bind(on_press=lambda *_: self._set_kundali_sections(True))
+        select_none.bind(on_press=lambda *_: self._set_kundali_sections(False))
+        selection_actions.add_widget(select_all)
+        selection_actions.add_widget(select_none)
+        content.add_widget(selection_actions)
+        self.kundali_selection_status = Label(
+            text="16 of 16 sections selected • Choose the sections to include.",
+            color=(.78,.84,.94,1), size_hint_y=None, height=dp(30), font_size="11sp")
+        content.add_widget(self.kundali_selection_status)
         note = self._make_card(content, color=(.16,.12,.30,1))
         note.add_widget(Label(text="CALCULATION TRANSPARENCY", markup=True,
                               size_hint_y=None, height=dp(28), color=(.96,.84,.55,1)))
@@ -880,6 +916,22 @@ class JyotiSangamApp(App):
         outer.add_widget(scroll)
         screen.add_widget(outer)
         self.screen_manager.add_widget(screen)
+
+    def _set_kundali_sections(self, active):
+        for check in getattr(self, "kundali_section_checks", {}).values():
+            check.active = bool(active)
+        if hasattr(self, "kundali_selection_status"):
+            count = sum(1 for check in self.kundali_section_checks.values() if check.active)
+            self.kundali_selection_status.text = (
+                f"{count} of {len(self.kundali_section_checks)} sections selected • "
+                "Choose the sections to include."
+            )
+
+    def _selected_kundali_sections(self):
+        return [
+            key for key, check in getattr(self, "kundali_section_checks", {}).items()
+            if check.active
+        ]
 
     def _open_kundali_report_setup(self, *_):
         """Prepare the Reports dashboard without silently starting a calculation."""
@@ -1797,10 +1849,14 @@ class JyotiSangamApp(App):
         reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else
                         self.reading_type.selected_value if detailed_scope else "Integrated reading")
         data["kundali_mode"] = bool(getattr(self, "_kundali_mode_requested", False))
+        data["kundali_sections"] = self._selected_kundali_sections() if data["kundali_mode"] else []
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
         data["forecast_year"] = int(self.forecast_year.selected_value) if hasattr(self, "forecast_year") else datetime.now().year
         data["forecast_period"] = self.forecast_period.selected_value.lower() if hasattr(self, "forecast_period") else "yearly"
+        if data["kundali_mode"] and not data["kundali_sections"]:
+            self.status.text = "Select at least one Kundali section before generating the report."
+            return
         required = missing_report_fields(data, mode, reading_type)
         if required:
             self.status.text = "Required for this report: " + ", ".join(required) + "."
@@ -1889,7 +1945,10 @@ class JyotiSangamApp(App):
                     forecast_kind=data.get("forecast_period", "yearly"),
                 )
             elif data.get("kundali_mode"):
-                section = build_kundali_report(chart, data.get("date", ""), code)
+                section = build_kundali_report(
+                    chart, data.get("date", ""), code,
+                    selected_sections=data.get("kundali_sections"),
+                )
             elif reading_type == "Traditional Remedies & Guidance":
                 section = build_traditional_remedy_report(chart, code)
             elif mode == "Overall prediction":
