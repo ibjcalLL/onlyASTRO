@@ -75,3 +75,24 @@ def test_strict_provenance_mode_rejects_blank_metadata_and_non_boolean_flag():
         assemble_kala_bala_calculations(calculations, require_provenance=True)
     with pytest.raises(TypeError, match="boolean"):
         assemble_kala_bala_calculations(calculations, require_provenance="yes")
+
+
+@pytest.mark.parametrize("value", [0.0, 60.0])
+def test_strict_factor_bounds_accepts_inclusive_boundary_values(value):
+    calculations = {factor: calculation(factor, value) for factor in FACTORS}
+    result = assemble_kala_bala_calculations(calculations, require_factor_bounds=True)
+    assert result["status"] == "complete"
+
+
+@pytest.mark.parametrize("value", [-0.01, 60.01])
+def test_strict_factor_bounds_rejects_out_of_range_values(value):
+    calculations = {factor: calculation(factor, 10.0) for factor in FACTORS}
+    calculations["paksha_bala"]["planets"]["Mars"]["virupas"] = value
+    with pytest.raises(ValueError, match="within 0..60"):
+        assemble_kala_bala_calculations(calculations, require_factor_bounds=True)
+
+
+def test_strict_factor_bounds_flag_must_be_boolean():
+    calculations = {"paksha_bala": calculation("paksha_bala")}
+    with pytest.raises(TypeError, match="require_factor_bounds"):
+        assemble_kala_bala_calculations(calculations, require_factor_bounds="yes")
