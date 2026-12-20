@@ -125,9 +125,8 @@ def chara_dasha_sequence(ascendant_longitude, positions, start_year=0,
         else:
             lord_sign = sign_index(positions[lord])
             distance = ((lord_sign - idx) * direction) % 12
-            duration = 12 if distance == 0 else distance
-            if duration == 1:
-                duration = 12
+            # Count sign-to-lord inclusively; same-sign lordship is the 12-year case.
+            duration = 12 if distance == 0 else distance + 1
         sequence.append({"sign": SIGNS[idx], "sign_index": idx,
                          "sign_lord": lord, "lord_sign": SIGNS[lord_sign] if lord_sign is not None else None,
                          "duration_years": duration})

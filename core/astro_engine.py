@@ -95,14 +95,6 @@ def _scores(pos,asc):
   rows.append({"planet":p,"sign":s,"house":h,"score":score})
  return rows
 
-def _navamsa_sign(longitude):
-    """Calculate D9 sign from each 3°20′ navamsa segment."""
-    sign_index = int(norm(longitude) // 30)
-    segment = int((norm(longitude) % 30) / (30 / 9))
-    # Movable, fixed and dual signs begin D9 sequences from different signs.
-    start = sign_index if sign_index % 3 == 0 else (sign_index + 8) % 12 if sign_index % 3 == 1 else (sign_index + 4) % 12
-    return SIGNS[(start + segment) % 12]
-
 def _western_aspects(positions):
     """Major Ptolemaic aspects with explicit angular orbs."""
     aspects = ((0, "conjunction", 8), (60, "sextile", 4),
@@ -169,12 +161,11 @@ def calculate_chart(birth_utc,latitude,longitude):
  dasha_timeline = calculate_vimshottari_timeline(
      sid["Moon"], birth_utc, datetime.now(timezone.utc)
  )
- dasha_index = nak_index = dasha_timeline["nakshatra_index_1_based"] - 1
+ dasha_index = dasha_timeline["nakshatra_index_1_based"] - 1
  dasha_balance = dasha_timeline["birth_balance_years"]
  dasha_sequence = [DASHAS[(dasha_index+i)%9] for i in range(9)]
+ vargas = __import__("core.divisional_charts", fromlist=["calculate_divisional_charts"]).calculate_divisional_charts(sid)
 
- roles=["Atmakaraka","Amatyakaraka","Bhratrikaraka","Matrikaraka","Putrakaraka","Gnatikaraka","Darakaraka"]
- ordered=sorted(((p,norm(v)%30) for p,v in sid.items()),key=lambda z:z[1],reverse=True)
  digits=[int(c) for c in birth_utc.strftime("%Y%m%d")]; life=sum(digits)
  while life>9 and life not in (11,22,33): life=sum(int(c) for c in str(life))
  bn=birth_utc.day
@@ -182,18 +173,17 @@ def calculate_chart(birth_utc,latitude,longitude):
  systems={
  "Vedic (Sidereal)":{"ascendant":sign(asc_s),"moon_sign":sign(sid["Moon"]),"nakshatra":nk,"pada":pada,"positions":sid,"strengths":_scores(sid,asc_s)},
  "Western (Tropical)":{"ascendant":sign(asc_t),"sun_sign":sign(trop["Sun"]),"moon_sign":sign(trop["Moon"]),"positions":trop,"strengths":_scores(trop,asc_t)},
- "KP-inspired":{"nakshatra":nk,"nakshatra_lord":nlord,"sub_lord":sub,"moon_sign":sign(sid["Moon"]),"note":"Simplified star/sub-lord layer; not a complete KP cusp chart."},
  "Jaimini-inspired":__import__("core.jaimini_engine", fromlist=["calculate_jaimini_layer"]).calculate_jaimini_layer(sid, asc_s),
  "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"timeline":dasha_timeline,"note":"Date-based Vimshottari Mahadasha and Antardasha timeline; 365.2425-day dasha year convention is stated in the timeline."},
  "Numerology":{"life_path":life,"birth_number":bn},
  "Chinese Zodiac":{"animal":ANIMALS[(birth_utc.year-4)%12],"element":["Wood","Wood","Fire","Fire","Earth","Earth","Metal","Metal","Water","Water"][(birth_utc.year-4)%10]},
- "Vedic Navamsa (D9)":{"planetary_signs":{p:_navamsa_sign(v) for p,v in sid.items()},"method":"Nine-part sign division; derived from the app's approximate sidereal longitudes."},
+ "Vedic Navamsa (D9)":{"planetary_signs":vargas["charts"]["D9"],"method":"D9 placements from the shared divisional-chart engine."},
  "Western Planetary Aspects":{"aspects":_western_aspects(trop),"method":"Major conjunction, sextile, square, trine and opposition aspects with stated angular orbs."},
  "Parashari Graha Drishti":{"aspects":_vedic_graha_drishti(sid,asc_s),"method":"Sign-based 7th aspects plus traditional Mars, Jupiter and Saturn special aspects."},
  "Planetary Dignity":{"placements":_dignity_table(sid),"method":"Own-sign, exaltation and fall checks; other dignity conditions are not inferred."},
  "Annual Profection":{"age_years":max(0,__import__("datetime").date.today().year-birth_utc.year),"activated_house":(max(0,__import__("datetime").date.today().year-birth_utc.year)%12)+1,"method":"Simple annual profection house count by completed calendar-year age; exact birthday boundary needs local-date refinement."}}
  systems["KP-inspired"] = __import__("core.kp_engine", fromlist=["calculate_kp_layer"]).calculate_kp_layer(sid, asc_s, jd)
- systems["Vedic Divisional Charts"] = __import__("core.divisional_charts", fromlist=["calculate_divisional_charts"]).calculate_divisional_charts(sid)
+ systems["Vedic Divisional Charts"] = vargas
  systems["KP-inspired"]["second_sensitivity"] = __import__("core.kp_engine", fromlist=["compare_second_boundaries"]).compare_second_boundaries(sid, asc_s, jd, latitude, longitude)
  return {"julian_day":jd,"ayanamsa":round(ay,6),"ayanamsa_model":AYANAMSA_MODEL,"ascendant":asc_s,"positions":sid,"systems":systems,"strength_rows":_scores(sid,asc_s)}
 def synthesize(chart):

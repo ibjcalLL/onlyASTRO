@@ -38,6 +38,14 @@ class JaiminiEngineTests(unittest.TestCase):
         self.assertEqual(len(result["periods"]), 12)
         self.assertIn(result["direction"], ("forward", "reverse"))
 
+    def test_chara_dasha_counts_sign_to_lord_inclusively(self):
+        result = chara_dasha_sequence(0, {"Mars": 30.0})
+        self.assertEqual(result["periods"][0]["duration_years"], 2)
+
+    def test_chara_dasha_same_sign_lord_gets_twelve_years(self):
+        result = chara_dasha_sequence(0, {"Mars": 10.0})
+        self.assertEqual(result["periods"][0]["duration_years"], 12)
+
     def test_full_layer_exposes_seven_and_eight_karaka_options(self):
         result = calculate_jaimini_layer(self.positions, 10.0)
         self.assertEqual(len(result["chara_karakas_7"]), 7)
@@ -47,8 +55,10 @@ class JaiminiEngineTests(unittest.TestCase):
 
 class DivisionalChartTests(unittest.TestCase):
     def test_d1_preserves_rashi(self):
+        expected = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+                    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces")
         for lon in (0, 29.9, 30, 359.9):
-            self.assertEqual(divisional_sign(lon, 1), ("Aries" if lon < 30 else "Taurus") if lon < 360 else "Pisces")
+            self.assertEqual(divisional_sign(lon, 1), expected[int(lon // 30)])
 
     def test_d9_first_segment_starts_by_modality(self):
         self.assertEqual(divisional_sign(0.0, 9), "Aries")
@@ -64,6 +74,14 @@ class DivisionalChartTests(unittest.TestCase):
         result = calculate_divisional_charts({"Sun": 12.0, "Moon": 45.0})
         self.assertEqual(len(result["charts"]), 16)
         self.assertEqual(result["charts"]["D9"]["Sun"], divisional_sign(12.0, 9))
+
+    def test_d40_odd_and_even_sign_origins(self):
+        self.assertEqual(divisional_sign(0.0, 40), "Aries")
+        self.assertEqual(divisional_sign(30.0, 40), "Libra")
+
+    def test_d60_odd_and_even_sign_origins(self):
+        self.assertEqual(divisional_sign(0.0, 60), "Aries")
+        self.assertEqual(divisional_sign(30.0, 60), "Libra")
 
     def test_invalid_division_rejected(self):
         with self.assertRaises(ValueError):
