@@ -355,7 +355,7 @@ def resolve_birthplace(place, selected=None):
             lat, lon = float(selected["lat"]), float(selected["lon"])
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError("The selected birthplace has invalid coordinates. Search and select it again.") from exc
-        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError("The selected birthplace coordinates are outside valid ranges.")
         return lat, lon, str(selected["display_name"])[:300]
     candidates = search_birthplaces_online(place, limit=8)
