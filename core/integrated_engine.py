@@ -82,7 +82,7 @@ THEME_LABELS = {
 }
 
 def _valid_number(value):
-    return value if isinstance(value, int) and 1 <= value <= 9 else None
+    return value if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 9 else None
 
 def _astro_domain(chart):
     """Extract astrology themes defensively from partially trusted report inputs."""
@@ -119,9 +119,17 @@ def _numerology_domain(numerology):
     for method, key in (
         ("Pythagorean", "life_path"),
         ("Pythagorean", "expression"),
+        ("Pythagorean Extended", "soul_urge"),
+        ("Pythagorean Extended", "personality"),
+        ("Pythagorean Extended", "birthday_number"),
+        ("Pythagorean Extended", "attitude_number"),
+        ("Pythagorean Extended", "maturity_number"),
+        ("Pythagorean Extended", "personal_year"),
         ("Chaldean", "name_number"),
         ("Indian Ank Jyotish (birth-number layer)", "moolank"),
         ("Indian Ank Jyotish (birth-number layer)", "bhagyank"),
+        ("Native Bengali numerology", "encoded_number"),
+        ("Native Devanagari/Sanskrit numerology", "encoded_number"),
     ):
         method_values = numerology.get(method, {})
         if not isinstance(method_values, dict):
