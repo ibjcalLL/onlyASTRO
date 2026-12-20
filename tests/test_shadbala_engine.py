@@ -389,3 +389,68 @@ def test_complete_sthana_bala_rejects_incomplete_varga_classifications():
             dict(EXALTATION_LONGITUDES), 0.0,
             {planet: {"rasi": "own"} for planet in EXALTATION_LONGITUDES},
         )
+
+
+def test_dig_bala_from_bhava_midpoints_uses_planet_specific_strongest_houses():
+    from core.shadbala_engine import (
+        DIG_BALA_STRONGEST_HOUSE,
+        calculate_dig_bala_from_bhava_midpoints,
+    )
+
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {
+        planet: midpoints[house]
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    result = calculate_dig_bala_from_bhava_midpoints(positions, midpoints)
+    assert all(row["virupas"] == 60.0 for row in result.values())
+    assert all(row["angular_distance_from_strongest_midpoint"] == 0.0
+               for row in result.values())
+    assert result["Sun"]["strongest_house"] == 10
+    assert result["Moon"]["strongest_house"] == 4
+    assert result["Mercury"]["strongest_house"] == 1
+    assert result["Saturn"]["strongest_house"] == 7
+
+
+def test_dig_bala_from_bhava_midpoints_is_zero_opposite_and_wraps_zero():
+    from core.shadbala_engine import (
+        DIG_BALA_STRONGEST_HOUSE,
+        calculate_dig_bala_from_bhava_midpoints,
+    )
+
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {
+        planet: (midpoints[house] + 180.0) % 360.0
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    result = calculate_dig_bala_from_bhava_midpoints(positions, midpoints)
+    assert all(row["virupas"] == 0.0 for row in result.values())
+    positions["Saturn"] = 359.0
+    midpoints[7] = 1.0
+    wrapped = calculate_dig_bala_from_bhava_midpoints(positions, midpoints)
+    assert wrapped["Saturn"]["angular_distance_from_strongest_midpoint"] == 2.0
+    assert wrapped["Saturn"]["virupas"] == round(60.0 * 178.0 / 180.0, 4)
+
+
+@pytest.mark.parametrize("bad", [True, "20", float("nan"), float("inf")])
+def test_dig_bala_from_bhava_midpoints_rejects_invalid_values(bad):
+    from core.shadbala_engine import calculate_dig_bala_from_bhava_midpoints
+
+    positions = {planet: 20.0 for planet in (
+        "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"
+    )}
+    midpoints = {house: float(house * 20) for house in range(1, 13)}
+    positions["Sun"] = bad
+    with pytest.raises((TypeError, ValueError)):
+        calculate_dig_bala_from_bhava_midpoints(positions, midpoints)
+
+
+def test_dig_bala_from_bhava_midpoints_requires_all_twelve_houses():
+    from core.shadbala_engine import calculate_dig_bala_from_bhava_midpoints
+
+    positions = {planet: 20.0 for planet in (
+        "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"
+    )}
+    midpoints = {house: float(house * 20) for house in range(1, 12)}
+    with pytest.raises(ValueError, match="exactly house numbers"):
+        calculate_dig_bala_from_bhava_midpoints(positions, midpoints)
