@@ -26,6 +26,7 @@ class VedhaAssessmentTests(unittest.TestCase):
         reverse = assess_vedha_pair(b, a)
         self.assertTrue(result["vedha_present"])
         self.assertEqual(result["obstructing_relation"]["type"], "mutual_pair")
+        self.assertIn("identifies an obstructing", result["interpretation"])
         self.assertEqual(result["vedha_present"], reverse["vedha_present"])
 
     def test_triad_members_are_mutually_flagged(self):
@@ -46,6 +47,7 @@ class VedhaAssessmentTests(unittest.TestCase):
         result = assess_vedha_pair(a, b)
         self.assertFalse(result["vedha_present"])
         self.assertIsNone(result["obstructing_relation"])
+        self.assertIn("No obstructing relation", result["interpretation"])
 
     def test_rejects_inconsistent_star_longitude(self):
         a = chart("Ashwini", 41, "Taurus")
