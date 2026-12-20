@@ -26,6 +26,10 @@ def _sign_start(sign, division):
         return (0, 3, 6)[modality]
     if division == 45:
         return (0, 4, 8)[modality]
+    if division == 40:
+        return 0 if sign % 2 == 0 else 6
+    if division == 60:
+        return 0 if sign % 2 == 0 else 6
     return sign
 
 def divisional_sign(longitude, division):
@@ -55,7 +59,7 @@ def divisional_sign(longitude, division):
         result = (start + int(within // 3.0)) % 12
     elif division == 12:
         result = (sign + int(within // 2.5)) % 12
-    elif division in (16, 20, 27, 45):
+    elif division in (16, 20, 27, 40, 45):
         start = _sign_start(sign, division)
         result = (start + int(within // (30.0 / division))) % 12
     elif division == 24:
@@ -73,8 +77,9 @@ def divisional_sign(longitude, division):
                 result = target
                 break
             cursor += width
-    else:  # D60: count the 1° divisions from the natal sign.
-        result = (sign + int(within // 0.5)) % 12
+    else:  # D60: half-degree divisions; odd signs start Aries, even signs Libra.
+        start = _sign_start(sign, 60)
+        result = (start + int(within // 0.5)) % 12
     return SIGNS[result]
 
 def calculate_divisional_charts(positions, divisions=(1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60)):
