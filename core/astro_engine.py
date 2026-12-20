@@ -159,5 +159,22 @@ MANTRAS={
  "Saturn":("ॐ शनैश्चराय नमः","ওঁ শনৈশ্চরায় নমঃ","Om Shanaishcharaya Namah","ॐ शनैश्चराय नमः")}
 YANTRAS={"Sun":"Surya Yantra: use a respectfully sourced image or plate as a focus for discipline and clarity.","Moon":"Chandra Yantra: use a traditional diagram as a focus for calm reflection and regular routines.","Mars":"Mangal Yantra: devotional focus for patience, courage and constructive action.","Mercury":"Budh Yantra: focus for learning, communication and thoughtful decisions.","Jupiter":"Guru Yantra: devotional reminder of study, generosity and wise counsel.","Venus":"Shukra Yantra: focus for harmony, creativity and respectful relationships.","Saturn":"Shani Yantra: reminder of responsibility, service, consistency and patience."}
 def remedies(chart):
- chosen=[r["planet"] for r in sorted(chart["strength_rows"],key=lambda x:x["score"])[:2]]
- return [{"planet":p,"yantra":YANTRAS[p],"mantra":MANTRAS[p]} for p in chosen]
+ """Recommend only planets with a defined traditional remedy entry.
+
+ Modern outer planets can appear in the astronomy positions and strength
+ rows, but they do not have entries in this app's classical Yantra/mantra
+ catalogue. Exclude them rather than raising a KeyError or inventing a
+ traditional remedy mapping.
+ """
+ rows = (chart or {}).get("strength_rows", [])
+ eligible = [
+     row for row in rows
+     if row.get("planet") in MANTRAS and row.get("planet") in YANTRAS
+ ]
+ chosen = [row["planet"] for row in sorted(
+     eligible, key=lambda row: (row.get("score", 0), row["planet"])
+ )[:2]]
+ return [
+     {"planet": planet, "yantra": YANTRAS[planet], "mantra": MANTRAS[planet]}
+     for planet in chosen
+ ]

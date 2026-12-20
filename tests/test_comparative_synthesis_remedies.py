@@ -11,6 +11,19 @@ class ComparativeSynthesisRemedyTests(unittest.TestCase):
         self.assertEqual(rows[0]["dignity"], "not_classically_assigned")
         self.assertEqual(rows[1]["dignity"], "domicile")
 
+    def test_remedies_skip_modern_planets_without_catalogue_entries(self):
+        from core.astro_engine import remedies
+        chart = {
+            "strength_rows": [
+                {"planet": "Uranus", "score": -5},
+                {"planet": "Neptune", "score": -4},
+                {"planet": "Saturn", "score": -1},
+                {"planet": "Mars", "score": 0},
+            ]
+        }
+        selected = remedies(chart)
+        self.assertEqual([item["planet"] for item in selected], ["Saturn", "Mars"])
+
     def test_report_links_remedy_to_challenge_and_includes_process(self):
         chart = {
             "systems": {
