@@ -10,7 +10,15 @@ from core.domain_remedies import build_domain_remedy_guidance
 
 class DatedDashaTests(unittest.TestCase):
     def test_lahiri_iena_mean_ayanamsa_uses_published_polynomial(self):
+        # IENA formula: 22°27′37.65″ + 5025.75″T + 1.11″T²,
+        # where T is in 36525-day centuries from JD 2415020.0.
         self.assertAlmostEqual(ayanamsa(2415020.0), 22.4604583333, places=8)
+        self.assertAlmostEqual(
+            ayanamsa(2451545.0), 23 + 51 / 60 + 24.51 / 3600, places=8
+        )
+        self.assertAlmostEqual(
+            ayanamsa(2460676.5), 24.2060017482, places=8
+        )
         self.assertGreater(ayanamsa(2451545.0), ayanamsa(2415020.0))
         self.assertGreater(ayanamsa(2488070.0), ayanamsa(2451545.0))
 
@@ -38,6 +46,33 @@ class DatedDashaTests(unittest.TestCase):
         self.assertEqual(timeline["system"], "Vimshottari Dasha")
         self.assertTrue(timeline["mahadashas"])
         self.assertIn("ayanamsa_model", chart)
+
+    def test_birth_boundary_and_antardasha_transition_are_exact(self):
+        from datetime import timedelta
+
+        birth = datetime(2000, 1, 1, tzinfo=timezone.utc)
+        result = calculate_vimshottari_timeline(
+            0.0, birth, birth, mahadasha_count=2
+        )
+        first = result["mahadashas"][0]
+        subperiods = first["antardashas"]
+        self.assertEqual(first["lord"], "Ketu")
+        self.assertEqual(first["start_utc"], birth.isoformat())
+        self.assertEqual(result["active_mahadasha"]["lord"], "Ketu")
+        self.assertEqual(result["active_antardasha"]["lord"], "Ketu")
+        self.assertEqual(
+            first["end_utc"],
+            (birth + timedelta(days=7 * 365.2425)).isoformat()
+        )
+        self.assertEqual(
+            subperiods[0]["end_utc"], subperiods[1]["start_utc"]
+        )
+        transition = datetime.fromisoformat(subperiods[0]["end_utc"])
+        at_transition = calculate_vimshottari_timeline(
+            0.0, birth, transition, mahadasha_count=2
+        )
+        self.assertEqual(at_transition["active_mahadasha"]["lord"], "Ketu")
+        self.assertEqual(at_transition["active_antardasha"]["lord"], "Venus")
 
     def test_invalid_moon_longitude_and_naive_birth_time_are_rejected(self):
         with self.assertRaises(ValueError):
