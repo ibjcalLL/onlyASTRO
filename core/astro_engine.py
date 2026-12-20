@@ -19,17 +19,23 @@ def planetary_longitudes(jd):
  from core.precision_ephemeris import planetary_longitudes as precision_positions
  return precision_positions(jd)
 def ayanamsa(jd):
-    """Lahiri IENA mean ayanamsha polynomial, degrees.
+    """Return mean Lahiri IENA ayanamsha in degrees.
 
-    Published mean formula: A = 22°27′37.65″ + 5025.75″T + 1.11″T²,
-    T in Julian centuries from JD 2415020.0 (1900 Jan 0.5 ET).
-    This is a mean ayanamsha; it does not add the date-specific nutation
-    term used by true-ayanamsha variants. Reference: Swiss Ephemeris
-    documentation, Indian Ephemeris and Nautical Almanac formula discussion.
+    Formula 2 from the Indian Ephemeris and Nautical Almanac:
+    A = 22°27′37.65″ + 5025.75″T + 1.11″T²,
+    where T is Julian centuries of 36525 ephemeris days from JD 2415020.0
+    (1900 January 0.5 ET). This is the mean polynomial: it does not add
+    date-specific nutation and must not be confused with true Lahiri values.
     """
-    if not isinstance(jd, (int, float)):
-        raise TypeError("Julian day must be numeric.")
-    t = (float(jd) - 2415020.0) / 36525.0
+    import math
+    if isinstance(jd, bool) or not isinstance(jd, (int, float)):
+        raise TypeError("Julian day must be a real numeric value, not a boolean.")
+    value = float(jd)
+    if not math.isfinite(value):
+        raise ValueError("Julian day must be finite.")
+    if not 1_000_000.0 <= value <= 4_000_000.0:
+        raise ValueError("Julian day is outside the supported astronomical range.")
+    t = (value - 2415020.0) / 36525.0
     arcseconds = 22 * 3600 + 27 * 60 + 37.65 + 5025.75 * t + 1.11 * t * t
     return arcseconds / 3600.0
 
