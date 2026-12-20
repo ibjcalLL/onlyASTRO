@@ -36,6 +36,11 @@ class SourceIntegrityTests(unittest.TestCase):
             conflict_marker_errors(Path("sample.py"), content)[0],
         )
 
+    def test_detects_orphaned_conflict_separator_in_source_file(self):
+        errors = conflict_marker_errors(Path("sample.py"), "valid line\n=======\n")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("orphaned merge-conflict separator", errors[0])
+
     def test_ignores_unrelated_horizontal_rule(self):
         self.assertEqual(
             conflict_marker_errors(Path("sample.md"), "heading\n=======\ntext\n"),
