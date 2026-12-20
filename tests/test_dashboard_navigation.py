@@ -8,7 +8,7 @@ def source():
 
 def test_navigation_contains_only_the_five_approved_dashboards():
     text = source()
-    expected = 'nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("matching","Horoscope Matching"),("settings","Settings"))'
+    expected = 'nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("remedy","Remedy: Yantra and Mantra"),("matching","Horoscope Matching"),("settings","Settings"))'
     assert expected in text
     assert '("insights","Insights")' not in text
     assert '("history","History")' not in text
@@ -61,7 +61,7 @@ def test_six_report_choices_and_forecast_remedy_engines_remain_wired():
 
 def test_report_selector_popup_has_large_six_option_viewport():
     text = source()
-    assert 'title="Choose your report (6 options)"' in text
+    assert 'title="Choose your report (" + str(len(self.values)) + " options)"' in text
     assert 'popup_height = min(Window.height * .92, dp(520))' in text
     assert 'size_hint=(.96, None), height=popup_height' in text
     assert 'height=dp(52)' in text
@@ -73,7 +73,7 @@ def test_report_type_selector_is_bound_and_consumed_by_generation():
     assert "self._update_report_mode(self.report_mode, self.report_mode.selected_value)" in text
     assert 'reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else' in text
     assert 'elif reading_type == "Numerology":' in text
-    assert "section = build_palmistry_report(palm_inputs, code)" in text
+    assert "section = build_palmistry_report(palm_inputs, code, {\"left\": data.get(\"left_palm_photo\"), \"right\": data.get(\"right_palm_photo\")})" in text
 
 
 

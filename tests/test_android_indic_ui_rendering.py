@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_android_renderer_uses_platform_indic_shaping_and_locale_fallback():
     source = (ROOT / "core" / "android_text_renderer.py").read_text(encoding="utf-8")
-    assert "Locale.forLanguageTag(_script_locale(source))" in source
+    assert "view.setTextLocale(Locale.forLanguageTag(_script_locale(plain_text)))" in source
+    assert "LocaleSpan(Locale.forLanguageTag(locale_tag))" in source
     assert 'return "bn-IN"' in source
     assert 'return "hi-IN"' in source
     assert 'Typeface.create("sans-serif", Typeface.NORMAL)' in source
@@ -16,8 +17,10 @@ def test_android_renderer_uses_platform_indic_shaping_and_locale_fallback():
 
 def test_footer_and_settings_route_indic_text_through_native_renderer():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert "render_android_text_bitmap(self.footer_messages[0]" in source
-    assert "render_android_text_bitmap(message, path" in source
+    assert "render_android_text_bitmap(" in source
+    assert "self.footer_messages[0], footer_path" in source
+    assert "render_android_text_bitmap(" in source
+    assert "description, native_path" in source
     assert "render_android_text_bitmap(" in source
     assert '("LANGUAGE","Choose English, বাংলা or हिन्दी reports' in source
     assert 'native_path = os.path.join(native_dir, safe_key + ".png")' in source

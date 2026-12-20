@@ -29,7 +29,7 @@ def test_report_reading_choices_remain_available_after_spinner_fix():
 
 def test_gender_optional_palms_and_forecast_controls_exist():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    for choice in ("Male", "Female", "3rd Gender", "Transgender", "Kundali Reading", "Yearly Forecast", "Monthly Forecast", "All 5-Year Forecast Prediction"):
+    for choice in ("Male", "Female", "3rd Gender", "Transgender", "Generate Kundali Report", "Yearly Forecast", "Monthly Forecast", "All 5-Year Forecast Prediction"):
         assert choice in source
     assert "Add palm photographs (optional)" in source
     assert "self.palm_photo_enabled" in source
@@ -52,14 +52,18 @@ def test_optional_palm_window_is_visible_and_disabled_until_opt_in():
 
 def test_trilingual_footer_and_report_use_bundled_unicode_fonts():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'Label(text=apply_script_fonts(self.footer_messages[0])' in source
-    assert 'self.footer_message.text = apply_script_fonts(self.footer_messages[self.footer_message_index])' in source
+    assert "self.footer_messages = [" in source
+    assert "render_android_text_bitmap(" in source
+    assert "self.footer_messages[0], footer_path" in source
+    assert 'Label(text=self.footer_messages[0]' in source
     assert 'font_name="JyotiLatin"' in source
 
 
 def test_kundali_reading_uses_astrology_report_path():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'selected_scope == "Kundali Reading" else self.reading_type.text' in source
+    assert "from core.kundali_report import build_kundali_report" in source
+    assert "def _open_kundali_report_setup(self, *_):" in source
+    assert 'self.generate_btn.text = "Generate Kundali Report"' in source
 
 
 def test_monthly_forecast_does_not_display_annual_heading():
@@ -72,7 +76,8 @@ def test_monthly_forecast_does_not_display_annual_heading():
 def test_palm_photo_description_wraps_and_explains_optional_reference_only_use():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "OPTIONAL PALM PHOTOGRAPHS • BOTH HANDS" in source
-    assert "photographs.\\nImages are reference material only" in source
+    assert "Tick the option above to attach left and right palm photographs." in source
+    assert "does not automatically label named palm lines" in source
     assert "palm_description.bind(width=" in source
     assert "Optional left- and right-hand photo references" in source
 
@@ -92,16 +97,18 @@ def test_footer_has_room_for_multiline_trilingual_text():
 
 
 
-def test_android_location_uses_gps_and_network_providers():
+def test_birthplace_lookup_does_not_use_device_location():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert '("gps", "network")' in source
-    assert "manager.requestLocationUpdates(" in source
-    assert "manager.getLastKnownLocation(provider)" in source
-    assert "Location services and allow precise or approximate location" in source
+    assert "Search worldwide places" in source
+    assert "resolve_birthplace" in source
+    assert "The app does not request GPS or use device location." in source
+    assert "gps.configure(" not in source
+    assert "manager.requestLocationUpdates(" not in source
 
 
-def test_android_location_listener_is_removed_after_one_shot_request():
+def test_no_device_location_listener_or_background_location_path_exists():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert "manager.removeUpdates(listener)" in source
-    assert "self._location_timeout_event = Clock.schedule_once(" in source
-    assert "self._reverse_current_location" in source
+    assert "LocationManager" not in source
+    assert "requestLocationUpdates" not in source
+    assert "removeUpdates" not in source
+    assert "The app does not request GPS or use device location." in source
