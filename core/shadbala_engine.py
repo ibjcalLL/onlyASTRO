@@ -777,3 +777,40 @@ def calculate_shadbala_with_kala_factors(
         "Natonnata, Paksha, Tribhaga, Varsha, Masa, Vara, Hora and Ayana factor calculations remain upstream inputs."
     )
     return result
+
+
+
+def calculate_shadbala_with_kala_calculations(
+    planetary_longitudes, ascendant_longitude, bhava_midpoints,
+    varga_classifications, kala_calculations, cheshta_bala_inputs,
+    drik_bala_inputs, *, kala_convention=None
+):
+    """Build chart-level Shadbala from individual Kala Bala calculators.
+
+    The calculator pipeline must contain all eight factors. Missing factors
+    remain missing and cause a clear error; they are never zero-filled.
+    """
+    from core.kala_bala_pipeline import assemble_kala_bala_calculations
+
+    kala = assemble_kala_bala_calculations(kala_calculations)
+    if kala["status"] != "complete":
+        raise ValueError(
+            "complete eight-factor Kala Bala is required; missing: "
+            + ", ".join(kala["missing_factors"])
+        )
+    if kala_convention is not None and kala_convention.strip() != kala["convention"]:
+        raise ValueError("requested Kala Bala convention does not match calculator outputs.")
+    factor_values = {
+        planet: kala["planets"][planet]
+        for planet in kala["planets"]
+    }
+    result = calculate_shadbala_with_kala_factors(
+        planetary_longitudes, ascendant_longitude, bhava_midpoints,
+        varga_classifications, factor_values, cheshta_bala_inputs,
+        drik_bala_inputs, kala_convention=kala["convention"],
+    )
+    result["derived_components"]["kala_bala"]["source"] = "calculator_pipeline"
+    result["derived_components"]["kala_bala"]["status"] = kala["status"]
+    result["derived_components"]["kala_bala"]["pipeline"] = kala
+    result["method_note"] += " Individual Kala Bala calculator outputs passed through the convention-consistent pipeline."
+    return result
