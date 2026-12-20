@@ -51,3 +51,27 @@ def test_pipeline_requires_nonempty_mapping():
         assemble_kala_bala_calculations({})
     with pytest.raises(TypeError):
         assemble_kala_bala_calculations([])
+
+
+def test_strict_provenance_mode_requires_metadata_for_each_factor():
+    calculations = {factor: calculation(factor) for factor in FACTORS}
+    with pytest.raises(ValueError, match="missing required provenance"):
+        assemble_kala_bala_calculations(calculations, require_provenance=True)
+
+    for factor, item in calculations.items():
+        item["formula_id"] = f"formula-{factor}-v1"
+        item["source_reference"] = f"reviewed-source-{factor}"
+        item["input_provenance"] = f"input-record-{factor}"
+    result = assemble_kala_bala_calculations(calculations, require_provenance=True)
+    assert result["status"] == "complete"
+    assert result["factor_provenance"]["paksha_bala"]["formula_id"] == "formula-paksha_bala-v1"
+
+def test_strict_provenance_mode_rejects_blank_metadata_and_non_boolean_flag():
+    calculations = {factor: calculation(factor) for factor in FACTORS}
+    for item in calculations.values():
+        item.update(formula_id="formula-v1", source_reference="source", input_provenance="inputs")
+    calculations["ayana_bala"]["source_reference"] = " "
+    with pytest.raises(ValueError, match="missing required provenance"):
+        assemble_kala_bala_calculations(calculations, require_provenance=True)
+    with pytest.raises(TypeError, match="boolean"):
+        assemble_kala_bala_calculations(calculations, require_provenance="yes")
