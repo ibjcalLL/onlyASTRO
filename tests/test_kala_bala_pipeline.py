@@ -55,7 +55,7 @@ def test_pipeline_requires_nonempty_mapping():
 
 def test_strict_provenance_mode_requires_metadata_for_each_factor():
     calculations = {factor: calculation(factor) for factor in FACTORS}
-    with pytest.raises(ValueError, match="source_reference must not be empty"):
+    with pytest.raises(ValueError, match="missing required provenance"):
         assemble_kala_bala_calculations(calculations, require_provenance=True)
 
     for factor, item in calculations.items():
@@ -71,8 +71,9 @@ def test_strict_provenance_mode_rejects_blank_metadata_and_non_boolean_flag():
     for item in calculations.values():
         item.update(formula_id="formula-v1", source_reference="source", input_provenance="inputs")
     calculations["ayana_bala"]["source_reference"] = " "
-    with pytest.raises(ValueError, match="missing required provenance"):
+    with pytest.raises(ValueError, match="source_reference must not be empty"):
         assemble_kala_bala_calculations(calculations, require_provenance=True)
+    calculations["ayana_bala"]["source_reference"] = "source"
     with pytest.raises(TypeError, match="boolean"):
         assemble_kala_bala_calculations(calculations, require_provenance="yes")
 
