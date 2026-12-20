@@ -1,5 +1,5 @@
 """Tests for the repository source-integrity audit."""
-import tempfile
+import ast
 import unittest
 from pathlib import Path
 
@@ -15,6 +15,27 @@ class SourceIntegrityTests(unittest.TestCase):
         content = "before\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> branch\nafter\n"
         self.assertEqual(len(conflict_marker_errors(Path("sample.py"), content)), 1)
 
+    def test_detects_orphaned_conflict_end_marker(self):
+        errors = conflict_marker_errors(
+            Path("sample.py"), "valid line\n>>>>>>> stale-branch\n"
+        )
+        self.assertEqual(len(errors), 1)
+        self.assertIn("orphaned merge-conflict end marker", errors[0])
+
+    def test_detects_diff3_conflict_marker_sequence(self):
+        content = (
+            "common\n<<<<<<< ours\nours\n||||||| base\nbase\n"
+            "=======\ntheirs\n>>>>>>> theirs\n"
+        )
+        self.assertEqual(len(conflict_marker_errors(Path("sample.py"), content)), 1)
+
+    def test_detects_incomplete_conflict_block(self):
+        content = "before\n<<<<<<< HEAD\nours\n"
+        self.assertIn(
+            "incomplete merge-conflict marker sequence",
+            conflict_marker_errors(Path("sample.py"), content)[0],
+        )
+
     def test_ignores_unrelated_horizontal_rule(self):
         self.assertEqual(
             conflict_marker_errors(Path("sample.md"), "heading\n=======\ntext\n"),
@@ -22,7 +43,6 @@ class SourceIntegrityTests(unittest.TestCase):
         )
 
     def test_detects_duplicate_module_and_class_definitions(self):
-        import ast
         tree = ast.parse(
             "def build(): pass\ndef build(): pass\n"
             "class A:\n def run(self): pass\n def run(self): pass\n"
@@ -32,7 +52,6 @@ class SourceIntegrityTests(unittest.TestCase):
         self.assertEqual(len(visitor.errors), 2)
 
     def test_detects_duplicate_literal_dictionary_keys(self):
-        import ast
         tree = ast.parse("CONFIG = {'label': 'one', 'label': 'two'}")
         visitor = DuplicateLiteralKeyVisitor(Path("sample.py"))
         visitor.visit(tree)

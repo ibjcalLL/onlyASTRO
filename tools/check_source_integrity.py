@@ -13,10 +13,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Explicit text formats plus content-based UTF-8 detection cover source,
+# configuration, documentation, manifests, and scripts without scanning
+# binary assets such as fonts and images as text.
 TEXT_SUFFIXES = {
-    ".py", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".spec",
-    ".json", ".md", ".txt", ".sh",
+    ".py", ".pyi", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".spec",
+    ".json", ".json5", ".jsonl", ".md", ".rst", ".txt", ".sh", ".bash",
+    ".zsh", ".html", ".htm", ".css", ".scss", ".sass", ".js", ".mjs",
+    ".cjs", ".ts", ".tsx", ".jsx", ".xml", ".svg", ".gradle",
+    ".properties", ".kt", ".java", ".sql", ".csv", ".tsv", ".env",
+    ".gitignore", ".gitattributes",
 }
+MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024
 
 
 def tracked_files(root: Path = ROOT) -> list[Path]:
@@ -31,6 +39,7 @@ def tracked_files(root: Path = ROOT) -> list[Path]:
 
 
 def conflict_marker_errors(path: Path, text: str) -> list[str]:
+    """Find unresolved Git conflict blocks, including diff3 base markers."""
     errors: list[str] = []
     state = 0
     start_line = 0
@@ -38,6 +47,11 @@ def conflict_marker_errors(path: Path, text: str) -> list[str]:
         stripped = line.strip()
         if state == 0 and stripped.startswith("<<<<<<< "):
             state, start_line = 1, number
+        elif state == 0 and stripped.startswith(">>>>>>> "):
+            errors.append(f"{path}:{number}: orphaned merge-conflict end marker")
+        elif state == 1 and stripped.startswith("||||||| "):
+            # Optional diff3 ancestor section; the separator still follows.
+            continue
         elif state == 1 and stripped == "=======":
             state = 2
         elif state == 2 and stripped.startswith(">>>>>>> "):
@@ -97,11 +111,16 @@ class DuplicateLiteralKeyVisitor(ast.NodeVisitor):
 def audit(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     for path in tracked_files(root):
-        if path.suffix.lower() not in TEXT_SUFFIXES or not path.is_file():
+        if not path.is_file() or path.stat().st_size > MAX_TEXT_FILE_BYTES:
             continue
+        # Include extensionless and uncommon text files too. UTF-8 decoding
+        # plus a NUL-byte guard excludes binary data without relying on suffix.
         try:
-            content = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
+            raw = path.read_bytes()
+            if b"\0" in raw:
+                continue
+            content = raw.decode("utf-8")
+        except (UnicodeDecodeError, OSError):
             continue
         errors.extend(conflict_marker_errors(path.relative_to(root), content))
         if path.suffix.lower() == ".py":
