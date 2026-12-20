@@ -312,27 +312,31 @@ class ReportModeSelector(Button):
     def open_options(self, *_):
         if self.disabled or not self.values or self._options_popup is not None:
             return
+        # Build the complete choice list before opening the popup.  Explicit
+        # content sizing avoids Android/Kivy first-frame measurement races that
+        # can leave a ScrollView showing only the first option.
         options = BoxLayout(
             orientation="vertical", spacing=dp(6), padding=dp(10),
-            size_hint_y=None,
+            size_hint=(1, None),
         )
-        options.bind(minimum_height=options.setter("height"))
         scroll = ScrollView(
-            do_scroll_x=False, do_scroll_y=True, bar_width=dp(6),
-            scroll_type=["bars", "content"],
+            size_hint=(1, 1), do_scroll_x=False, do_scroll_y=True,
+            bar_width=dp(6), scroll_type=["bars", "content"],
         )
-        scroll.add_widget(options)
+        popup_height = min(
+            max(dp(300), Window.height * .78),
+            Window.height * .92,
+        )
         popup = Popup(
             title="Choose your report (" + str(len(self.values)) + " options)",
-            content=scroll, size_hint=(.96, None),
-            height=min(Window.height * .92, max(dp(280), dp(64) + len(self.values) * dp(58))),
+            content=scroll, size_hint=(.96, None), height=popup_height,
             auto_dismiss=True, separator_color=(.88, .70, .39, 1),
         )
         self._options_popup = popup
         for choice in self.values:
             item = Button(
                 text=("✓  " if choice == self.selected_value else "") + choice,
-                size_hint_y=None, height=dp(52), font_size="12sp",
+                size_hint=(1, None), height=dp(54), font_size="12sp",
                 halign="center", valign="middle",
                 text_size=(Window.width * .84, None),
                 background_normal="", background_down="",
@@ -341,6 +345,10 @@ class ReportModeSelector(Button):
             )
             item.bind(on_release=lambda _button, value=choice: self._select_option(value))
             options.add_widget(item)
+        # BoxLayout's minimum_height is not guaranteed to be propagated before
+        # Popup.open() on all Android devices; set the full scroll content height.
+        options.height = dp(20) + len(self.values) * dp(54) + max(0, len(self.values) - 1) * dp(6)
+        scroll.add_widget(options)
         popup.bind(on_dismiss=self._on_options_dismiss)
         popup.open()
 
