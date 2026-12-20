@@ -137,3 +137,41 @@ def font_for_text(value, language_code=None):
     if language_code in LANGUAGES:
         return FONT_FILES[LANGUAGES[language_code].primary_script]
     return FONT_FILES["Latin"]
+
+
+def script_runs(value):
+    """Return contiguous (start, end, script) runs for mixed-script text.
+
+    Offsets are Python string indices. Combining marks remain attached to the
+    preceding script run so callers do not split Indic grapheme sequences.
+    Neutral punctuation and whitespace are omitted from the returned runs.
+    """
+    import unicodedata
+
+    text = str(value or "")
+    runs = []
+    current_script = None
+    run_start = None
+    for index, char in enumerate(text):
+        codepoint = ord(char)
+        script = next(
+            (name for name, ranges in SCRIPT_RANGES.items()
+             if any(start <= codepoint <= end for start, end in ranges)),
+            None,
+        )
+        if unicodedata.category(char).startswith("M") and current_script:
+            script = current_script
+        if script is None:
+            if current_script is not None:
+                runs.append((run_start, index, current_script))
+                current_script = None
+                run_start = None
+            continue
+        if script != current_script:
+            if current_script is not None:
+                runs.append((run_start, index, current_script))
+            current_script = script
+            run_start = index
+    if current_script is not None:
+        runs.append((run_start, len(text), current_script))
+    return tuple(runs)
