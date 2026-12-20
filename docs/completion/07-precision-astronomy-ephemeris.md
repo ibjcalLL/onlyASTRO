@@ -21,7 +21,7 @@
 - The conversion is iterative using the same Delta-T model as the forward UTC-to-TT conversion.
 - The comparison remains a reproducible archived reference test, not a live JPL Horizons service call.
 
-## Remaining acceptance gates — not yet complete
+## Additional reference-data tooling\n\n- Added an explicit maintainer-only JPL Horizons capture utility for observer quantity 31, with query metadata, retrieval timestamp, raw response preservation, and offline parser tests.\n- Corrected the Mars fixture regression test's escaped-newline syntax so the intended TT-to-UTC conversion statements are actual Python statements.\n- No new multi-body reference values are claimed by this tooling change; each captured dataset must still be reviewed and checked in with its provenance.\n\n## Remaining acceptance gates — not yet complete
 
 1. Replace or supplement the approximately one-arcminute Astronomy Engine backend with a high-precision ephemeris whose accuracy, version, supported time span and licensing are appropriate for Android distribution. Evaluate JPL DE440/DE441 or a suitably licensed Swiss Ephemeris deployment; do not silently change engines or licensing.
 2. Obtain and archive independently reproducible JPL Horizons observer/geometric reference datasets for every supported body (Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto and lunar nodes where supported), multiple epochs and date ranges. Preserve full query parameters, time scales, centre, frame, corrections and data provenance.
