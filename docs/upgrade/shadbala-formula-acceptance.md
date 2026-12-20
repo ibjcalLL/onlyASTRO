@@ -42,3 +42,8 @@ Implement aspect contributions using documented angular rules, benefic/malefic c
 ## Current status and guardrail
 
 The current module includes a six-component aggregation ledger and several Sthana Bala subcomponents. Its own method notes state that the six totals are caller-supplied; the partial Sthana Bala path is explicitly incomplete, and some directional calculations are approximations. This workstream must not be marked 100% until all six component families are calculated, independently checked and integrated without hidden approximations.
+
+
+## Strict Kala Bala provenance mode
+
+The calculator assembly pipeline supports opt-in strict provenance validation via `assemble_kala_bala_calculations(..., require_provenance=True)`. In this mode every supplied factor must include non-empty `formula_id`, `source_reference` and `input_provenance` metadata. The chart-level Shadbala integration exposes the same gate as `require_kala_provenance=True`. The default remains backward-compatible for existing callers. These fields are caller declarations: passing the gate does not authenticate a source, establish source independence, or validate a traditional formula. Production acceptance still requires human source review and independent numerical fixtures.
