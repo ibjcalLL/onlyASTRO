@@ -150,7 +150,7 @@ def search_birthplaces_online(query, timeout=8, limit=8):
         raise ValueError("Type at least 3 characters to search for a birthplace.")
     if len(query) > MAX_PLACE_LENGTH or any(ord(char) < 32 for char in query):
         raise ValueError("Place names must be 200 characters or fewer and contain no control characters.")
-    if re.fullmatch(r"\\s*-?\\d+(?:\\.\\d+)?\\s*[,; ]\\s*-?\\d+(?:\\.\\d+)?\\s*", query):
+    if re.fullmatch(r"\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*", query):
         raise ValueError("Search by a place name, not a coordinate pair.")
     limit = max(1, min(8, int(limit)))
     params = urlencode({
