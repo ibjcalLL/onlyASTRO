@@ -81,12 +81,16 @@ def capture_fixture(target, name, start, stop, step, timeout=45):
         payload = json.loads(response.read().decode("utf-8"))
     if payload.get("error"):
         raise RuntimeError("JPL Horizons API error: " + str(payload["error"]))
+    signature = payload.get("signature")
+    if not isinstance(signature, dict) or not signature.get("version"):
+        raise RuntimeError("JPL Horizons response is missing its versioned API signature.")
     result_text = payload.get("result")
     if not result_text:
         raise RuntimeError("JPL Horizons response did not contain result data.")
     return {
         "source": "NASA/JPL Horizons API",
         "api_endpoint": ENDPOINT,
+        "api_signature": signature,
         "retrieved_utc": datetime.now(timezone.utc).isoformat(),
         "target": name,
         "target_id": str(target),
