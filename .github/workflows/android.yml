@@ -40,6 +40,8 @@ jobs:
           python -m pip install "cython==0.29.34" buildozer
       - name: Install application dependencies
         run: python -m pip install -r requirements.txt
+      - name: Install pinned test runner
+        run: python -m pip install "pytest==8.3.5"
       - name: Build Census town and village birthplace dropdown database
         run: |
           set -euo pipefail
@@ -47,8 +49,8 @@ jobs:
           test -s assets/db/india_birthplaces.db
       - name: Audit tracked source files for merge conflicts and duplicate definitions
         run: python tools/check_source_integrity.py
-      - name: Run tests
-        run: python -m unittest discover -s tests -v
+      - name: Run complete test suite
+        run: python -m pytest -q tests
       - name: Render logo assets
         run: rsvg-convert -w 512 -h 512 -o assets/jyotisangam_logo.png assets/jyotisangam_logo.svg
       - name: Bundle Unicode fonts for all 22 Scheduled Languages
