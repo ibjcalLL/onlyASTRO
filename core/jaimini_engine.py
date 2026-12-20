@@ -96,7 +96,9 @@ def argala_from_sign(positions, target_sign):
     Primary intervention signs are 2nd, 4th, 11th and 5th from target;
     obstruction signs are 12th, 10th, 3rd and 9th respectively.
     """
-    target = int(target_sign) % 12
+    if not isinstance(positions, dict):
+        raise TypeError("positions must be a mapping.")
+    target = _integer(target_sign, "target_sign", 0, 11)
     occupied = {}
     for planet, longitude in positions.items():
         occupied.setdefault(sign_index(longitude), []).append(planet)
@@ -114,7 +116,7 @@ def argala_from_sign(positions, target_sign):
 
 
 def chara_dasha_sequence(ascendant_longitude, positions, start_year=0,
-                         count=12, years_per_sign=1):
+                         count=12, years_per_sign=1, start_date=None):
     """Generate one documented Chara Dasha convention.
 
     Direction follows the stated odd/even sign rule. Durations count sign to
@@ -130,6 +132,21 @@ def chara_dasha_sequence(ascendant_longitude, positions, start_year=0,
     direction = 1 if asc % 2 == 0 else -1
     sequence = []
     elapsed_years = 0
+    if start_date is not None:
+        from datetime import date, datetime, timedelta
+        if isinstance(start_date, str):
+            try:
+                anchor = date.fromisoformat(start_date)
+            except ValueError as exc:
+                raise ValueError("start_date must be an ISO calendar date (YYYY-MM-DD).") from exc
+        elif isinstance(start_date, datetime):
+            anchor = start_date.date()
+        elif isinstance(start_date, date):
+            anchor = start_date
+        else:
+            raise TypeError("start_date must be a date, datetime or ISO date string.")
+    else:
+        anchor = None
     for offset in range(count):
         idx = (asc + direction * (start_year + offset)) % 12
         lord = lords[idx]
@@ -142,22 +159,31 @@ def chara_dasha_sequence(ascendant_longitude, positions, start_year=0,
             duration = 12 if distance == 0 else distance + 1
         period_start = elapsed_years
         period_end = period_start + duration
-        sequence.append({"sign": SIGNS[idx], "sign_index": idx,
-                         "sign_lord": lord,
-                         "lord_sign": SIGNS[lord_sign] if lord_sign is not None else None,
-                         "duration_years": duration,
-                         "period_start_year": period_start,
-                         "period_end_year": period_end})
+        period = {"sign": SIGNS[idx], "sign_index": idx,
+                  "sign_lord": lord,
+                  "lord_sign": SIGNS[lord_sign] if lord_sign is not None else None,
+                  "duration_years": duration,
+                  "period_start_year": period_start,
+                  "period_end_year": period_end}
+        if anchor is not None:
+            period_start_date = anchor + timedelta(days=round(period_start * 365.2425))
+            period_end_date = anchor + timedelta(days=round(period_end * 365.2425))
+            period["start_date"] = period_start_date.isoformat()
+            period["end_date"] = period_end_date.isoformat()
+        sequence.append(period)
         elapsed_years = period_end
     return {"system": "Jaimini Chara Dasha",
             "direction": "forward" if direction == 1 else "reverse",
             "periods": sequence,
             "total_duration_years": elapsed_years,
             "timeline_note": "Period years are cumulative offsets from the beginning of this generated sequence, not calendar dates or a birth-age anchor.",
-            "method_note": "One commonly used odd/even-sign Chara Dasha convention; lineage variants exist."}
+            "method_note": "One commonly used odd/even-sign Chara Dasha convention; lineage variants exist.",
+            "calendar_anchor": anchor.isoformat() if anchor is not None else None,
+            "year_length_days": 365.2425 if anchor is not None else None}
 
 
-def calculate_jaimini_layer(positions, ascendant_longitude):
+def calculate_jaimini_layer(positions, ascendant_longitude, *, dasha_start_date=None,
+                            dasha_count=12):
     """Return core Jaimini sign-based layers with explicit method labels."""
     karakas7 = chara_karakas(positions, include_rahu=False)
     karakas8 = chara_karakas(positions, include_rahu=True)
@@ -171,7 +197,10 @@ def calculate_jaimini_layer(positions, ascendant_longitude):
         "chara_karakas_8": karakas8,
         "rashi_aspects": aspects,
         "ascendant_argala": argala_from_sign(positions, asc_sign),
-        "chara_dasha": chara_dasha_sequence(ascendant_longitude, positions),
+        "chara_dasha": chara_dasha_sequence(
+            ascendant_longitude, positions, count=dasha_count,
+            start_date=dasha_start_date
+        ),
         "method": "Jaimini rashi drishti, 7/8 Chara Karaka and one stated Chara Dasha convention.",
         "limitations": ["Jaimini schools differ on Rahu inclusion, karaka tie handling and Chara Dasha direction/duration.",
                         "This layer does not claim to implement every Jaimini sutra or a single universally accepted interpretation."]
