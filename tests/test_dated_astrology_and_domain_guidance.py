@@ -30,6 +30,15 @@ class DatedDashaTests(unittest.TestCase):
             periods[0]["duration_years"], places=7
         )
 
+    def test_chart_contains_dated_vimshottari_timeline(self):
+        from core.astro_engine import calculate_chart
+        birth = datetime(1990, 1, 1, 12, tzinfo=timezone.utc)
+        chart = calculate_chart(birth, 22.5726, 88.3639)
+        timeline = chart["systems"]["Vimshottari Dasha"]["timeline"]
+        self.assertEqual(timeline["system"], "Vimshottari Dasha")
+        self.assertTrue(timeline["mahadashas"])
+        self.assertIn("ayanamsa_model", chart)
+
     def test_invalid_moon_longitude_and_naive_birth_time_are_rejected(self):
         with self.assertRaises(ValueError):
             calculate_vimshottari_timeline(360, datetime(2000, 1, 1, tzinfo=timezone.utc))
