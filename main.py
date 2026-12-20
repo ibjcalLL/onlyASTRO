@@ -1730,10 +1730,10 @@ class JyotiSangamApp(App):
             photo_row.add_widget(photo_col)
         palm_photo_card.add_widget(photo_row)
         # Keep the upload area visible; controls are disabled until opt-in.
-        palm_photo_card.height = dp(288)
-        palm_photo_card.opacity = 1
-        palm_photo_card.disabled = True
         self.palm_photo_card = palm_photo_card
+        self.palm_photo_card.height = dp(288)
+        self.palm_photo_card.opacity = 1
+        self.palm_photo_card.disabled = True
         # Report controls are provided on the independent Report Dashboard.
         home_actions = self._make_card(home_content, color=(.16,.12,.30,1))
         home_actions.add_widget(Label(text="[b][color=F5D88B]CONTINUE WITH YOUR BIRTH DETAILS[/color][/b]", markup=True, size_hint_y=None, height=dp(30), halign="center"))
