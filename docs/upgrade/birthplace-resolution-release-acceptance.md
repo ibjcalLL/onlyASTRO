@@ -22,13 +22,19 @@ conversion, Android permissions, privacy and failure handling.
 
 ## Offline timezone resolution gate
 
-The current resolver prefers the optional timezonefinder polygon resolver when
-installed and falls back to the online timezone provider otherwise. The current
-Android dependency manifest does not yet pin or package timezonefinder.
-Therefore, offline coordinate-to-IANA-zone resolution on a clean Android install
-is not yet release-proven. Do not mark this gate complete until an
-Android-compatible offline boundary dataset/resolver is selected, pinned,
-bundled, and exercised by the APK test workflow.
+The resolver now uses a pinned Android dependency (`timezonefinder==4.4.1`) and
+reuses one in-process finder instance. This release line predates the newer H3
+runtime dependency that has caused ARM Android packaging failures in later
+releases. Its bundled global boundary dataset is comparatively large (the
+published wheel is about 39 MB), and its boundary snapshot is older than current
+upstream data. Treat this as a compatibility baseline, not a claim of current
+boundary freshness or final APK-size acceptance.
+
+The resolver still falls back to the online timezone provider if the offline
+package cannot be imported, its data cannot be initialized, or a lookup returns
+no zone. The release gate is only complete after CI proves both Android ABIs
+build and the installed APK resolves representative coordinates with networking
+disabled. Review APK size and boundary accuracy before production release.
 
 ## Required release verification
 
