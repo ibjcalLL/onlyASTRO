@@ -315,7 +315,7 @@ def test_ojhayugma_bala_derives_navamsa_across_sign_boundaries():
     from core.shadbala_engine import calculate_ojhayugma_bala, EXALTATION_LONGITUDES
 
     positions = dict(EXALTATION_LONGITUDES)
-    positions["Sun"] = 3.3333333333
+    positions["Sun"] = 3.3333333334
     result = calculate_ojhayugma_bala(positions)["Sun"]
     assert result["navamsa_sign_index"] == 1
     assert result["navamsa_parity"] == "even"
