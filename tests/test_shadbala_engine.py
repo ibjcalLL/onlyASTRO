@@ -245,3 +245,39 @@ def test_kendra_bala_rejects_missing_or_invalid_values():
         calculate_kendra_bala(positions, 0.0)
     with pytest.raises(TypeError, match="ascendant_longitude"):
         calculate_kendra_bala({p: 0.0 for p in positions}, True)
+
+
+
+def test_partial_sthana_bala_aggregates_only_implemented_subcomponents():
+    from core.shadbala_engine import (
+        EXALTATION_LONGITUDES,
+        calculate_partial_sthana_bala,
+    )
+
+    positions = dict(EXALTATION_LONGITUDES)
+    result = calculate_partial_sthana_bala(positions, 0.0)
+    assert result["status"] == "partial"
+    assert result["included_subcomponents"] == ["uchcha_bala", "kendradi_bala"]
+    assert result["missing_subcomponents"] == [
+        "saptavargaja_bala", "ojhayugma_bala", "drekkana_bala"
+    ]
+    for planet, row in result["planets"].items():
+        assert row["uchcha_bala_virupas"] == 60.0
+        assert row["partial_sthana_bala_virupas"] == (
+            row["uchcha_bala_virupas"] + row["kendradi_bala_virupas"]
+        )
+        assert row["complete"] is False
+        assert row["missing_subcomponents"] == result["missing_subcomponents"]
+
+
+def test_partial_sthana_bala_rejects_invalid_chart_inputs():
+    from core.shadbala_engine import calculate_partial_sthana_bala
+
+    with pytest.raises(ValueError, match="missing planets"):
+        calculate_partial_sthana_bala({"Sun": 10.0}, 0.0)
+    positions = {
+        "Sun": 10.0, "Moon": 20.0, "Mars": 30.0, "Mercury": 40.0,
+        "Jupiter": 50.0, "Venus": 60.0, "Saturn": float("nan"),
+    }
+    with pytest.raises(ValueError, match="finite"):
+        calculate_partial_sthana_bala(positions, 0.0)
