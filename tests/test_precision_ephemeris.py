@@ -78,6 +78,14 @@ def angular_difference(first, second):
 
 
 class PrecisionEphemerisTests(unittest.TestCase):
+    def test_longitude_normalizer_rejects_non_finite_results(self):
+        from core.precision_ephemeris import _normalize_longitude
+        self.assertAlmostEqual(_normalize_longitude(361.5), 1.5)
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(ArithmeticError):
+                    _normalize_longitude(value, "Mars")
+
     def test_returns_geocentric_positions_for_planets_and_lunar_nodes(self):
         # J2000.0, a standard astronomical epoch.
         positions = planetary_longitudes(2451545.0)
