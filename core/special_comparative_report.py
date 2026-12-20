@@ -176,10 +176,15 @@ def _table(rows, labels, lang):
 
 
 def _astrology_rows(chart):
-    systems = (chart or {}).get("systems", {})
+    chart = chart if isinstance(chart, dict) else {}
+    systems = chart.get("systems", {})
+    systems = systems if isinstance(systems, dict) else {}
     rows = []
     for method, data in systems.items():
         if method == "Numerology":
+            continue
+        if not isinstance(data, dict):
+            rows.append((method, data, "Malformed method payload; omitted from interpretation."))
             continue
         details = {k: v for k, v in data.items() if k not in ("method", "note", "timeline")}
         note = data.get("note") or data.get("method") or "Calculated from the current chart model."
@@ -255,7 +260,30 @@ def _integration_paragraphs(chart, numerology, palms, lang):
 
 
 def build_special_comparative_report(chart, numerology, palms, remedies, lang="en"):
-    """Render all four comparison tables, each domain synthesis, and remedies."""
+    """Render comparison sections from shape-validated, available domain inputs."""
+    chart = chart if isinstance(chart, dict) else {}
+    numerology = numerology if isinstance(numerology, dict) else {}
+    palms = palms if isinstance(palms, dict) else {}
+    palms = {
+        hand: value if isinstance(value, dict) else {}
+        for hand, value in palms.items() if hand in ("left", "right")
+    }
+    remedies = [
+        item for item in (remedies if isinstance(remedies, (list, tuple)) else [])
+        if isinstance(item, dict)
+    ]
+    systems = chart.get("systems", {})
+    if not isinstance(systems, dict):
+        chart["systems"] = {}
+    else:
+        chart["systems"] = {
+            name: payload if isinstance(payload, dict) else {}
+            for name, payload in systems.items()
+        }
+    rows = chart.get("strength_rows", [])
+    chart["strength_rows"] = [
+        row for row in rows if isinstance(row, dict)
+    ] if isinstance(rows, (list, tuple)) else []
     code = lang if lang in ("en", "bn", "hi") else "en"
     labels = HEADINGS[code]
     sections = ["[b][color=F4D27A]" + labels["title"] + "[/color][/b]"]
