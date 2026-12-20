@@ -1,5 +1,5 @@
 """Deterministic whole-sign Bhava structure; descriptive, not predictive."""
-from core.kundali_varga_audit import SIGNS
+SIGNS = ("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")
 HOUSE_THEMES = (
 "identity and vitality","resources and speech","communication and skills","home and roots",
 "creativity and learning","service and routines","partnerships and agreements","shared resources and change",
