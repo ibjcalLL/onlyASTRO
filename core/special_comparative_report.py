@@ -181,7 +181,7 @@ def _astrology_rows(chart):
     for method, data in systems.items():
         if method == "Numerology":
             continue
-        details = {k: v for k, v in data.items() if k not in ("method", "note")}
+        details = {k: v for k, v in data.items() if k not in ("method", "note", "timeline")}
         note = data.get("note") or data.get("method") or "Calculated from the current chart model."
         rows.append((method, details or "Calculated; no additional detail returned", note))
     return rows
@@ -272,6 +272,15 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
         cautions = [r for r in chart.get("strength_rows", []) if r.get("score", 0) < 0]
         sections.append("• Supportive chart indicators: " + _clean(strengths[:4]))
         sections.append("• Indicators calling for attention: " + _clean(cautions[:4]))
+        dasha = (systems.get("Vimshottari Dasha") or {}).get("timeline") or {}
+        active_maha = dasha.get("active_mahadasha")
+        active_antar = dasha.get("active_antardasha")
+        if active_maha:
+            sections.append("• Current Vimshottari Mahadasha: " + active_maha["lord"] +
+                            " (" + active_maha["start_utc"][:10] + " — " + active_maha["end_utc"][:10] + ").")
+        if active_antar:
+            sections.append("• Current Antardasha: " + active_antar["lord"] +
+                            " (" + active_antar["start_utc"][:10] + " — " + active_antar["end_utc"][:10] + ").")
 
     sections.extend(["", "[b]" + labels["num"] + "[/b]"])
     sections.append(_table(_numerology_rows(numerology), labels, code) if numerology else labels["no_data"])
