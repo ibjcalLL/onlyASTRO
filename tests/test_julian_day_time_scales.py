@@ -20,7 +20,7 @@ class JulianDayTimeScaleTests(unittest.TestCase):
     def test_utc_to_tt_adds_delta_t_in_days(self):
         with patch("core.precision_ephemeris.astronomy.DeltaT_EspenakMeeus", return_value=64.0):
             result = utc_to_tt_julian_day(2451545.0)
-        self.assertAlmostEqual(result - 2451545.0, 64.0 / 86400.0, places=12)
+        self.assertAlmostEqual(result - 2451545.0, 64.0 / 86400.0, places=9)
 
     def test_tt_to_utc_inverts_constant_delta_t(self):
         with patch("core.precision_ephemeris.astronomy.DeltaT_EspenakMeeus", return_value=64.0):

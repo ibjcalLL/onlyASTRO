@@ -9,7 +9,7 @@ def chart(nakshatra, moon_longitude, moon_sign):
             "ascendant": "Aries",
             "moon_sign": moon_sign,
             "nakshatra": nakshatra,
-            "pada": 1,
+            "pada": int(moon_longitude / (360 / 108)) % 4 + 1,
             "positions": {"Moon": moon_longitude},
         }
     }
@@ -23,7 +23,7 @@ class RajjuAssessmentTests(unittest.TestCase):
 
     def test_same_rajju_is_flagged(self):
         bride = chart("Ashwini", 2, "Aries")
-        groom = chart("Ashlesha", 122, "Cancer")
+        groom = chart("Ashlesha", 112, "Cancer")
         result = assess_rajju_pair(bride, groom)
         self.assertTrue(result["same_rajju"])
         self.assertFalse(result["traditional_agreement"])

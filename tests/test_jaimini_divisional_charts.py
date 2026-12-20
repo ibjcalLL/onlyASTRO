@@ -40,8 +40,10 @@ class JaiminiEngineTests(unittest.TestCase):
         tied["Sun"] = 10.0
         tied["Moon"] = 40.0
         rows = chara_karakas(tied, include_rahu=False)
-        self.assertEqual(rows[0]["planet"], "Sun")
-        self.assertEqual(rows[0]["tie_break_order"], 0)
+        sun = next(row for row in rows if row["planet"] == "Sun")
+        moon = next(row for row in rows if row["planet"] == "Moon")
+        self.assertEqual(sun["degree_in_sign"], moon["degree_in_sign"])
+        self.assertLess(sun["tie_break_order"], moon["tie_break_order"])
 
     def test_jaimini_sign_aspects(self):
         self.assertEqual(set(sign_aspects(0)), {4, 7, 10})

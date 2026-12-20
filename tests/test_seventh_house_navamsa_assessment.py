@@ -15,8 +15,14 @@ def chart(asc=0.0, moon=10.0):
             "Vedic (Sidereal)": {
                 "ascendant": SIGNS[int(asc // 30)],
                 "moon_sign": SIGNS[int(moon // 30)],
-                "nakshatra": "Ashwini" if moon < (360 / 27) else "Rohini",
-                "pada": 1,
+                "nakshatra": ("Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira",
+                              "Ardra", "Punarvasu", "Pushya", "Ashlesha", "Magha",
+                              "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra",
+                              "Swati", "Vishakha", "Anuradha", "Jyeshtha", "Mula",
+                              "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta",
+                              "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada",
+                              "Revati")[int(moon / (360 / 27))],
+                "pada": int(moon / (360 / 108)) % 4 + 1,
                 "positions": positions,
             },
             "Vedic Navamsa (D9)": {

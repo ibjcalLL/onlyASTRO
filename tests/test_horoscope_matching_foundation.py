@@ -62,7 +62,7 @@ class HoroscopeMatchingFoundationTests(unittest.TestCase):
                 "ascendant": "Cancer",
                 "moon_sign": "Taurus",
                 "nakshatra": "Rohini",
-                "pada": 2,
+                "pada": 1,
                 "positions": {"Moon": 42.5},
             }
         }
@@ -78,7 +78,7 @@ class HoroscopeMatchingFoundationTests(unittest.TestCase):
     def test_rejects_malformed_nested_sidereal_section_instead_of_falling_back(self):
         chart = {"systems": {"Vedic (Sidereal)": []}, "Vedic (Sidereal)": {
             "ascendant": "Cancer", "moon_sign": "Taurus", "nakshatra": "Rohini",
-            "pada": 2, "positions": {"Moon": 42.5},
+            "pada": 1, "positions": {"Moon": 42.5},
         }}
         with self.assertRaisesRegex(ValueError, "no valid Vedic sidereal section"):
             extract_chart_profile(chart, "bride")
