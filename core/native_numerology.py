@@ -73,7 +73,8 @@ def hebrew_gematria(text, final_letter_mode="standard"):
 
 def greek_isopsephy(text):
     """Return classical Greek alphabetic numeral values (including archaic signs)."""
-    source = _normal(text).lower()
+    source = unicodedata.normalize("NFD", _normal(text)).lower()
+    source = "".join(ch for ch in source if unicodedata.category(ch) != "Mn")
     rows = [{"letter":ch, "value":GREEK_VALUES[ch]} for ch in source if ch in GREEK_VALUES]
     if not rows:
         raise ValueError("Enter at least one Greek letter (Α–Ω).")
