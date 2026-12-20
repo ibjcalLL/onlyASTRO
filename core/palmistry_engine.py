@@ -32,7 +32,19 @@ def analyze_hand_observations(observations):
     if observations is not None and not isinstance(observations, dict):
         raise TypeError("Palmistry observations must be a mapping.")
     data = dict(observations or {})
-    result = {"line_quality": {}, "mount_gradation": {}, "morphology": {}, "fingerprints": {}}
+    recognized = {
+        "life_line_quality", "head_line_quality", "heart_line_quality", "fate_line_quality",
+        "sun_line_quality", "mercury_line_quality",
+        "mount_jupiter", "mount_saturn", "mount_apollo", "mount_mercury",
+        "mount_venus", "mount_luna", "mount_upper_mars", "mount_lower_mars",
+        "palm_length_width_ratio", "middle_finger_palm_ratio", "index_ring_ratio",
+        "thumb_length_palm_ratio", "finger_spread_degrees",
+        *( "fingerprint_" + finger for finger in ("thumb", "index", "middle", "ring", "little") ),
+        "hand_shape", "life_line", "head_line", "heart_line", "fate_line", "thumb",
+        "fingers", "mounts",
+    }
+    result = {"line_quality": {}, "mount_gradation": {}, "morphology": {}, "fingerprints": {},
+              "unrecognized_fields": sorted(str(key) for key in data if key not in recognized)}
     for line in ("life_line", "head_line", "heart_line", "fate_line", "sun_line", "mercury_line"):
         value = data.get(line + "_quality", "not_observed")
         if value not in LINE_QUALITIES:
