@@ -9,7 +9,8 @@ import os
 import re
 import unicodedata
 
-from core.indic_languages import SCRIPT_RANGES, font_for_text\nfrom core.unicode_text import normalize_unicode
+from core.indic_languages import SCRIPT_RANGES, font_for_text
+from core.unicode_text import normalize_unicode
 
 
 SCRIPT_LOCALES = {
