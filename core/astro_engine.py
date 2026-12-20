@@ -100,10 +100,12 @@ def _dignity_table(positions):
             status = "domicile"
         elif current == exalted.get(planet):
             status = "exalted"
-        elif current == SIGNS[(SIGNS.index(exalted[planet]) + 6) % 12]:
+        elif planet in exalted and current == SIGNS[(SIGNS.index(exalted[planet]) + 6) % 12]:
             status = "in_fall"
         else:
-            status = "peregrine_or_other"
+            # Modern outer planets do not have universally agreed classical
+            # domicile/exaltation/fall assignments in this table.
+            status = "not_classically_assigned" if planet not in exalted else "peregrine_or_other"
         rows.append({"planet": planet, "sign": current, "dignity": status})
     return rows
 
