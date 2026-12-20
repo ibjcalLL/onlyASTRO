@@ -234,11 +234,13 @@ def _online_timezone_lookup(lat, lon, timeout=8):
 
 def resolve_timezone_id(lat, lon, timezone_id=None):
     """Resolve coordinates to an IANA timezone; never guess from longitude."""
+    if isinstance(lat, bool) or isinstance(lon, bool):
+        raise ValueError("Birthplace latitude and longitude must be numeric coordinates, not booleans.")
     try:
         lat, lon = float(lat), float(lon)
     except (TypeError, ValueError) as exc:
         raise ValueError("Valid birthplace latitude and longitude are required.") from exc
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+    if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("Birthplace coordinates are outside valid ranges.")
     if timezone_id:
         zone = str(timezone_id).strip()
@@ -283,6 +285,10 @@ def local_to_utc(date_text, time_text, lat, lon, place,
     user-supplied override for compatibility; they are never inferred here.
     Ambiguous/nonexistent DST wall times are rejected rather than guessed.
     """
+    if not isinstance(date_text, str) or not isinstance(time_text, str):
+        raise ValueError("Birth date and local time must be text.")
+    if fold is not None and (isinstance(fold, bool) or fold not in (0, 1)):
+        raise ValueError("DST fold must be 0, 1 or None.")
     try:
         local = datetime.strptime(
             date_text + " " + time_text, "%Y-%m-%d %H:%M:%S"
@@ -296,6 +302,8 @@ def local_to_utc(date_text, time_text, lat, lon, place,
             raise ValueError("Enter a valid birth date and local time.") from exc
 
     if utc_offset_hours is not None:
+        if isinstance(utc_offset_hours, bool):
+            raise ValueError("The manually supplied UTC offset is invalid.")
         try:
             offset = float(utc_offset_hours)
         except (TypeError, ValueError) as exc:
@@ -350,7 +358,14 @@ def resolve_birthplace(place, selected=None):
     matches the editable field. This prevents stale coordinates being reused
     after the user changes the birthplace text.
     """
-    if isinstance(selected, dict) and selected.get("display_name") == str(place or "").strip():
+    if not isinstance(place, str) or not place.strip():
+        raise ValueError("Enter a named birthplace before selecting coordinates.")
+    place = " ".join(place.strip().split())
+    if len(place) > MAX_PLACE_LENGTH or any(ord(char) < 32 for char in place):
+        raise ValueError("Place names must be 200 characters or fewer and contain no control characters.")
+    if isinstance(selected, dict) and selected.get("display_name") == place:
+        if isinstance(selected.get("lat"), bool) or isinstance(selected.get("lon"), bool):
+            raise ValueError("The selected birthplace coordinates must be numeric, not booleans.")
         try:
             lat, lon = float(selected["lat"]), float(selected["lon"])
         except (KeyError, TypeError, ValueError) as exc:
