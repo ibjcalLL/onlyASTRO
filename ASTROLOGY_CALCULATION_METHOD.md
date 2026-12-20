@@ -57,3 +57,18 @@ Palm features are manually entered observations. They generate practical reflect
 ## Interpretation boundaries
 
 Astrology, numerology and palmistry are traditional symbolic systems and are not scientifically validated prediction methods. Cross-domain agreement is not probability or independent scientific corroboration. Use practical evidence, consent and qualified professional advice for consequential decisions.
+
+
+## Jaimini and divisional chart expansion (implementation branch)
+
+The Jaimini engine now exposes both seven- and eight-Chara-Karaka rankings (with Rahu's degree measured in reverse for the eight-karaka scheme), Jaimini rashi aspects, occupancy-based argala/virodhargala and a named odd/even-sign Chara Dasha convention. The app returns the seven/eight-karaka alternatives because traditions differ. The Chara Dasha sequence is a stated common convention, not a claim that all Jaimini lineages use identical direction and duration rules. Full sutra interpretation, arudha padas, yogadas, special lagnas and lineage-specific dasha alternatives remain separate work.
+
+The divisional-chart engine calculates sign placements for D1, D2, D3, D4, D7, D9, D10, D12, D16, D20, D24, D27, D30, D40, D45 and D60. D30 uses the classical unequal 5/5/8/7/5-degree segments and their even-sign counterpart. Varga dignity, varga strength and interpretation are not inferred by this placement layer. D60 is highly sensitive to birth-time error.
+
+## Precision and validation boundary
+
+The existing ephemeris remains Astronomy Engine, not a JPL DE kernel. Existing regression fixtures are independent Swiss-Ephemeris-derived references at selected epochs; they are not JPL Horizons observations. A genuine JPL Horizons validation layer requires archived, reproducible Horizons query parameters and reference vectors (time scale, observer centre, coordinate frame, apparent/astrometric correction, and output precision) for a documented epoch set. No synthetic values are labelled JPL data.
+
+The current KP layer still uses equal-house cusps and an approximate mean lunar node. It is not yet a complete Placidus KP cuspal engine. A complete KP implementation additionally requires validated cusp longitudes, cusp sub-lords, ruling-planet rules and a fully traceable significator hierarchy. Those must not be silently represented as completed by the current equal-house output.
+
+Shadbala and Ashtakavarga are not claimed complete by this branch. Their full traditional implementations require independently tested component tables, time-strength conventions, bindu rules and chart-level regression fixtures. No partial score should be labelled full Shadbala or Sarvashtakavarga.

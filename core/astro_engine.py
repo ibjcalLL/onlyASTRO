@@ -183,7 +183,7 @@ def calculate_chart(birth_utc,latitude,longitude):
  "Vedic (Sidereal)":{"ascendant":sign(asc_s),"moon_sign":sign(sid["Moon"]),"nakshatra":nk,"pada":pada,"positions":sid,"strengths":_scores(sid,asc_s)},
  "Western (Tropical)":{"ascendant":sign(asc_t),"sun_sign":sign(trop["Sun"]),"moon_sign":sign(trop["Moon"]),"positions":trop,"strengths":_scores(trop,asc_t)},
  "KP-inspired":{"nakshatra":nk,"nakshatra_lord":nlord,"sub_lord":sub,"moon_sign":sign(sid["Moon"]),"note":"Simplified star/sub-lord layer; not a complete KP cusp chart."},
- "Jaimini-inspired":{"chara_karakas":[{"role":r,"planet":p,"degree":round(deg,2)} for r,(p,deg) in zip(roles,ordered)],"note":"Seven-karaka ranking approximation; full Jaimini techniques are not included."},
+ "Jaimini-inspired":__import__("core.jaimini_engine", fromlist=["calculate_jaimini_layer"]).calculate_jaimini_layer(sid, asc_s),
  "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"timeline":dasha_timeline,"note":"Date-based Vimshottari Mahadasha and Antardasha timeline; 365.2425-day dasha year convention is stated in the timeline."},
  "Numerology":{"life_path":life,"birth_number":bn},
  "Chinese Zodiac":{"animal":ANIMALS[(birth_utc.year-4)%12],"element":["Wood","Wood","Fire","Fire","Earth","Earth","Metal","Metal","Water","Water"][(birth_utc.year-4)%10]},
@@ -193,6 +193,7 @@ def calculate_chart(birth_utc,latitude,longitude):
  "Planetary Dignity":{"placements":_dignity_table(sid),"method":"Own-sign, exaltation and fall checks; other dignity conditions are not inferred."},
  "Annual Profection":{"age_years":max(0,__import__("datetime").date.today().year-birth_utc.year),"activated_house":(max(0,__import__("datetime").date.today().year-birth_utc.year)%12)+1,"method":"Simple annual profection house count by completed calendar-year age; exact birthday boundary needs local-date refinement."}}
  systems["KP-inspired"] = __import__("core.kp_engine", fromlist=["calculate_kp_layer"]).calculate_kp_layer(sid, asc_s, jd)
+ systems["Vedic Divisional Charts"] = __import__("core.divisional_charts", fromlist=["calculate_divisional_charts"]).calculate_divisional_charts(sid)
  systems["KP-inspired"]["second_sensitivity"] = __import__("core.kp_engine", fromlist=["compare_second_boundaries"]).compare_second_boundaries(sid, asc_s, jd, latitude, longitude)
  return {"julian_day":jd,"ayanamsa":round(ay,6),"ayanamsa_model":AYANAMSA_MODEL,"ascendant":asc_s,"positions":sid,"systems":systems,"strength_rows":_scores(sid,asc_s)}
 def synthesize(chart):
