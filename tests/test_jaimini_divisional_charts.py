@@ -121,6 +121,13 @@ class DivisionalChartTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             divisional_sign(12.0, 8)
 
+    def test_rashi_aspects_reject_invalid_sign_indices(self):
+        from core.jaimini_engine import sign_aspects
+        for value in (-1, 12, 1.5, True, "3"):
+            with self.subTest(value=value):
+                with self.assertRaises((TypeError, ValueError)):
+                    sign_aspects(value)
+
 
 if __name__ == "__main__":
     unittest.main()
