@@ -23,9 +23,27 @@ The current engine exposes these calculation layers:
 
 The planetary ephemeris remains a low-precision educational approximation.
 Precision-grade ephemerides, complete KP cusps and ruling planets, full Jaimini
-Dasha systems, Shadbala, Ashtakavarga, divisional-chart families beyond D9,
-Tajika annual charts, and full dated Vimshottari sub-periods are not yet
-implemented. The new layers do not remove this limitation.
+Dasha systems, complete formula-validated Shadbala, Ashtakavarga,
+divisional-chart families beyond D9, Tajika annual charts, and full dated
+Vimshottari sub-periods are not yet implemented. The new layers do not remove
+this limitation.
+
+### Shadbala / Kala Bala implementation boundary
+
+The repository now has a six-component Shadbala aggregation layer and an
+ eight-factor Kala Bala ledger/pipeline. The pipeline validates supplied
+calculator outputs and refuses to treat missing factors as zero. Varsha and
+Masa Bala primitives score an explicitly supplied calendar lord; Vara, Hora
+and Tribhaga primitives likewise require an upstream resolved lord. Natonnata
+requires upstream local apparent solar time, and Paksha requires explicit
+planetary benefic/malefic classification. These are integration primitives,
+not proof that calendar resolution or every classical formula is complete.
+Ayana Bala remains unimplemented until a named convention, coordinate rule,
+planet-specific polarity, scaling and independent reference fixtures are
+accepted. Therefore the eight-factor ledger can be structurally complete
+without the full Shadbala calculation being independently validated or
+production-complete. Formula identifiers and source references are recorded
+when supplied, but metadata alone is not independent validation.
 
 ## Numerology
 
