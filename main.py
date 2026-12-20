@@ -88,6 +88,88 @@ class ScriptSpinnerOption(SpinnerOption):
             kwargs["font_name"] = "JyotiDevanagari"
         super().__init__(**kwargs)
 
+class BirthplaceSelector(Button):
+    """Searchable single-level dropdown over Census towns and villages."""
+    def __init__(self, on_place_selected=None, **kwargs):
+        self.on_place_selected = on_place_selected
+        self._popup = None
+        kwargs.setdefault("text", "Choose Birthplace from List    ▾")
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(46))
+        kwargs.setdefault("background_normal", "")
+        kwargs.setdefault("background_color", (.16, .17, .32, 1))
+        kwargs.setdefault("color", (1, 1, 1, 1))
+        kwargs.setdefault("font_size", "12sp")
+        super().__init__(**kwargs)
+        self.bind(on_release=self.open_options)
+
+    def open_options(self, *_):
+        if self._popup is not None:
+            return
+        panel = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
+        search = TextInput(
+            hint_text="Search town or village name",
+            multiline=False, size_hint_y=None, height=dp(46),
+            background_normal="", background_active="",
+            background_color=(.16, .17, .32, 1),
+            foreground_color=(1, 1, 1, 1), cursor_color=(.98, .82, .48, 1),
+            padding=[dp(10), dp(12)], font_size="13sp",
+        )
+        panel.add_widget(search)
+        results = BoxLayout(orientation="vertical", spacing=dp(5), size_hint_y=None)
+        results.bind(minimum_height=results.setter("height"))
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
+        scroll.add_widget(results)
+        panel.add_widget(scroll)
+        popup = Popup(
+            title="Choose Birthplace",
+            content=panel, size_hint=(.96, .88), auto_dismiss=True,
+            separator_color=(.88, .70, .39, 1),
+        )
+        self._popup = popup
+
+        def populate(query=""):
+            results.clear_widgets()
+            try:
+                from core.places import list_indian_birthplaces
+                matches = list_indian_birthplaces(query=query, limit=100)
+            except Exception as exc:
+                matches = ()
+                error = str(exc)[:120]
+            else:
+                error = ""
+            if not matches:
+                message = ("Birthplace list unavailable: " + error) if error else (
+                    "No matching town or village. You can enter the birthplace manually."
+                )
+                results.add_widget(Label(
+                    text=message, color=(.82, .86, .94, 1),
+                    size_hint_y=None, height=dp(58), halign="center",
+                    valign="middle",
+                ))
+                return
+            for place in matches:
+                item = Button(
+                    text=place, size_hint_y=None, height=dp(48),
+                    font_size="11sp", halign="left", valign="middle",
+                    text_size=(Window.width * .82, None),
+                    background_normal="", background_color=(.16, .17, .32, 1),
+                    color=(1, 1, 1, 1),
+                )
+                item.bind(on_release=lambda _button, value=place: choose(value))
+                results.add_widget(item)
+
+        def choose(place):
+            if callable(self.on_place_selected):
+                self.on_place_selected(place)
+            popup.dismiss()
+
+        search.bind(text=lambda _field, value: populate(value))
+        populate("")
+        popup.bind(on_dismiss=lambda *_: setattr(self, "_popup", None))
+        popup.open()
+
+
 class ReportModeSelector(Button):
     """Android-safe report-scope selector with a visible, scrollable Popup list.
 
@@ -854,6 +936,15 @@ class JyotiSangamApp(App):
                 field.bind(text=lambda *_: self._update_birth_details_status())
             form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
+        self.birthplace_selector = BirthplaceSelector(
+            on_place_selected=self._select_birthplace_from_list
+        )
+        form_card.add_widget(self.birthplace_selector)
+        form_card.add_widget(Label(
+            text="Choose a town or village from the list, or type the birthplace manually above. Online lookup and current GPS suggestion are optional.",
+            color=(.72,.78,.90,1), font_size="10sp", halign="left",
+            valign="middle", size_hint_y=None, height=dp(42),
+        ))
         self.current_location_btn = Button(
             text="◎  Suggest current location as birthplace",
             size_hint_y=None, height=dp(46), font_size="12sp",
@@ -871,9 +962,9 @@ class JyotiSangamApp(App):
         self.birthplace_lookup_btn.bind(on_press=self.verify_birthplace)
         form_card.add_widget(self.birthplace_lookup_btn)
         form_card.add_widget(Label(
-            text="Enter the town, village or city where the person was born. Verify it online to resolve its coordinates. No State or District dropdown is required.",
+            text="Online verification is optional. It runs only when you tap the button below.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
-            valign="middle", size_hint_y=None, height=dp(48),
+            valign="middle", size_hint_y=None, height=dp(34),
         ))
         form_card.add_widget(Label(
             text="Use this only if the person was born at the current location. "
@@ -1365,6 +1456,11 @@ class JyotiSangamApp(App):
             self._location_failed(
                 "No GPS satellite fix was received within 45 seconds. Move outdoors or to a place with a clear view of the sky, enable GPS and try again. Mobile-network location is not used."
             )
+
+    def _select_birthplace_from_list(self, place):
+        """Copy the selected Census settlement into the editable birthplace field."""
+        self.fields["place"].text = place
+        self.status.text = "Birthplace selected from the town and village list. You can edit it manually."
 
     def verify_birthplace(self, *_):
         """Verify the manually entered birthplace with the online geocoder."""
