@@ -68,8 +68,10 @@ def calculate_shadbala(component_inputs):
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise TypeError(f"{planet} {component} must be numeric virupas.")
             value = float(value)
-            if not isfinite(value) or value < 0:
-                raise ValueError(f"{planet} {component} must be finite and non-negative.")
+            if not isfinite(value):
+                raise ValueError(f"{planet} {component} must be finite.")
+            if component != "drik_bala" and value < 0:
+                raise ValueError(f"{planet} {component} must be non-negative.")
             checked[component] = value
         total_virupas = sum(checked.values())
         total_rupas = total_virupas / 60.0
