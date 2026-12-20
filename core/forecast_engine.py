@@ -217,8 +217,16 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     """Return up to ten annual summaries and 12 monthly plans per year."""
     from datetime import date
     lang=lang if lang in TEXT else "en"
-    start_year = int(start_year if start_year is not None else date.today().year + 1)
-    years = max(1, min(int(years), 10))
+    if isinstance(years, bool) or not isinstance(years, int):
+        raise TypeError("Forecast years must be an integer.")
+    if not 1 <= years <= 10:
+        raise ValueError("Forecast years must be between 1 and 10.")
+    if start_year is None:
+        start_year = date.today().year + 1
+    if isinstance(start_year, bool) or not isinstance(start_year, int):
+        raise TypeError("Forecast start year must be an integer.")
+    if not 1900 <= start_year <= 9990:
+        raise ValueError("Forecast start year must be between 1900 and 9990.")
     forecast_years = range(start_year, start_year + years)
     birth=date.fromisoformat(birth_date) if isinstance(birth_date,str) else birth_date
     t=TEXT[lang]; asc=float(chart.get("ascendant",0))

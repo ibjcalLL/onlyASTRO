@@ -128,4 +128,14 @@ class FutureForecastTests(unittest.TestCase):
     def test_personal_year_is_stable(self):
         self.assertEqual(_personal_year(date(1990,1,1),2027),_personal_year(date(1990,1,1),2027))
 
+    def test_forecast_window_rejects_invalid_year_counts_and_start_years(self):
+        chart = {"ascendant": 0, "strength_rows": [], "systems": {}}
+        for years in (0, 11):
+            with self.assertRaises(ValueError):
+                build_future_forecast(chart, "2000-01-01", years=years, start_year=2027)
+        with self.assertRaises(TypeError):
+            build_future_forecast(chart, "2000-01-01", years=True, start_year=2027)
+        with self.assertRaises(ValueError):
+            build_future_forecast(chart, "2000-01-01", years=5, start_year=9991)
+
 if __name__=="__main__": unittest.main()
