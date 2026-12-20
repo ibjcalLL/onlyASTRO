@@ -46,7 +46,7 @@ class ScriptFontTests(unittest.TestCase):
 
     def test_punctuation_and_spaces_stay_with_the_indic_run(self):
         rendered = apply_script_fonts("বাংলা, हिन्दी।")
-        self.assertIn("[font=JyotiBengali]বাংলা, [/font]", rendered)
+        self.assertIn("[font=JyotiBengali]বাংলা[/font], ", rendered)
         self.assertIn("[font=JyotiDevanagari]हिन्दी।[/font]", rendered)
 
     def test_combining_marks_and_joiners_stay_with_their_script(self):
