@@ -1,9 +1,20 @@
 import unittest
 from datetime import datetime,timezone
-from core.astro_engine import calculate_chart,synthesize,remedies,julian_day,nak_info
+from core.astro_engine import calculate_chart,synthesize,remedies,julian_day,nak_info,ascendant
 class EngineTests(unittest.TestCase):
  def setUp(self): self.chart=calculate_chart(datetime(1990,1,1,12,tzinfo=timezone.utc),22.5726,88.3639)
  def test_julian_day(self): self.assertAlmostEqual(julian_day(datetime(2000,1,1,12,tzinfo=timezone.utc)),2451545.0,places=4)
+ def test_ascendant_j2000_sidereal_time_reference(self):
+  # IAU 1982 GMST at J2000.0 is 18h 41m 50.54841s.
+  self.assertAlmostEqual(ascendant(2451545.0,0.0,0.0),191.377875,places=4)
+ def test_ascendant_does_not_silently_clip_high_latitudes(self):
+  self.assertNotAlmostEqual(
+   ascendant(2451545.0,70.0,0.0),
+   ascendant(2451545.0,66.0,0.0),
+   places=2
+  )
+  with self.assertRaises(ValueError): ascendant(2451545.0,90.0,0.0)
+  with self.assertRaises(ValueError): ascendant(2451545.0,-91.0,0.0)
  def test_expanded_astrology_methods(self):
   systems=self.chart["systems"]
   self.assertGreaterEqual(len(systems),12)
