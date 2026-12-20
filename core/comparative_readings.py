@@ -194,3 +194,41 @@ def palm_input_status(left, right):
             "ready": left_ok and right_ok,
             "message": "Both hands have observations." if left_ok and right_ok
                        else "Palmistry comparison is pending observations for both hands."}
+
+
+# Native-script engines supersede the historical Latin proxy rows when the
+# corresponding alphabet is actually present in the user's name.
+_legacy_calculate_numerology = calculate_numerology
+
+def calculate_numerology(name, birth_date, reference_date=None):
+    from core.native_numerology import (
+        hebrew_gematria, greek_isopsephy, bengali_katapayadi,
+        sanskrit_katapayadi,
+    )
+    result = _legacy_calculate_numerology(name, birth_date, reference_date)
+    text = str(name or "")
+    hebrew = any("\\u0590" <= ch <= "\\u05ff" for ch in text)
+    greek = any("\\u0370" <= ch <= "\\u03ff" for ch in text)
+    bengali = any("\\u0980" <= ch <= "\\u09ff" for ch in text)
+    devanagari = any("\\u0900" <= ch <= "\\u097f" for ch in text)
+    if hebrew:
+        result["Hebrew Gematria"] = hebrew_gematria(text)
+        result.pop("Hebrew Gematria (Latin proxy)", None)
+    else:
+        result["Hebrew Gematria (Latin proxy)"]["method"] = (
+            "Unavailable for non-Hebrew input; enter the name in Hebrew script "
+            "for Mispar Hechrechi. Latin proxy is not authentic Hebrew gematria."
+        )
+    if greek:
+        result["Greek Isopsephy"] = greek_isopsephy(text)
+        result.pop("Greek Isopsephy (Latin proxy)", None)
+    else:
+        result["Greek Isopsephy (Latin proxy)"]["method"] = (
+            "Unavailable for non-Greek input; enter the name in Greek script "
+            "for Milesian/Ionic isopsephy. Latin proxy is not authentic Greek."
+        )
+    if bengali:
+        result["Bengali-script Katapayadi"] = bengali_katapayadi(text)
+    if devanagari:
+        result["Sanskrit/Devanagari Katapayadi"] = sanskrit_katapayadi(text)
+    return result
