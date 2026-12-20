@@ -9,7 +9,6 @@ class ScriptFontTests(unittest.TestCase):
         self.assertIn("[font=JyotiDevanagari]नमः।[/font]", rendered)
         self.assertIn("[font=JyotiBengali]বাংলা[/font]", rendered)
         self.assertIn("[font=JyotiBengali]ওঁ নমঃ[/font]", rendered)
-        self.assertIn("[font=JyotiBengali]ওঁ নমঃ[/font]", rendered)
         self.assertIn("हिन्दी", rendered)
         self.assertIn("[font=JyotiDevanagari]", rendered)
 
