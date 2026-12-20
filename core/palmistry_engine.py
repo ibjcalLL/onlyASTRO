@@ -1,10 +1,9 @@
-"""Palmistry observation and photo-quality analysis.
+"""Palmistry observation and conservative photo-quality analysis.
 
-Image processing is deliberately conservative: it checks framing, exposure,
-sharpness and crease-like contrast. It does NOT claim to identify named
-palm lines, predict events, identify a person, or classify fingerprints from
-a palm photograph. Fingerprint patterns require a separate fingertip close-up
-and explicit manual confirmation.
+Image processing reports image quality and candidate crease-like regions only.
+It does not assign named palm lines, predict events, identify people, or infer
+fingerprint classes from a palm photograph. Fingerprint categories require a
+separate fingertip image and explicit manual confirmation.
 """
 from __future__ import annotations
 
@@ -55,12 +54,57 @@ def analyze_hand_observations(observations):
     return result
 
 
-def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
-    """Return conservative image-quality and crease-contrast diagnostics.
+def _crease_candidate_regions(image, limit=12):
+    """Find elongated edge-connected regions as review prompts, not named lines."""
+    from collections import deque
+    from PIL import ImageFilter
 
-    Pillow is supplied transitively by Kivy. Missing Pillow or unreadable
-    files produce a clear ValueError rather than fabricated recognition.
-    """
+    sample = image.copy()
+    sample.thumbnail((180, 180))
+    edges = sample.filter(ImageFilter.FIND_EDGES)
+    pixels = edges.load()
+    width, height = edges.size
+    # A fixed threshold makes this diagnostic deterministic across runs.
+    active = {(x, y) for y in range(height) for x in range(width)
+              if pixels[x, y] >= 42}
+    regions = []
+    while active:
+        seed = active.pop()
+        queue = deque([seed])
+        points = [seed]
+        min_x = max_x = seed[0]
+        min_y = max_y = seed[1]
+        while queue:
+            x, y = queue.popleft()
+            for ny in range(max(0, y - 1), min(height, y + 2)):
+                for nx in range(max(0, x - 1), min(width, x + 2)):
+                    point = (nx, ny)
+                    if point in active:
+                        active.remove(point)
+                        queue.append(point)
+                        points.append(point)
+                        min_x, max_x = min(min_x, nx), max(max_x, nx)
+                        min_y, max_y = min(min_y, ny), max(max_y, ny)
+        box_w, box_h = max_x - min_x + 1, max_y - min_y + 1
+        long_side, short_side = max(box_w, box_h), max(1, min(box_w, box_h))
+        elongation = long_side / short_side
+        if len(points) >= 9 and long_side >= 12 and elongation >= 1.8:
+            regions.append({
+                "bbox_normalized": [
+                    round(min_x / width, 3), round(min_y / height, 3),
+                    round((max_x + 1) / width, 3), round((max_y + 1) / height, 3)
+                ],
+                "orientation": "mostly_horizontal" if box_w >= box_h else "mostly_vertical",
+                "elongation": round(elongation, 2),
+                "edge_pixels": len(points),
+                "review_status": "candidate_only",
+            })
+    regions.sort(key=lambda item: (item["elongation"], item["edge_pixels"]), reverse=True)
+    return regions[:max(1, min(int(limit), 30))]
+
+
+def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
+    """Return conservative image-quality and candidate-region diagnostics."""
     import os
     if not path or not os.path.isfile(path):
         raise ValueError("Palm photo file is unavailable.")
@@ -75,7 +119,6 @@ def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
             width, height = image.size
             if width < 160 or height < 160:
                 raise ValueError("Photo is too small; use at least 160 × 160 pixels.")
-            # Central region avoids making claims about the background.
             crop = image.crop((int(width*.12), int(height*.12), int(width*.88), int(height*.88)))
             crop.thumbnail((320, 320))
             stats = ImageStat.Stat(crop)
@@ -83,10 +126,10 @@ def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
             contrast = float(stats.stddev[0])
             edges = crop.filter(ImageFilter.FIND_EDGES)
             edge_strength = float(ImageStat.Stat(edges).mean[0])
-            # High-pass response is a quality/texture cue, not line semantics.
             blurred = crop.filter(ImageFilter.GaussianBlur(radius=2))
             difference = ImageChops.difference(crop, blurred)
             detail = float(ImageStat.Stat(difference).mean[0])
+            candidates = _crease_candidate_regions(crop)
     except ValueError:
         raise
     except Exception as exc:
@@ -104,7 +147,10 @@ def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
         "edge_strength": round(edge_strength, 1),
         "detail_score": round(detail, 1),
         "crease_like_detail": "visible" if detail >= 7 and edge_strength >= 8 else "insufficient_for_reliable_visual_review",
-        "recognition_scope": "photo quality and crease-like texture only; named palm-line recognition is not claimed",
+        "crease_candidate_regions": candidates,
+        "candidate_count": len(candidates),
+        "candidate_method": "thresholded edge-connected elongated regions; visual review required",
+        "recognition_scope": "candidate crease-like regions only; no named palm-line recognition or fate inference",
     }
 
 
@@ -116,6 +162,7 @@ def build_palmistry_analysis(left=None, right=None, left_photo=None, right_photo
         if photo:
             result[hand]["photo_quality"] = analyze_palm_photo(photo)
     return result
+
 
 def school_specific_lenses(observations):
     """Return bounded, non-predictive perspectives from named interpretive schools."""
