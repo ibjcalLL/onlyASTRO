@@ -97,6 +97,28 @@ class FutureForecastTests(unittest.TestCase):
         self.assertIn("सात-कारक विकल्प", hi)
         self.assertIn("आठ-कारक विकल्प (राहु सहित)", hi)
 
+    def test_jaimini_roles_planets_signs_and_direction_are_localized(self):
+        self.chart["systems"] = {"Jaimini-inspired": {
+            "chara_karakas_7": [{"karaka": "Atmakaraka", "planet": "Jupiter"}],
+            "chara_dasha": {
+                "direction": "forward",
+                "periods": [{"sign": "Aries", "duration_years": 7,
+                             "period_start_year": 0, "period_end_year": 7}],
+                "timeline_note": "Relative offsets, not calendar dates.",
+                "method_note": "One documented convention; lineage variants exist.",
+            },
+        }}
+        bn = build_future_forecast(self.chart, "1990-01-01", lang="bn",
+                                   start_year=2027, years=1, forecast_kind="yearly")
+        hi = build_future_forecast(self.chart, "1990-01-01", lang="hi",
+                                   start_year=2027, years=1, forecast_kind="yearly")
+        self.assertIn("আত্মকারক — বৃহস্পতি", bn)
+        self.assertIn("মেষ: 7 বছর", bn)
+        self.assertIn("(সামনের দিকে)", bn)
+        self.assertIn("आत्मकारक — बृहस्पति", hi)
+        self.assertIn("मेष: 7 वर्ष", hi)
+        self.assertIn("(आगे की दिशा)", hi)
+
     def test_jaimini_section_is_omitted_when_layer_is_unavailable(self):
         report = build_future_forecast(
             self.chart, "1990-01-01", lang="en", start_year=2027, years=1
