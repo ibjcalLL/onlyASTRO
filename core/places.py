@@ -15,6 +15,8 @@ NOMINATIM_HOST = "nominatim.openstreetmap.org"
 USER_AGENT = "JyotiSangam/0.3 (Android place lookup)"
 MAX_PLACE_LENGTH = 200
 MAX_RESPONSE_BYTES = 1_000_000
+_TIMEZONE_FINDER = None
+_TIMEZONE_FINDER_LOCK = threading.Lock()
 _NOMINATIM_REQUEST_LOCK = threading.Lock()
 _NOMINATIM_LAST_REQUEST = 0.0
 
@@ -259,12 +261,19 @@ def resolve_timezone_id(lat, lon, timezone_id=None):
     # Never estimate a timezone from longitude.
     try:
         from timezonefinder import TimezoneFinder
-        zone = TimezoneFinder().timezone_at(lat=lat, lng=lon)
+        global _TIMEZONE_FINDER
+        with _TIMEZONE_FINDER_LOCK:
+            if _TIMEZONE_FINDER is None:
+                _TIMEZONE_FINDER = TimezoneFinder()
+            finder = _TIMEZONE_FINDER
+        zone = finder.timezone_at(lat=lat, lng=lon)
         if zone:
             return zone
     except ImportError:
         pass
     except Exception:
+        # An offline-data failure must not prevent the documented online
+        # fallback. The caller still receives an actionable error if both fail.
         pass
     try:
         return _online_timezone_lookup(lat, lon)

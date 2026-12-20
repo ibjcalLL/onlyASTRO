@@ -4,5 +4,7 @@ Kivy==2.3.1
 reportlab==4.4.4
 plyer==2.1.0
 tzdata==2025.2
+# Android-compatible offline coordinate-to-IANA-timezone polygon resolver.
+timezonefinder==4.4.1
 astronomy-engine==2.1.19
 Pillow==13.0.0
