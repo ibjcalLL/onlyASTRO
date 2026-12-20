@@ -1,5 +1,6 @@
 """JyotiSangam Kivy Android application."""
 import threading
+import math
 import os
 import shutil
 from datetime import datetime
@@ -15,6 +16,7 @@ from kivy.uix.gridlayout import GridLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.label import Label
 from kivy.uix.image import Image
+from kivy.uix.widget import Widget
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 from kivy.uix.checkbox import CheckBox
@@ -95,6 +97,101 @@ class ScriptSpinnerOption(SpinnerOption):
         elif value in ("हिन्दी", "हिंदी"):
             kwargs["font_name"] = "JyotiDevanagari"
         super().__init__(**kwargs)
+
+class YantraDiagram(Widget):
+    """Stylised geometric study illustration; not a consecrated ritual yantra."""
+    def __init__(self, diagram_type="lotus", **kwargs):
+        super().__init__(**kwargs)
+        self.diagram_type = diagram_type
+        self.size_hint_y = None
+        self.height = dp(190)
+        self.bind(pos=self._redraw, size=self._redraw)
+        self._redraw()
+
+    def _redraw(self, *_):
+        self.canvas.clear()
+        if self.width <= 0 or self.height <= 0:
+            return
+        cx, cy = self.center
+        radius = max(dp(28), min(self.width, self.height) * .36)
+        gold = (0.88, .70, .39, .96)
+        pale = (0.97, .91, .73, .88)
+        with self.canvas:
+            Color(*gold)
+            def ring(r, width=1.25):
+                Line(circle=(cx, cy, r), width=width)
+            def polygon(points, width=1.25):
+                Line(points=points, close=True, width=width)
+            def square(r):
+                polygon([cx-r,cy-r,cx+r,cy-r,cx+r,cy+r,cx-r,cy+r])
+            def triangle(r, up=True, rotate=0):
+                pts=[]
+                for i in range(3):
+                    a=math.radians(rotate + (90 if up else -90) + i*120)
+                    pts.extend([cx+r*math.cos(a),cy+r*math.sin(a)])
+                polygon(pts)
+            def petals(count, r):
+                for i in range(count):
+                    a=2*math.pi*i/count
+                    px,py=cx+(r*.78)*math.cos(a),cy+(r*.78)*math.sin(a)
+                    Line(circle=(px,py,r*.34),width=1.0)
+            style=self.diagram_type
+            if style == "sri":
+                square(radius*1.12); ring(radius*1.04); ring(radius*.84)
+                for i in range(4): triangle(radius*.78, True, i*7)
+                for i in range(5): triangle(radius*.78, False, i*7)
+                petals(16,radius*.72); ring(radius*.12)
+            elif style == "ganesha":
+                square(radius*1.08); ring(radius*.9); polygon([cx,cy+radius*.72,cx+radius*.68,cy-radius*.52,cx-radius*.68,cy-radius*.52])
+                ring(radius*.2); petals(8,radius*.7)
+            elif style == "lakshmi":
+                square(radius*1.1); ring(radius); petals(8,radius*.72); petals(8,radius*.38); ring(radius*.14)
+            elif style == "kubera":
+                square(radius*1.12); ring(radius*.98)
+                for i in (-1,0,1):
+                    Line(points=[cx-radius*.72,cy+i*radius*.48,cx+radius*.72,cy+i*radius*.48])
+                    Line(points=[cx+i*radius*.48,cy-radius*.72,cx+i*radius*.48,cy+radius*.72])
+                ring(radius*.13)
+            elif style == "saraswati":
+                square(radius*1.1); ring(radius*.92); petals(4,radius*.72); petals(8,radius*.42)
+                polygon([cx-radius*.45,cy,cx,cy+radius*.32,cx+radius*.45,cy])
+            elif style == "durga":
+                square(radius*1.08); ring(radius*.98); triangle(radius*.8,True); triangle(radius*.8,False)
+                ring(radius*.28); petals(8,radius*.55)
+            elif style == "navagraha":
+                square(radius*1.12); ring(radius*.98)
+                for i in (-1,0,1):
+                    Line(points=[cx-radius*.72,cy+i*radius*.48,cx+radius*.72,cy+i*radius*.48])
+                    Line(points=[cx+i*radius*.48,cy-radius*.72,cx+i*radius*.48,cy+radius*.72])
+                for x in (-1,0,1):
+                    for y in (-1,0,1): Line(circle=(cx+x*radius*.48,cy+y*radius*.48,radius*.09))
+            elif style == "mrityunjaya":
+                square(radius*1.08); ring(radius); ring(radius*.72); ring(radius*.42)
+                triangle(radius*.6,True); ring(radius*.12)
+            elif style == "bagalamukhi":
+                square(radius*1.1); ring(radius*.96); triangle(radius*.78,False)
+                triangle(radius*.48,True,rotate=30); ring(radius*.16)
+            elif style == "matsya":
+                square(radius*1.08); ring(radius*.95)
+                polygon([cx-radius*.78,cy,cx-radius*.25,cy+radius*.42,cx+radius*.42,cy+radius*.3,cx+radius*.78,cy,cx+radius*.42,cy-radius*.3,cx-radius*.25,cy-radius*.42])
+                polygon([cx-radius*.78,cy,cx-radius*.98,cy+radius*.28,cx-radius*.98,cy-radius*.28])
+                ring(radius*.09)
+            elif style == "vastu":
+                square(radius*1.12); square(radius*.76); square(radius*.38)
+                for i in (-.5,0,.5):
+                    Line(points=[cx-radius,cy+i*radius,cx+radius,cy+i*radius])
+                    Line(points=[cx+i*radius,cy-radius,cx+i*radius,cy+radius])
+                ring(radius*.13)
+            else:  # Sudarshana wheel
+                square(radius*1.1); ring(radius); ring(radius*.72); ring(radius*.2)
+                for i in range(8):
+                    a=math.pi*i/4
+                    Line(points=[cx+radius*.2*math.cos(a),cy+radius*.2*math.sin(a),
+                                 cx+radius*1.02*math.cos(a),cy+radius*1.02*math.sin(a)])
+                petals(8,radius*.62)
+            Color(*pale)
+            ring(radius*.07,1.0)
+
 
 class BirthplaceSelector(Button):
     """Searchable single-level dropdown over Census towns and villages."""
@@ -656,9 +753,8 @@ class JyotiSangamApp(App):
             height=dp(68), halign="left", valign="middle"))
         intro.height = dp(126)
         for label, description, key in (
-            ("All Yantras list", "Browse each Yantra with its traditional purpose, devotional use and general worship process.", "yantra"),
-            ("All Mantras list", "Browse each Mantra in Sanskrit, Bengali script and English Roman transliteration, followed by purpose and chanting guidance.", "mantra"),
-            ("Exhaustive all Types of Mantras", "Compare Vaidika, Tāntrika and Paurāṇika traditions across four applied purposes in a 12-row reference table.", "exhaustive"),
+            ("All Yantras list", "Browse all 12 Yantras with a geometric study diagram, purpose, traditional usage and performing process.", "yantra"),
+            ("All Mantras list", "Browse Sanskrit, Bengali, Hindi-script and Roman presentations, purpose, traditional usage and chanting process, plus the 3×4 classification table.", "mantra"),
         ):
             card = self._make_card(content, color=(.10,.09,.21,1))
             card.add_widget(Label(text="[b][color=F5D88B]" + label.upper() + "[/color][/b]",
@@ -708,10 +804,20 @@ class JyotiSangamApp(App):
                 text="[b][color=F5D88B]" + str(index) + ". " + entry["name"] + "[/color][/b]",
                 markup=True, size_hint_y=None, height=dp(34), font_size="14sp",
                 halign="left", valign="middle"))
+            if not is_mantra:
+                diagram = YantraDiagram(entry.get("diagram_type", "lotus"))
+                card.add_widget(diagram)
+                caption = Label(
+                    text="GEOMETRIC STUDY DIAGRAM — ARTISTIC REFERENCE, NOT A CANONICAL RITUAL TEMPLATE",
+                    color=(.76,.81,.94,1), font_size="9sp", size_hint_y=None,
+                    height=dp(30), halign="center", valign="middle")
+                caption.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+                card.add_widget(caption)
             if is_mantra:
                 for label, key, font in (
-                    ("SANSKRIT", "sanskrit", "JyotiSanskrit"),
+                    ("SANSKRIT (DEVANAGARI)", "sanskrit", "JyotiSanskrit"),
                     ("বাংলা (BENGALI)", "bengali", "JyotiBengali"),
+                    ("हिन्दी अर्थ (HINDI)", "hindi", "JyotiDevanagari"),
                     ("ENGLISH ROMAN", "roman", "JyotiLatin"),
                 ):
                     card.add_widget(Label(
@@ -744,6 +850,13 @@ class JyotiSangamApp(App):
             card.height = dp(160)
         scroll.add_widget(listing)
         panel.add_widget(scroll)
+        if is_mantra:
+            table_button = Button(
+                text="View 3×4 Mantra Classification Table",
+                size_hint_y=None, height=dp(46), background_normal="",
+                background_color=(.88,.70,.39,1), color=(.08,.08,.12,1), bold=True)
+            table_button.bind(on_release=lambda *_: self._open_exhaustive_mantra_table())
+            panel.add_widget(table_button)
         popup = Popup(title=title, content=panel, size_hint=(.96,.90),
                       auto_dismiss=True, separator_color=(.88,.70,.39,1))
         popup.open()
