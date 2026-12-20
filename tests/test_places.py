@@ -154,9 +154,11 @@ def test_selected_birthplace_coordinates_are_reused_only_for_matching_label():
     assert places.resolve_birthplace(candidate["display_name"], selected=candidate) == (
         22.5726, 88.3639, candidate["display_name"]
     )
-    with patch("core.places.geocode", return_value=(23.2, 87.1, "Burdwan, India")) as lookup:
+    with patch("core.places.search_birthplaces_online", return_value=(
+        {"lat": 23.2, "lon": 87.1, "display_name": "Burdwan, India"},
+    )) as lookup:
         result = places.resolve_birthplace("Burdwan, India", selected=candidate)
-    lookup.assert_called_once_with("Burdwan, India")
+    lookup.assert_called_once_with("Burdwan, India", limit=8)
     assert result[0] == 23.2
 
 
