@@ -34,7 +34,7 @@ from core.report_export import export_pdf
 from core.special_comparative_report import build_special_comparative_report
 from core.traditional_remedy_report import build_traditional_remedy_report
 from core.kundali_report import build_kundali_report
-from core.remedy_catalog import YANTRAS, MANTRAS
+from core.remedy_catalog import YANTRAS, MANTRAS, EXHAUSTIVE_MANTRA_TYPES
 
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 
@@ -554,6 +554,7 @@ class JyotiSangamApp(App):
         for label, description, key in (
             ("All Yantras list", "Browse each Yantra with its traditional purpose, devotional use and general worship process.", "yantra"),
             ("All Mantras list", "Browse each Mantra in Sanskrit, Bengali script and English Roman transliteration, followed by purpose and chanting guidance.", "mantra"),
+            ("Exhaustive all Types of Mantras", "Compare Vaidika, Tāntrika and Paurāṇika traditions across four applied purposes in a 12-row reference table.", "exhaustive"),
         ):
             card = self._make_card(content, color=(.10,.09,.21,1))
             card.add_widget(Label(text="[b][color=F5D88B]" + label.upper() + "[/color][/b]",
@@ -586,6 +587,9 @@ class JyotiSangamApp(App):
 
     def _open_remedy_catalog(self, kind):
         """Open a scrollable, readable catalogue without leaving the dashboard."""
+        if kind == "exhaustive":
+            self._open_exhaustive_mantra_table()
+            return
         is_mantra = kind == "mantra"
         entries = MANTRAS if is_mantra else YANTRAS
         title = "All Mantras list" if is_mantra else "All Yantras list"
@@ -634,6 +638,64 @@ class JyotiSangamApp(App):
         panel.add_widget(scroll)
         popup = Popup(title=title, content=panel, size_hint=(.96,.90),
                       auto_dismiss=True, separator_color=(.88,.70,.39,1))
+        popup.open()
+
+    def _open_exhaustive_mantra_table(self):
+        """Show the requested three-by-four mantra classification as a readable table."""
+        panel = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(8))
+        intro = Label(
+            text="VAIDIKA: From the Ṛg, Yajur, Sāma and Atharva Vedas; recitation may require exact chandas (meter) and svara (pitch accent), as in the Gāyatrī and Puruṣa Sūkta.\n\nTĀNTRIKA: Rooted in Āgamas and Tantras; may use bīja syllables, dīkṣā, and specific yantra and mudrā practices under lineage guidance.\n\nPAURĀṆIKA: Drawn from Purāṇas and Epics; commonly devotional name-mantras and prayers, often without Vedic pitch rules (for example, Oṃ Namo Nārāyaṇāya).\n\nThe 12 rows below cross these three streams with four applied purposes; this is a comparative framework, not an inventory of every mantra.",
+            color=(.88,.90,.96,1), font_size="11sp", size_hint_y=None,
+            height=dp(150), halign="left", valign="middle")
+        intro.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        panel.add_widget(intro)
+
+        table_scroll = ScrollView(do_scroll_y=True, do_scroll_x=True,
+                                  size_hint_y=1, bar_width=dp(4))
+        table = GridLayout(cols=3, size_hint=(None,None), width=dp(694),
+                           spacing=dp(1), padding=dp(1),
+                           row_default_height=dp(92), row_force_default=False)
+        table.bind(minimum_height=table.setter("height"))
+        widths = (dp(155), dp(175), dp(360))
+
+        def add_cell(value, width, header=False):
+            cell = Label(
+                text=("[b]" + value + "[/b]") if header else value,
+                markup=header, color=(.10,.09,.16,1) if header else (.94,.94,.97,1),
+                font_size="11sp" if not header else "12sp",
+                size_hint=(None,None), width=width, height=dp(54) if header else dp(92),
+                halign="left", valign="middle" if header else "top",
+                padding=(dp(8),dp(8)))
+            cell.text_size = (max(1,width-dp(16)),None)
+            if not header:
+                cell.bind(texture_size=lambda inst,size:setattr(
+                    inst,"height",max(dp(92),size[1]+dp(16))))
+            with cell.canvas.before:
+                Color(*( (0.88,.70,.39,1) if header else (.13,.12,.24,1) ))
+                cell._remedy_bg = RoundedRectangle(pos=cell.pos, size=cell.size,
+                                                   radius=[dp(3)])
+            cell.bind(pos=lambda inst,_:setattr(inst._remedy_bg,"pos",inst.pos),
+                      size=lambda inst,_:setattr(inst._remedy_bg,"size",inst.size))
+            table.add_widget(cell)
+
+        for heading, width in zip(("CATEGORY", "PURPOSE", "CHANTING / PERFORMING PROCEDURE"), widths):
+            add_cell(heading, width, header=True)
+        for entry in EXHAUSTIVE_MANTRA_TYPES:
+            add_cell(entry["category"], widths[0])
+            add_cell(entry["purpose"], widths[1])
+            add_cell(entry["scope"] + "\n\n" + entry["procedure"], widths[2])
+
+        table_scroll.add_widget(table)
+        panel.add_widget(table_scroll)
+        note = Label(
+            text="Important distinctions: Ṣaṭkarma (Śānti, Vaśīkaraṇa, Stambhana, Vidveṣaṇa, Uccāṭana and Māraṇa) is chiefly a specialised Tantric classification, not a standard Vedic or Paurāṇika grouping. Those two rows are included for comparison, not as claims of canonical practice. No coercive or destructive ritual instructions are provided. Dīkṣā, mantra selection, svara, chandas, nyāsa, mudrā and other rules vary by text and lineage; seek qualified guidance. Spiritual practices do not guarantee outcomes or replace medical, legal or financial care.",
+            color=(.87,.89,.94,1), font_size="11sp", size_hint_y=None,
+            height=dp(190), halign="left", valign="top")
+        note.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        panel.add_widget(note)
+        popup = Popup(title="Exhaustive all Types of Mantras", content=panel,
+                      size_hint=(.98,.92), auto_dismiss=True,
+                      separator_color=(.88,.70,.39,1))
         popup.open()
 
     def _build_kundali_dashboard(self):
