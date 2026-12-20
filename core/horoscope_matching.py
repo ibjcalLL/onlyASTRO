@@ -217,6 +217,11 @@ def extract_chart_profile(chart, role="person"):
     nak_index = int(moon_longitude / (360.0 / 27.0))
     if NAKSHATRAS[nak_index] != vedic["nakshatra"]:
         raise ValueError(f"The {role}'s Nakshatra label does not match its Moon longitude.")
+    expected_pada = int(moon_longitude / (360.0 / 108.0)) % 4 + 1
+    if pada != expected_pada:
+        raise ValueError(f"The {role}'s Nakshatra pada does not match its Moon longitude.")
+    if vedic["ascendant"] not in SIGNS:
+        raise ValueError(f"The {role}'s ascendant sign is invalid.")
     if SIGNS[sign_index] != vedic["moon_sign"]:
         raise ValueError(f"The {role}'s Moon-sign label does not match its Moon longitude.")
     return {

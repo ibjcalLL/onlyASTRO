@@ -24,7 +24,7 @@ def chart(moon_longitude):
             "ascendant": "Cancer",
             "moon_sign": sign_names[int(moon_longitude // 30)],
             "nakshatra": nakshatras[int(moon_longitude / (360 / 27))],
-            "pada": 1,
+            "pada": int(moon_longitude / (360 / 108)) % 4 + 1,
             "positions": {"Moon": moon_longitude},
         }
     }
@@ -110,6 +110,18 @@ class AshtakootaScoringTests(unittest.TestCase):
         self.assertEqual(tara["points"], 1.5)
         self.assertFalse(tara["bride"]["favourable"])
         self.assertTrue(tara["groom"]["favourable"])
+
+    def test_rejects_pada_that_disagrees_with_moon_longitude(self):
+        invalid = chart(10.0)
+        invalid["Vedic (Sidereal)"]["pada"] = 1
+        with self.assertRaisesRegex(ValueError, "Nakshatra pada"):
+            calculate_ashtakoota(invalid, chart(20.0))
+
+    def test_rejects_unknown_ascendant_sign(self):
+        invalid = chart(10.0)
+        invalid["Vedic (Sidereal)"]["ascendant"] = "Unknown"
+        with self.assertRaisesRegex(ValueError, "ascendant sign"):
+            calculate_ashtakoota(invalid, chart(20.0))
 
 
 if __name__ == "__main__":
