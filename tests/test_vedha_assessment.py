@@ -6,7 +6,8 @@ from core.vedha_assessment import VEDHA_PAIRS, VEDHA_TRIAD, assess_vedha_pair
 def chart(nakshatra, longitude, moon_sign):
     return {"systems": {"Vedic (Sidereal)": {
         "ascendant": "Aries", "moon_sign": moon_sign,
-        "nakshatra": nakshatra, "pada": 1,
+        "nakshatra": nakshatra,
+        "pada": int(longitude / (360 / 108)) % 4 + 1,
         "positions": {"Moon": longitude},
     }}}
 
@@ -21,7 +22,7 @@ class VedhaAssessmentTests(unittest.TestCase):
 
     def test_pair_is_mutual(self):
         a = chart("Ashwini", 1, "Aries")
-        b = chart("Jyeshtha", 241, "Sagittarius")
+        b = chart("Jyeshtha", 235, "Scorpio")
         result = assess_vedha_pair(a, b)
         reverse = assess_vedha_pair(b, a)
         self.assertTrue(result["vedha_present"])
@@ -35,7 +36,8 @@ class VedhaAssessmentTests(unittest.TestCase):
             (("Chitra", 174), ("Dhanishta", 294)),
             (("Dhanishta", 294), ("Mrigashira", 54)),
         )
-        signs = ("Aries", "Cancer", "Libra", "Capricorn")
+        signs = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+                 "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces")
         for first, second in cases:
             a = chart(first[0], first[1], signs[int(first[1] // 30)])
             b = chart(second[0], second[1], signs[int(second[1] // 30)])
