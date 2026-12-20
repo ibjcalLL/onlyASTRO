@@ -154,25 +154,150 @@ def geocode(place):
         ) from exc
 
 
-def local_to_utc(date_text, time_text, lat, lon, place, utc_offset_hours=None):
-    """Convert a local birth time at resolved coordinates into UTC."""
+def _online_timezone_lookup(lat, lon, timeout=8):
+    """Resolve an IANA timezone for coordinates using Open-Meteo's timezone field."""
+    params = urlencode({
+        "latitude": f"{float(lat):.6f}",
+        "longitude": f"{float(lon):.6f}",
+        "current": "temperature_2m",
+        "timezone": "auto",
+    })
+    connection = http.client.HTTPSConnection(
+        "api.open-meteo.com", timeout=timeout,
+        context=ssl.create_default_context()
+    )
     try:
-        local = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        local = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M")
-    if utc_offset_hours is not None:
-        return (local - timedelta(hours=float(utc_offset_hours))).replace(tzinfo=timezone.utc)
+        connection.request(
+            "GET", "/v1/forecast?" + params,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        response = connection.getresponse()
+        if response.status != 200:
+            raise ValueError(f"Timezone service returned HTTP {response.status}.")
+        content_type = (response.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise ValueError("Timezone service returned an unexpected content type.")
+        body = response.read(64_001)
+        if len(body) > 64_000:
+            raise ValueError("Timezone service response exceeded the permitted size.")
+        payload = json.loads(body.decode("utf-8"))
+    finally:
+        connection.close()
+    zone = payload.get("timezone") if isinstance(payload, dict) else None
+    if not isinstance(zone, str) or not zone or zone == "GMT":
+        raise ValueError("Timezone service did not return a usable IANA timezone.")
+    return zone
+
+
+def resolve_timezone_id(lat, lon, timezone_id=None):
+    """Resolve coordinates to an IANA timezone; never guess from longitude."""
     try:
-        from zoneinfo import ZoneInfo
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Valid birthplace latitude and longitude are required.") from exc
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError("Birthplace coordinates are outside valid ranges.")
+    if timezone_id:
+        zone = str(timezone_id).strip()
+        if not zone or len(zone) > 100 or any(ch.isspace() for ch in zone):
+            raise ValueError("Enter a valid IANA timezone identifier.")
+        try:
+            from zoneinfo import ZoneInfo
+            ZoneInfo(zone)
+        except Exception as exc:
+            raise ValueError(
+                "The selected timezone is not available in the installed IANA timezone database."
+            ) from exc
+        return zone
+    # Prefer an installed offline polygon database; otherwise resolve the
+    # timezone online as part of the user's explicit birthplace verification.
+    # Never estimate a timezone from longitude.
+    try:
         from timezonefinder import TimezoneFinder
         zone = TimezoneFinder().timezone_at(lat=lat, lng=lon)
         if zone:
-            return local.replace(tzinfo=ZoneInfo(zone)).astimezone(timezone.utc)
+            return zone
+    except ImportError:
+        pass
     except Exception:
         pass
-    if any(x in place.lower() for x in ("india", "kolkata", "mumbai", "delhi", "chennai", "bengaluru", "hyderabad")):
-        return (local - timedelta(hours=5, minutes=30)).replace(tzinfo=timezone.utc)
-    return (local - timedelta(hours=max(-12, min(14, round(lon / 15))))).replace(tzinfo=timezone.utc)
+    try:
+        return _online_timezone_lookup(lat, lon)
+    except Exception as exc:
+        raise ValueError(
+            "Could not determine the IANA timezone for this birthplace. "
+            "Check the internet connection or choose the timezone manually. "
+            f"Details: {str(exc)[:100]}"
+        ) from exc
+
+
+def local_to_utc(date_text, time_text, lat, lon, place,
+                 utc_offset_hours=None, timezone_id=None, fold=None):
+    """Convert a historical local birth time using an IANA timezone.
+
+    A caller-supplied IANA timezone may be used when the offline polygon
+    database is unavailable. Fixed offsets are retained only as an explicit,
+    user-supplied override for compatibility; they are never inferred here.
+    Ambiguous/nonexistent DST wall times are rejected rather than guessed.
+    """
+    try:
+        local = datetime.strptime(
+            date_text + " " + time_text, "%Y-%m-%d %H:%M:%S"
+        )
+    except ValueError:
+        try:
+            local = datetime.strptime(
+                date_text + " " + time_text, "%Y-%m-%d %H:%M"
+            )
+        except ValueError as exc:
+            raise ValueError("Enter a valid birth date and local time.") from exc
+
+    if utc_offset_hours is not None:
+        try:
+            offset = float(utc_offset_hours)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("The manually supplied UTC offset is invalid.") from exc
+        if not -14 <= offset <= 14:
+            raise ValueError("UTC offset must be between -14 and +14 hours.")
+        return (local - timedelta(hours=offset)).replace(tzinfo=timezone.utc)
+
+    zone_name = resolve_timezone_id(lat, lon, timezone_id=timezone_id)
+    try:
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo(zone_name)
+    except Exception as exc:
+        raise ValueError(
+            "IANA timezone data is unavailable. Install the tzdata database or select a supported timezone."
+        ) from exc
+
+    candidates = []
+    for candidate_fold in (0, 1):
+        aware = local.replace(tzinfo=zone, fold=candidate_fold)
+        utc_candidate = aware.astimezone(timezone.utc)
+        round_trip = utc_candidate.astimezone(zone).replace(tzinfo=None)
+        if round_trip == local:
+            candidates.append((candidate_fold, aware, utc_candidate))
+
+    # During a DST spring-forward gap no fold round-trips to the wall time.
+    if not candidates:
+        raise ValueError(
+            f"{local:%Y-%m-%d %H:%M} does not exist in {zone_name} because of a clock change. "
+            "Please verify the recorded birth time."
+        )
+
+    distinct = {item[2] for item in candidates}
+    if len(distinct) > 1:
+        if fold not in (0, 1):
+            raise ValueError(
+                f"{local:%Y-%m-%d %H:%M} occurs twice in {zone_name} because of a clock change. "
+                "The earlier or later occurrence must be confirmed."
+            )
+        for candidate_fold, _aware, utc_candidate in candidates:
+            if candidate_fold == fold:
+                return utc_candidate
+        raise ValueError("The selected DST occurrence is not valid for this birth time.")
+
+    return candidates[0][2]
 
 
 def resolve_birthplace(place):
