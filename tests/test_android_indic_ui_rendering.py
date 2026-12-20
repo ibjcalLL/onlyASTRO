@@ -12,7 +12,8 @@ def test_android_renderer_uses_platform_indic_shaping_and_locale_fallback():
     assert '"Bengali": "bn-IN"' in source
     assert '"Devanagari": "hi-IN"' in source
     assert 'Typeface.create("sans-serif", Typeface.NORMAL)' in source
-    assert "Typeface.createFromFile" not in source
+    assert "def _load_typeface" in source
+    assert "Typeface.createFromFile(path)" in source
 
 
 def test_footer_and_settings_route_indic_text_through_native_renderer():
