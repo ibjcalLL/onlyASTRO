@@ -27,7 +27,7 @@ def find_conflict_markers(root: Path, paths: Iterable[str]) -> list[tuple[str, i
         except UnicodeDecodeError:
             continue
         for line_number, line in enumerate(lines, start=1):
-            candidate = line.lstrip().encode("utf-8")
+            candidate = line.encode("utf-8")
             if any(
                 candidate.startswith(prefix)
                 and (len(candidate) == len(prefix) or candidate[len(prefix):len(prefix) + 1] in b" \t")
