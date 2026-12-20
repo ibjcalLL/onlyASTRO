@@ -1,0 +1,44 @@
+import pytest
+
+import core.shadbala_engine as engine
+from core.kala_bala_ledger import FACTORS, PLANETS
+from core.kala_bala_pipeline import COMPONENTS
+
+
+def calculation(factor):
+    return {
+        "component": COMPONENTS[factor],
+        "convention": "integration test convention",
+        "planets": {planet: {"virupas": 5.0} for planet in PLANETS},
+    }
+
+
+def test_shadbala_pipeline_rejects_partial_kala_calculations():
+    calculations = {factor: calculation(factor) for factor in FACTORS if factor != "ayana_bala"}
+    with pytest.raises(ValueError, match="ayana_bala"):
+        engine.calculate_shadbala_with_kala_calculations(
+            None, None, None, None, calculations, None, None, None
+        )
+
+
+def test_shadbala_pipeline_passes_complete_factor_values_and_provenance(monkeypatch):
+    captured = {}
+
+    def fake_chart(*args, **kwargs):
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return {"derived_components": {}, "method_note": "test", "limitations": []}
+
+    monkeypatch.setattr(engine, "calculate_shadbala_with_kala_factors", fake_chart)
+    calculations = {factor: calculation(factor) for factor in FACTORS}
+    result = engine.calculate_shadbala_with_kala_calculations(
+        "positions", "asc", "midpoints", "vargas", calculations,
+        "cheshta", "drik", "convention",
+    )
+    assert captured["args"][0:4] == ("positions", "asc", "midpoints", "vargas")
+    factor_values = captured["args"][4]
+    assert set(factor_values) == set(PLANETS)
+    assert factor_values["Sun"] == {factor: 5.0 for factor in FACTORS}
+    assert captured["kwargs"]["kala_convention"] == "integration test convention"
+    assert result["derived_components"]["kala_bala"]["source"] == "calculator_pipeline"
+    assert result["derived_components"]["kala_bala"]["status"] == "complete"
