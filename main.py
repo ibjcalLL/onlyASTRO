@@ -47,6 +47,7 @@ from core.stree_deergha_assessment import assess_stree_deergha_pair
 from core.seventh_house_navamsa_assessment import assess_seventh_house_navamsa_pair
 from core.horoscope_matching_workflow import format_ashtakoota_summary
 from core.yantra_diagrams import YANTRA_DIAGRAMS
+from core.privacy_lifecycle import delete_exported_reports, list_exported_reports
 
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 
@@ -741,6 +742,42 @@ class JyotiSangamApp(App):
             if hasattr(self, "status"):
                 self.status.text = "Could not restore settings: " + str(exc)[:100]
 
+    def _delete_exported_reports_prompt(self, *_):
+        """Confirm before deleting only app-generated PDFs in private storage."""
+        try:
+            count = len(list_exported_reports(self.user_data_dir))
+        except Exception as exc:
+            self.status.text = "Could not inspect exported reports: " + str(exc)[:100]
+            return
+        if not count:
+            self.status.text = "No JyotiSangam PDF exports are stored in app-private storage."
+            return
+        body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
+        body.add_widget(Label(
+            text=f"Delete all {count} JyotiSangam PDF export(s) stored inside this app? This cannot be undone. Files saved or shared elsewhere will not be affected.",
+            color=(.92,.94,1,1), halign="center", valign="middle"))
+        actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        popup = Popup(title="Delete app-private PDF exports", content=body,
+                      size_hint=(.90, None), height=dp(220), auto_dismiss=True)
+        cancel = Button(text="Cancel", background_normal="", background_color=(.16,.17,.32,1))
+        clear = Button(text="Delete PDFs", background_normal="", background_color=(.62,.24,.24,1))
+        cancel.bind(on_press=popup.dismiss)
+        clear.bind(on_press=lambda *_: (self._delete_exported_reports(), popup.dismiss()))
+        actions.add_widget(cancel)
+        actions.add_widget(clear)
+        body.add_widget(actions)
+        popup.open()
+
+    def _delete_exported_reports(self):
+        """Delete app-generated PDFs without touching session history or other files."""
+        try:
+            deleted = delete_exported_reports(self.user_data_dir)
+            if hasattr(self, "status"):
+                self.status.text = f"Deleted {deleted} app-private PDF export(s). Copies saved elsewhere are not affected."
+        except Exception as exc:
+            if hasattr(self, "status"):
+                self.status.text = "Could not delete exported PDFs: " + str(exc)[:120]
+
     def _show_privacy_details(self, *_):
         """Explain app-side data handling without implying control over third parties."""
         body = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(14))
@@ -754,8 +791,15 @@ class JyotiSangamApp(App):
             "to OpenStreetMap Nominatim. The app does not request GPS or use device location. "
             "The lookup provider operates under its own privacy and retention policy.\\n\\n"
             "FILES & PERMISSIONS\\n"
-            "PDF exports are saved only when you request an export. Clearing session history does not "
-            "delete exported PDFs. Do not share exported reports unless you intend to disclose their contents."
+            "PDF exports are saved only when you request an export, inside this app's private storage. "
+            "You can delete those app-private PDFs from Settings. Copies you save or share elsewhere are "
+            "outside this app's deletion control. Do not share exported reports unless you intend to disclose their contents.\\n\\n"
+            "NETWORK & DEVICE DATA\\n"
+            "Birthplace search sends the place text to OpenStreetMap Nominatim over HTTPS. Timezone lookup "
+            "may send the selected coordinates to Open-Meteo over HTTPS when no offline timezone polygon "
+            "database is available. An internet reachability check may contact Google's connectivity-check "
+            "endpoint. These providers apply their own policies. The app requests Internet/network-state "
+            "permissions, not GPS location permission."
         )
         body.add_widget(Label(
             text=details, color=(.88,.91,.98,1), font_size="11sp",
@@ -902,6 +946,12 @@ class JyotiSangamApp(App):
                                    color=(1,1,1,1), bold=True)
             clear_history.bind(on_press=self._clear_session_history_prompt)
             privacy_card.add_widget(clear_history)
+            delete_exports = Button(text="Delete app-private PDF exports",
+                                    size_hint_y=None, height=dp(46),
+                                    background_normal="", background_color=(.52,.22,.24,1),
+                                    color=(1,1,1,1), bold=True)
+            delete_exports.bind(on_press=self._delete_exported_reports_prompt)
+            privacy_card.add_widget(delete_exports)
             privacy_details = Button(
                 text="View privacy and data handling details",
                 size_hint_y=None, height=dp(44),
@@ -918,7 +968,7 @@ class JyotiSangamApp(App):
             )
             reset_preferences.bind(on_press=self._reset_preferences_prompt)
             privacy_card.add_widget(reset_preferences)
-            privacy_card.height = dp(250)
+            privacy_card.height = dp(306)
         if name == "palm_observations":
             from core.comparative_readings import PALM_FEATURES
             self.palm_fields = {"left": {}, "right": {}}
