@@ -10,6 +10,10 @@ The test suite now compares all ten planetary longitudes and the mean lunar node
 
 The adapter's mean-node model is explicit: Rahu is the polynomial mean ascending node and Ketu is exactly 180° opposite. It is not a true/osculating lunar node.
 
+## Ascendant and local sidereal time
+
+The tropical ascendant uses the IAU 1982 Greenwich mean sidereal-time expression, including its cubic term, with UTC treated as the UT1 approximation. Mean obliquity is evaluated with the IAU 2006 fifth-order polynomial using TT; UTC-to-TT uses Astronomy Engine's Espenak–Meeus Delta-T model. Latitude is no longer silently clipped to 66 degrees; geographic poles are rejected because the local horizon geometry is singular there. For high-precision work, replace the UTC≈UT1 approximation with observed IERS UT1−UTC data.
+
 ## Lahiri mean ayanamsha
 
 The current sidereal conversion uses the published Indian Ephemeris and Nautical Almanac mean polynomial:
