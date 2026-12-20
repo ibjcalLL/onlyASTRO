@@ -171,6 +171,8 @@ def validate_palm_observations(observations):
                 raise ValueError("Unknown palm mount.")
             clean[key] = list(dict.fromkeys(value))
         else:
+            if key not in observations:
+                value = "not_assessed" if "not_assessed" in allowed else "not_observed"
             if value not in allowed:
                 raise ValueError("Invalid value for palm feature: " + key)
             clean[key] = value
