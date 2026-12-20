@@ -60,3 +60,10 @@ def test_saptavargaja_bala_exposes_each_varga_score():
     assert row["varga_virupas"]["rasi"] == 45.0
     assert row["varga_virupas"]["hora"] == 20.0
     assert row["total_virupas"] == 45 + 20 + 5 * 30
+
+
+def test_saptavargaja_bala_rejects_non_text_dignity_labels():
+    values = sample_inputs()
+    values["Sun"]["rasi"] = ["own"]
+    with pytest.raises(TypeError, match="label must be text"):
+        calculate_saptavargaja_bala(values)
