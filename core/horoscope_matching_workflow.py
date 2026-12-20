@@ -1,7 +1,7 @@
 """Presentation helpers for the Horoscope Matching dashboard."""
 
 
-def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None):
+def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahendra=None):
     """Format validated Ashtakoota output for the on-device matching view."""
     if not isinstance(result, dict) or result.get("system") != "Ashtakoota / Guna Milan":
         raise ValueError("A valid Ashtakoota result is required.")
@@ -93,5 +93,19 @@ def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None):
             "Obstructing relation: " + (str(relation) if relation else "None in the selected list"),
             "Traditional classification: " + str(vedha["interpretation"]),
             *("- " + str(item) for item in vedha.get("limitations", [])),
+        ])
+    if mahendra is not None:
+        if not isinstance(mahendra, dict) or mahendra.get("system") != "Mahendra Porutham":
+            raise ValueError("A valid Mahendra Porutham assessment is required.")
+        lines.extend([
+            "",
+            "MAHENDRA PORUTHAM",
+            "Selected convention: " + str(mahendra.get("convention", "Not specified")),
+            "Bride Nakshatra: " + str(mahendra["bride_nakshatra"]),
+            "Groom Nakshatra: " + str(mahendra["groom_nakshatra"]),
+            "Inclusive bride-to-groom count: " + str(mahendra["count_bride_to_groom"]),
+            "Favourable count in selected table: " + ("Yes" if mahendra["favourable_count"] else "No"),
+            "Traditional classification: " + str(mahendra["interpretation"]),
+            *("- " + str(item) for item in mahendra.get("limitations", [])),
         ])
     return "\n".join(lines)
