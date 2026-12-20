@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from core.ephemeris_validation import compare_longitude
-from core.precision_ephemeris import planetary_longitudes
+from core.precision_ephemeris import planetary_longitudes, tt_to_utc_julian_day
 
 
 FIXTURE = Path(__file__).parent / "fixtures" / "jpl_horizons_mars_2016.json"
@@ -28,7 +28,7 @@ class JPLHorizonsMarsFixtureTests(unittest.TestCase):
         # the deliberately conservative one-arcminute tolerance.
         for case in self.reference["values"]:
             with self.subTest(jd=case["julian_day_tt"]):
-                actual = planetary_longitudes(case["julian_day_tt"])["Mars"]
+                # Horizons fixture epochs are TT; convert to the adapter's UTC≈UT1 input convention.\n                utc_jd = tt_to_utc_julian_day(case["julian_day_tt"])\n                actual = planetary_longitudes(utc_jd)["Mars"]
                 comparison = compare_longitude(
                     actual,
                     {
