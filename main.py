@@ -37,6 +37,7 @@ from core.special_comparative_report import build_special_comparative_report
 from core.traditional_remedy_report import build_traditional_remedy_report
 from core.kundali_report import build_kundali_report
 from core.remedy_catalog import YANTRAS, MANTRAS, EXHAUSTIVE_MANTRA_TYPES
+from core.yantra_diagrams import YANTRA_DIAGRAMS
 
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 
@@ -817,6 +818,7 @@ class JyotiSangamApp(App):
                 for label, key, font in (
                     ("SANSKRIT (DEVANAGARI)", "sanskrit", "JyotiSanskrit"),
                     ("বাংলা (BENGALI)", "bengali", "JyotiBengali"),
+                    ("हिन्दी (HINDI)", "hindi", "JyotiSanskrit"),
                     ("हिन्दी अर्थ (HINDI)", "hindi", "JyotiDevanagari"),
                     ("ENGLISH ROMAN", "roman", "JyotiLatin"),
                 ):
@@ -834,6 +836,12 @@ class JyotiSangamApp(App):
                     )
                     script.size_hint_x = 1
                     card.add_widget(script)
+            else:
+                diagram = YANTRA_DIAGRAMS.get(entry["name"])
+                if diagram:
+                    card.add_widget(Label(text="[b][color=E8C879]TRADITIONAL GEOMETRIC STUDY DIAGRAM[/color][/b]", markup=True, size_hint_y=None, height=dp(24), font_size="10sp", halign="center"))
+                    card.add_widget(Label(text=diagram, color=(.96,.82,.48,1), font_name="DejaVuSansMono", font_size="13sp", size_hint_y=None, height=dp(150), halign="center", valign="middle"))
+                    card.add_widget(Label(text="Stylised educational schematic; not a consecrated or lineage-specific ritual drawing.", color=(.68,.73,.83,1), font_size="9sp", size_hint_y=None, height=dp(30), halign="center"))
             for label, key in (("PURPOSE", "purpose"), ("TRADITIONAL USAGE", "use"),
                                (("CHANTING PROCESS" if is_mantra else "PERFORMING PROCESS"), "process")):
                 card.add_widget(Label(
