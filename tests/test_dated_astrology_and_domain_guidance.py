@@ -68,6 +68,13 @@ class DomainGuidanceTests(unittest.TestCase):
         self.assertIn("Sun", report)
         self.assertIn("ॐ सूर्याय नमः", report)
 
+    def test_rahu_mapping_does_not_invent_uncatalogued_mantra_or_yantra(self):
+        report = build_domain_remedy_guidance(
+            {"Indian Ank Jyotish (birth-number layer)": {"moolank": 4}}, {}, "en"
+        )
+        self.assertIn("Rahu", report)
+        self.assertIn("no curated mantra/yantra entry", report.lower())
+
     def test_palm_observations_get_practical_guidance_not_invented_rituals(self):
         report = build_domain_remedy_guidance(
             {}, {"left": {"head_line": "straight"}, "right": {}}, "en"
@@ -75,6 +82,21 @@ class DomainGuidanceTests(unittest.TestCase):
         self.assertIn("analysis", report.lower())
         self.assertIn("No universal ritual remedy", report)
         self.assertNotIn("gemstone prescription", report.lower())
+
+
+class ForecastIntegrationTests(unittest.TestCase):
+    def test_forecast_shows_dated_dasha_window_and_sidereal_transit_snapshots(self):
+        from core.astro_engine import calculate_chart
+        from core.forecast_engine import build_future_forecast
+        birth = datetime(1990, 1, 1, 12, tzinfo=timezone.utc)
+        chart = calculate_chart(birth, 22.5726, 88.3639)
+        report = build_future_forecast(
+            chart, birth.date(), {}, {}, [], lang="en",
+            start_year=2027, years=1, forecast_kind="monthly"
+        )
+        self.assertIn("DASHA PERIODS OVER THE SELECTED FORECAST YEARS", report)
+        self.assertIn("Antardasha", report)
+        self.assertIn("Sidereal transit snapshot (15th, 12:00 UTC)", report)
 
 
 if __name__ == "__main__":
