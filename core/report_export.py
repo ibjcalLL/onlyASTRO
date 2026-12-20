@@ -69,7 +69,7 @@ def _export_android_shaped_pdf(report_text, metadata, output_path, language="en"
         for index, page_markup in enumerate(pages):
             image_path = os.path.join(temp_dir, "shaped-page-" + str(index + 1) + ".png")
             bitmap_height = render_android_text_bitmap(
-                page_markup, image_path, render_width, font_size_sp=14,
+                page_markup, image_path, render_width, font_size_sp=22,
                 text_color="#17172B",
             )
             if not os.path.isfile(image_path) or bitmap_height <= 0:
