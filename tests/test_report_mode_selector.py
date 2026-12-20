@@ -50,6 +50,25 @@ class ReportModeSelectorTests(unittest.TestCase):
         self.assertIn("selected_scope = self.report_mode.selected_value", generate_source)
         self.assertNotIn("selected_scope = self.report_mode.text", generate_source)
 
+    def test_returning_from_remedy_mode_restores_a_valid_details_choice(self):
+        tree = ast.parse(SOURCE)
+        app = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "JyotiSangamApp"
+        )
+        method = next(
+            node for node in app.body
+            if isinstance(node, ast.FunctionDef) and node.name == "_update_report_mode"
+        )
+        source = ast.get_source_segment(SOURCE, method)
+        self.assertIn("self.reading_type.selected_value not in self.reading_type.values", source)
+        self.assertIn('self.reading_type.set_value("Integrated reading")', source)
+
+    def test_status_does_not_claim_birthplace_lookup_for_non_astrology_reports(self):
+        self.assertIn('"Calculating report…"', SOURCE)
+        self.assertIn("Resolving birthplace and historical timezone", SOURCE)
+        self.assertNotIn("time-zone conversion may be approximate", SOURCE)
+
     def test_remedies_internal_reading_value_remains_supported(self):
         self.assertIn('self.reading_type.set_value("Traditional Remedies & Guidance")', SOURCE)
 
