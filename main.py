@@ -627,12 +627,16 @@ class JyotiSangamApp(App):
                     card.add_widget(Label(
                         text="[b][color=E8C879]" + label + "[/color][/b]",
                         markup=True, size_hint_y=None, height=dp(24),
-                        font_size="11sp", halign="left"))
-                    script = Label(text=entry[key], font_name=font,
-                                   color=(.98,.95,.88,1), font_size="14sp",
-                                   size_hint_y=None, halign="left", valign="middle")
-                    script.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
-                    script.bind(texture_size=lambda inst,size:setattr(inst,"height",max(dp(34),size[1]+dp(8))))
+                        font_size="11sp", font_name=font, halign="left"))
+                    # Render Sanskrit and Bengali with Android TextView/HarfBuzz
+                    # so vowel signs, conjuncts and dependent marks remain shaped
+                    # as one script run instead of relying on Kivy's basic Label.
+                    script = _welcome_script_widget(
+                        self, entry[key],
+                        "remedy_" + str(index) + "_" + key,
+                        14, None, "F8F2E0", font,
+                    )
+                    script.size_hint_x = 1
                     card.add_widget(script)
             for label, key in (("PURPOSE", "purpose"), ("TRADITIONAL USAGE", "use"),
                                (("CHANTING PROCESS" if is_mantra else "PERFORMING PROCESS"), "process")):
@@ -692,12 +696,12 @@ class JyotiSangamApp(App):
                       size=lambda inst,_:setattr(inst._remedy_bg,"size",inst.size))
             table.add_widget(cell)
 
-        for heading, width in zip(("CATEGORY", "PURPOSE", "CHANTING / PERFORMING PROCEDURE"), widths):
+        for heading, width in zip(("CATEGORY", "PURPOSE", "MANTRA EXAMPLES & REFERENCE NOTES"), widths):
             add_cell(heading, width, header=True)
         for entry in EXHAUSTIVE_MANTRA_TYPES:
             add_cell(entry["category"], widths[0])
             add_cell(entry["purpose"], widths[1])
-            add_cell(entry["scope"] + "\n\n" + entry["procedure"], widths[2])
+            add_cell("REPRESENTATIVE MANTRAS\n" + entry["examples"] + "\n\nSCOPE\n" + entry["scope"] + "\n\nPRACTICE NOTES\n" + entry["procedure"], widths[2])
 
         table_scroll.add_widget(table)
         panel.add_widget(table_scroll)
