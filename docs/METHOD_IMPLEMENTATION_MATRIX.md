@@ -43,8 +43,9 @@ The Shadbala chart entry point can consume the assembled Kala Bala pipeline,
 and factor-level provenance is preserved when supplied. Ayana Bala remains
 unimplemented: a machine-checkable evidence contract now requires a named
 convention, coordinate and epoch definitions, planet-specific polarity,
-scaling, and at least two sourced reference fixtures. Passing that contract
-does not prove source authority, fixture independence, or formula correctness.
+scaling, and at least two sourced reference fixtures with two distinct
+declared independent-source identifiers. Passing that contract does not
+prove source authority, actual fixture independence, or formula correctness.
 The implementation remains blocked pending expert review and independent
 boundary/reference validation. A structurally complete eight-factor ledger is
 not equivalent to a fully validated six-component Shadbala calculation.
