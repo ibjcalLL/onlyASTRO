@@ -39,6 +39,7 @@ from core.traditional_remedy_report import build_traditional_remedy_report
 from core.kundali_report import build_kundali_report
 from core.remedy_catalog import YANTRAS, MANTRAS, EXHAUSTIVE_MANTRA_TYPES
 from core.horoscope_matching import validate_matching_inputs, calculate_ashtakoota
+from core.manglik_assessment import compare_manglik_charts
 from core.horoscope_matching_workflow import format_ashtakoota_summary
 from core.yantra_diagrams import YANTRA_DIAGRAMS
 
@@ -1048,7 +1049,8 @@ class JyotiSangamApp(App):
                     charts[role] = calculate_chart(
                         utc, profile["latitude"], profile["longitude"])
                 result = calculate_ashtakoota(charts["bride"], charts["groom"])
-                summary = format_ashtakoota_summary(result)
+                manglik = compare_manglik_charts(charts["bride"], charts["groom"])
+                summary = format_ashtakoota_summary(result, manglik=manglik)
                 Clock.schedule_once(lambda _dt, value=summary: self._matching_ready(value), 0)
             except Exception as exc:
                 message = type(exc).__name__ + ": " + str(exc)
