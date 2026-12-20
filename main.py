@@ -681,20 +681,22 @@ class JyotiSangamApp(App):
         """Show a simple completion count for the four shared Home birth fields."""
         if not hasattr(self, "birth_details_status"):
             return
+        from core.home_dashboard_contract import birth_details_completion
         values = {
-            "Name": getattr(self.fields.get("name"), "text", "").strip(),
+            "Name": getattr(self.fields.get("name"), "text", ""),
             "Date": getattr(self.fields.get("date"), "value", ""),
             "Time": getattr(self.fields.get("time"), "value", ""),
-            "Birthplace": getattr(self.fields.get("place"), "text", "").strip(),
+            "Birthplace": getattr(self.fields.get("place"), "text", ""),
         }
-        completed = sum(bool(value) for value in values.values())
-        missing = [label for label, value in values.items() if not value]
-        if not missing:
+        completion = birth_details_completion(values)
+        if completion["complete"]:
             self.birth_details_status.text = "Birth details complete • You can continue to Kundali or Reports."
             self.birth_details_status.color = (.55, .88, .68, 1)
         else:
-            missing_text = ", ".join(missing)
-            self.birth_details_status.text = f"Birth details: {completed} of 4 completed • Still needed: {missing_text}"
+            missing_text = ", ".join(completion["missing"])
+            self.birth_details_status.text = (
+                f"Birth details: {completion['completed']} of 4 completed • Still needed: {missing_text}"
+            )
             self.birth_details_status.color = (.90, .78, .55, 1)
 
     def _save_report_language(self, _spinner, value):
