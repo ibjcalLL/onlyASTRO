@@ -177,8 +177,14 @@ def build_integrated_comparison(chart, numerology, palms):
         ("Palmistry", _palm_domain(palms)),
     ):
         themes, evidence, available = result
-        domains[name] = {"available": available, "themes": sorted(themes),
-                         "evidence": evidence}
+        domains[name] = {
+            "available": available,
+            "themes": sorted(themes),
+            "evidence": evidence,
+            "evidence_count": len(evidence),
+            "theme_count": len(themes),
+            "coverage_status": "available" if available else "missing",
+        }
     votes = defaultdict(list)
     for domain, result in domains.items():
         if result["available"]:
@@ -224,6 +230,15 @@ def build_integrated_comparison(chart, numerology, palms):
     return {
         "domains": domains,
         "available_domains": available_count,
+        "domain_coverage": {
+            name: {
+                "available": item["available"],
+                "evidence_count": item["evidence_count"],
+                "theme_count": item["theme_count"],
+                "status": item["coverage_status"],
+            }
+            for name, item in domains.items()
+        },
         "coverage": f"{available_count}/3 domains supplied usable evidence",
         "shared_themes": shared,
         "single_domain_themes": unique,
