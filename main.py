@@ -707,6 +707,40 @@ class JyotiSangamApp(App):
             if hasattr(self, "status"):
                 self.status.text = "Could not save language preference: " + str(exc)[:100]
 
+    def _reset_preferences_prompt(self, *_):
+        """Confirm before restoring the supported report-language default."""
+        body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
+        body.add_widget(Label(
+            text="Restore the default report language to English? This does not clear reports or files.",
+            color=(.92,.94,1,1), halign="center", valign="middle"))
+        actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        popup = Popup(title="Restore default settings", content=body,
+                      size_hint=(.88, None), height=dp(190), auto_dismiss=True)
+        cancel = Button(text="Cancel", background_normal="", background_color=(.16,.17,.32,1))
+        reset = Button(text="Restore defaults", background_normal="", background_color=(.62,.24,.24,1))
+        cancel.bind(on_press=popup.dismiss)
+        reset.bind(on_press=lambda *_: (self._reset_preferences(), popup.dismiss()))
+        actions.add_widget(cancel)
+        actions.add_widget(reset)
+        body.add_widget(actions)
+        popup.open()
+
+    def _reset_preferences(self):
+        """Restore supported preferences without touching user reports or files."""
+        try:
+            self.config.set("preferences", "report_language", "English")
+            self.config.write()
+            self._saved_report_language = "English"
+            for selector_name in ("settings_language_spinner", "lang"):
+                selector = getattr(self, selector_name, None)
+                if selector is not None:
+                    selector.text = "English"
+            if hasattr(self, "status"):
+                self.status.text = "Default settings restored. Session reports and exported files were not changed."
+        except Exception as exc:
+            if hasattr(self, "status"):
+                self.status.text = "Could not restore settings: " + str(exc)[:100]
+
     def _show_privacy_details(self, *_):
         """Explain app-side data handling without implying control over third parties."""
         body = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(14))
@@ -876,7 +910,15 @@ class JyotiSangamApp(App):
             )
             privacy_details.bind(on_press=self._show_privacy_details)
             privacy_card.add_widget(privacy_details)
-            privacy_card.height = dp(204)
+            reset_preferences = Button(
+                text="Restore default settings",
+                size_hint_y=None, height=dp(44),
+                background_normal="", background_color=(.22,.30,.48,1),
+                color=(1,1,1,1), bold=True,
+            )
+            reset_preferences.bind(on_press=self._reset_preferences_prompt)
+            privacy_card.add_widget(reset_preferences)
+            privacy_card.height = dp(250)
         if name == "palm_observations":
             from core.comparative_readings import PALM_FEATURES
             self.palm_fields = {"left": {}, "right": {}}
@@ -1181,9 +1223,22 @@ class JyotiSangamApp(App):
         scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
         listing = BoxLayout(orientation="vertical", spacing=dp(10), size_hint_y=None)
         listing.bind(minimum_height=listing.setter("height"))
+        catalog_cards = []
+        search = TextInput(
+            hint_text="Search by name, purpose or traditional usage",
+            multiline=False, size_hint_y=None, height=dp(44), font_size="12sp",
+            background_normal="", background_active="",
+            background_color=(.16,.17,.32,1), foreground_color=(1,1,1,1),
+            cursor_color=(.98,.82,.48,1), padding=[dp(10),dp(11)],
+        )
+        panel.add_widget(search)
         for index, entry in enumerate(entries, 1):
             card = self._make_card(listing, padding=dp(12), spacing=dp(7),
                                    color=(.10,.09,.21,1))
+            searchable = " ".join(str(entry.get(key, "")) for key in
+                                  ("name", "purpose", "use", "process", "sanskrit",
+                                   "bengali", "hindi", "roman")).casefold()
+            catalog_cards.append((card, searchable))
             card.add_widget(Label(
                 text="[b][color=F5D88B]" + str(index) + ". " + entry["name"] + "[/color][/b]",
                 markup=True, size_hint_y=None, height=dp(34), font_size="14sp",
@@ -1238,6 +1293,14 @@ class JyotiSangamApp(App):
                 card.add_widget(body)
             card.bind(minimum_height=card.setter("height"))
             card.height = dp(160)
+        def filter_catalog(_field, query):
+            term = query.strip().casefold()
+            listing.clear_widgets()
+            for catalog_card, searchable in catalog_cards:
+                if not term or term in searchable:
+                    listing.add_widget(catalog_card)
+
+        search.bind(text=filter_catalog)
         scroll.add_widget(listing)
         panel.add_widget(scroll)
         if is_mantra:
