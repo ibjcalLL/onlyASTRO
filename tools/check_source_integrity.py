@@ -13,10 +13,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Explicit text formats plus content-based UTF-8 detection cover source,
+# configuration, documentation, manifests, and scripts without scanning
+# binary assets such as fonts and images as text.
 TEXT_SUFFIXES = {
-    ".py", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".spec",
-    ".json", ".md", ".txt", ".sh",
+    ".py", ".pyi", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".spec",
+    ".json", ".json5", ".jsonl", ".md", ".rst", ".txt", ".sh", ".bash",
+    ".zsh", ".html", ".htm", ".css", ".scss", ".sass", ".js", ".mjs",
+    ".cjs", ".ts", ".tsx", ".jsx", ".xml", ".svg", ".gradle",
+    ".properties", ".kt", ".java", ".sql", ".csv", ".tsv", ".env",
+    ".gitignore", ".gitattributes",
 }
+MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024
 
 
 def tracked_files(root: Path = ROOT) -> list[Path]:
@@ -97,11 +105,16 @@ class DuplicateLiteralKeyVisitor(ast.NodeVisitor):
 def audit(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     for path in tracked_files(root):
-        if path.suffix.lower() not in TEXT_SUFFIXES or not path.is_file():
+        if not path.is_file() or path.stat().st_size > MAX_TEXT_FILE_BYTES:
             continue
+        # Include extensionless and uncommon text files too. UTF-8 decoding
+        # plus a NUL-byte guard excludes binary data without relying on suffix.
         try:
-            content = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
+            raw = path.read_bytes()
+            if b"\\0" in raw:
+                continue
+            content = raw.decode("utf-8")
+        except (UnicodeDecodeError, OSError):
             continue
         errors.extend(conflict_marker_errors(path.relative_to(root), content))
         if path.suffix.lower() == ".py":
