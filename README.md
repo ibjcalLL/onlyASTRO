@@ -23,8 +23,9 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - Birth name, date, local time, and birthplace input
 - Selectable English, Bengali, and Hindi reports (birth-detail input remains in English)
 - Standalone Android APK; no browser is required
-- One active Place of Birth text field accepts a town, village or city; the Verify Birthplace Online action resolves and confirms its coordinates
-- Automatic current-location suggestions use the Android GPS satellite provider only; mobile-network / cell-tower location is not requested or used
+- Place of Birth has a single searchable dropdown listing Census towns and villages; there are no State or District selection steps. Manual text entry is also available
+- Online birthplace verification is optional and runs only when the user taps its button
+- Current-location suggestions are optional and run only when the user taps the suggestion button; they use the Android GPS satellite provider only, never mobile-network / cell-tower location
 - The user must confirm that a suggested current place is the actual birthplace and can edit it manually
 - The app and non-location screens can open without an internet connection; astrology-based report generation requires successful birthplace resolution
 - Six report scopes: Overall Prediction, Details Report, current-year Yearly Predictions, current-year Monthly Prediction, Advanced Forecast (next five years), and Traditional Remedies & Guidance
@@ -70,7 +71,7 @@ The report-language selector supports English, বাংলা (Bengali), and �
 
 ## Location and privacy notes
 
-Birthplace resolution is online-only and uses OpenStreetMap Nominatim over HTTPS. The current-device location helper uses the Android GPS satellite provider only and reverse geocoding to suggest a readable place; it does not establish where the person was born. Confirm or edit the suggested place before generating a birth chart. Only the place query is sent to Nominatim for forward geocoding; current coordinates are used for reverse geocoding when the user requests the location suggestion. If internet lookup fails, astrology-dependent reports cannot resolve the birthplace until connectivity or the service is restored. The app can still open and non-location features remain available. Detailed Numerology can be generated from name and date without a birthplace; Palmistry can be generated from manual observations without a birthplace or photographs. Astrology, Integrated and Overall reports require birth date, local birth time and birthplace. Report history remains in memory for the current session only. Time-zone conversion may be approximate for historical or daylight-saving-sensitive birth times; independently verify those cases.
+Birthplace selection defaults to the bundled Census 2011 town/village dropdown, with manual entry also available. Online coordinate verification uses OpenStreetMap Nominatim over HTTPS only when the user requests it or when a report requiring astrology coordinates is generated. Current-device location is an optional, user-triggered suggestion using the Android GPS satellite provider only; it does not establish where the person was born. Mobile-network / cell-tower location is not requested or used. Confirm or edit the suggested place before generating a birth chart. If internet lookup fails, astrology-dependent reports cannot resolve the birthplace until connectivity or the service is restored. The app can still open and non-location features remain available. Detailed Numerology can be generated from name and date without a birthplace; Palmistry can be generated from manual observations without a birthplace or photographs. Astrology, Integrated and Overall reports require birth date, local birth time and birthplace. Report history remains in memory for the current session only. Time-zone conversion may be approximate for historical or daylight-saving-sensitive birth times; independently verify those cases.
 
 ## Roadmap
 
