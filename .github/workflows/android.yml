@@ -162,18 +162,22 @@ jobs:
           )
           # The pinned recipe carries a 2015 patch that no longer applies.
           # ReportLab 4.x core is pure Python, so its native FreeType patch is
-          # not needed for JyotiSangam's PDF generation.
-          import re
-          # ReportLab 4.4.4 is pure Python; the pinned p4a recipe still calls
-          # a 2015 patch that no longer applies. Remove only that obsolete call.
-          source, patched = re.subn(
-              r"(?m)^[ \t]*self\.apply_patch\(['\"]patches/fix-setup\.patch['\"], arch\.arch\)\s*$",
-              "            # Obsolete ReportLab 2015 setup patch intentionally skipped.",
-              source,
-              count=1,
+          # not needed for JyotiSangam's PDF generation. Replace the obsolete
+          # operation by inspecting source lines rather than fragile regex.
+          lines = source.splitlines()
+          patch_indexes = [
+              index for index, line in enumerate(lines)
+              if "self.apply_patch(" in line and "patches/fix-setup.patch" in line
+          ]
+          if len(patch_indexes) != 1:
+              raise SystemExit(
+                  "Expected one obsolete ReportLab setup patch call; "
+                  f"found {len(patch_indexes)}."
+              )
+          lines[patch_indexes[0]] = (
+              "            # Obsolete ReportLab 2015 setup patch intentionally skipped."
           )
-          if patched != 1:
-              raise SystemExit("Could not locate the obsolete ReportLab setup patch call.")
+          source = "\n".join(lines) + "\n"
           recipe.write_text(source, encoding="utf-8")
           if "hg.reportlab.com" in source or "www.reportlab.com/ftp" in source:
               raise SystemExit("Obsolete ReportLab download endpoint remains in the recipe.")
