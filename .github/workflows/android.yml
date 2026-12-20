@@ -45,6 +45,8 @@ jobs:
           set -euo pipefail
           python tools/build_india_birthplace_db.py
           test -s assets/db/india_birthplaces.db
+      - name: Audit tracked source files for merge conflicts and duplicate definitions
+        run: python tools/check_source_integrity.py
       - name: Run tests
         run: python -m unittest discover -s tests -v
       - name: Render logo assets
