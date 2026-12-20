@@ -44,7 +44,7 @@ def sign_aspects(source_sign):
 
     Adjacent signs are excluded for movable/fixed aspect pairs.
     """
-    source = int(source_sign) % 12
+    source = _integer(source_sign, "source_sign", 0, 11)
     if source in MOVABLE:
         targets = FIXED - {(source + 11) % 12, (source + 1) % 12}
     elif source in FIXED:
