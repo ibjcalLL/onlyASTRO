@@ -30,6 +30,15 @@ class UnifiedReadingTests(unittest.TestCase):
         self.assertIn("Shani Yantra", text)
         self.assertIn("Om Shanaishcharaya Namah", text)
 
+    def test_integrated_section_headings_are_localized(self):
+        numerology, palms = calculate_report_inputs("বাংলা নাম", "1990-01-01")
+        bn = build_unified_section(self.chart, numerology, palms, [], "bn")
+        hi = build_unified_section(self.chart, numerology, palms, [], "hi")
+        self.assertIn("সমন্বিত তুলনামূলক বিশ্লেষণ", bn)
+        self.assertIn("প্রমাণের পরিধি", bn)
+        self.assertIn("तुलनात्मक संयुक्त एकीकृत विश्लेषण", hi)
+        self.assertIn("साक्ष्य कवरेज", hi)
+
     def test_native_script_name_does_not_break_report(self):
         numerology, palms = calculate_report_inputs("বাংলা নাম", "1990-01-01")
         self.assertIsNotNone(numerology)
