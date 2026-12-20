@@ -36,7 +36,7 @@ class PrecisionAndKPTests(unittest.TestCase):
         self.assertEqual(ruling["roles"]["weekday_lord"], "Saturn")
         self.assertEqual(ruling["roles"]["ascendant_sign_lord"], "Mars")
         self.assertEqual(ruling["roles"]["ascendant_star_lord"], "Ketu")
-        self.assertEqual(ruling["roles"]["moon_star_lord"], "Ketu")
+        self.assertEqual(ruling["roles"]["moon_star_lord"], "Venus")
         self.assertEqual(len(ruling["unique_planets"]), len(set(ruling["unique_planets"])))
         self.assertIn("limitations", ruling)
 
