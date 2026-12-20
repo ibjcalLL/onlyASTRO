@@ -57,3 +57,29 @@ def test_shadbala_rejects_extra_planets_and_components():
     inputs["Sun"]["invented_bala"] = 2
     with pytest.raises(ValueError, match="unsupported components"):
         calculate_shadbala(inputs)
+
+
+
+def test_naisargika_bala_uses_classical_fixed_order_and_units():
+    from core.shadbala_engine import (
+        NAISARGIKA_BALA_VIRUPAS,
+        calculate_naisargika_bala,
+    )
+
+    values = calculate_naisargika_bala()
+    assert list(values) == [
+        "Sun", "Moon", "Venus", "Jupiter", "Mercury", "Mars", "Saturn"
+    ]
+    assert values["Sun"] == {"virupas": 60.0, "rupas": 1.0}
+    assert values["Moon"]["virupas"] == round(360 / 7, 4)
+    assert values["Saturn"]["virupas"] == round(60 / 7, 4)
+    assert sum(NAISARGIKA_BALA_VIRUPAS.values()) > 0
+    assert all(row["rupas"] == round(row["virupas"] / 60, 4)
+               for row in values.values())
+
+
+def test_naisargika_bala_does_not_include_outer_planets():
+    from core.shadbala_engine import calculate_naisargika_bala
+
+    values = calculate_naisargika_bala()
+    assert set(values) == set(MINIMUM_RUPAS)
