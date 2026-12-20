@@ -95,12 +95,12 @@ def katapayadi_value(text, script):
     if script not in ("bengali", "devanagari"):
         raise ValueError("script must be 'bengali' or 'devanagari'.")
     source = _normal(text)
-    allowed_range = ("\\u0980", "\\u09ff") if script == "bengali" else ("\\u0900", "\\u097f")
-    other_range = ("\\u0900", "\\u097f") if script == "bengali" else ("\\u0980", "\\u09ff")
-    if any(other_range[0] <= ch <= other_range[1] for ch in source):
+    allowed_range = (0x0980, 0x09FF) if script == "bengali" else (0x0900, 0x097F)
+    other_range = (0x0900, 0x097F) if script == "bengali" else (0x0980, 0x09FF)
+    if any(other_range[0] <= ord(ch) <= other_range[1] for ch in source):
         raise ValueError("Input contains consonants from a different Indic script.")
     rows = [{"letter":ch, "digit":_KATA_VALUES[ch]} for ch in source
-            if ch in _KATA_VALUES and allowed_range[0] <= ch <= allowed_range[1]]
+            if ch in _KATA_VALUES and allowed_range[0] <= ord(ch) <= allowed_range[1]]
     if not rows:
         raise ValueError("Enter at least one supported Bengali/Devanagari consonant.")
     digits = [row["digit"] for row in rows]
