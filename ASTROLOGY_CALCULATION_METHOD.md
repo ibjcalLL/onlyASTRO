@@ -26,6 +26,14 @@ Reference: Swiss Ephemeris documentation, discussion of the Indian Ephemeris and
 - https://www.astro.com/swisseph/swisseph3.pdf
 - https://www.astro.com/swisseph/swisseph.htm
 
+## Sidereal transit ingress events and forecast synthesis
+
+The forecast engine retains monthly whole-sign snapshots on the 15th at 12:00 UTC, and now also searches direct and retrograde sign ingresses for Jupiter, Saturn and Mars. It brackets positions daily in the same Lahiri IENA mean sidereal frame, then bisects each detected 30-degree boundary crossing to a one-second numerical interval. The output time is UTC and is a root of this app's ephemeris model; the one-second search interval is not a claim of one-second astronomical accuracy. Other ayanamsa variants and ephemeris models can shift the event time.
+
+Regression checks include Saturn's 2025 sidereal Aquarius-to-Pisces ingress and Jupiter's retrograde Cancer-to-Gemini re-entry, compared with published Swiss-Ephemeris-derived event tables: [AstroNode 2025 sidereal ingress calendar](https://www.astronode.dev/data/ephemeris/2025). The tolerance is intentionally broader than the root-finding interval to account for differences between the IENA mean polynomial and other Lahiri implementations.
+
+Five-year outlooks now show, for each year, the Dasha/Antardasha periods overlapping that year, major Jupiter/Saturn/Mars sign ingresses, the strongest broad planning themes from monthly snapshots, and practical actions matched to those themes. These are traditional reflective prompts, not guaranteed life events, probabilities, or auspicious-muhurta calculations.
+
 ## Vimshottari Dasha
 
 The timeline uses the 120-year lord cycle (Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19, Mercury 17). Birth balance is derived from the Moon's fractional progress through its nakshatra. Mahadasha and Antardasha boundaries are returned as UTC ISO timestamps. Conversion uses 365.2425 days per dasha year. Other year-length conventions and birth-time/ayanamsha differences can shift boundaries. These are traditional timing calculations, not validated event predictions.

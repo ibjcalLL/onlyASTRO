@@ -54,3 +54,131 @@ def calculate_transit_snapshot(moment, natal_ascendant_sidereal):
         "parashari_sign_aspects": aspects,
         "method_note": "Monthly planning snapshots use the 15th at 12:00 UTC; exact ingress dates require interval/root-finding around sign boundaries.",
     }
+
+SIGN_NAMES = (
+    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+)
+
+
+def calculate_transit_events(
+    start,
+    end,
+    planets=("Jupiter", "Saturn", "Mars"),
+    step_days=1,
+    precision_seconds=1,
+):
+    """Find sidereal sign ingresses by bracketing and bisection.
+
+    The event time is the root of the selected planet's Lahiri-IENA sidereal
+    longitude crossing a 30-degree sign boundary. Daily sampling captures
+    direct and retrograde crossings for the supported planets; bisection then
+    refines the model's crossing time to the requested precision. The reported
+    numerical precision is not a claim that the underlying ephemeris is exact
+    to one second.
+    """
+    from datetime import timedelta
+    from math import floor
+
+    start = _utc_datetime(start)
+    end = _utc_datetime(end)
+    if end <= start:
+        raise ValueError("Transit event end must be later than start.")
+    step_days = float(step_days)
+    precision_seconds = float(precision_seconds)
+    if not 0.0 < step_days <= 7.0:
+        raise ValueError("Transit event sampling interval must be >0 and <=7 days.")
+    if precision_seconds <= 0:
+        raise ValueError("Transit event precision must be positive.")
+
+    selected = tuple(dict.fromkeys(planets))
+    supported = {"Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"}
+    unknown = set(selected) - supported
+    if not selected or unknown:
+        raise ValueError("Unsupported or empty transit planet selection: " + ", ".join(sorted(unknown)))
+
+    cache = {}
+
+    def positions(moment):
+        key = moment.timestamp()
+        if key not in cache:
+            jd = julian_day(moment)
+            tropical = planetary_longitudes(jd)
+            ay = ayanamsa(jd)
+            cache[key] = {
+                planet: norm(tropical[planet] - ay)
+                for planet in selected
+            }
+        return cache[key]
+
+    def signed_delta(value, origin):
+        return (value - origin + 180.0) % 360.0 - 180.0
+
+    def refine(left, right, origin, boundary, direction, planet):
+        while (right - left).total_seconds() > precision_seconds:
+            middle = left + (right - left) / 2
+            value = origin + signed_delta(positions(middle)[planet], origin)
+            if direction > 0:
+                if value >= boundary:
+                    right = middle
+                else:
+                    left = middle
+            else:
+                if value <= boundary:
+                    right = middle
+                else:
+                    left = middle
+        return right
+
+    events = []
+    current = start
+    current_positions = positions(current)
+    while current < end:
+        following = min(current + timedelta(days=step_days), end)
+        following_positions = positions(following)
+        for planet in selected:
+            origin = current_positions[planet]
+            destination = following_positions[planet]
+            movement = signed_delta(destination, origin)
+            if abs(movement) < 1e-10:
+                continue
+
+            if movement > 0:
+                boundary = (floor(origin / 30.0) + 1) * 30.0
+                crossed = origin + 1e-9 < boundary <= origin + movement + 1e-9
+                direction = 1
+            else:
+                boundary = floor((origin - 1e-9) / 30.0) * 30.0
+                crossed = origin - 1e-9 > boundary >= origin + movement - 1e-9
+                direction = -1
+
+            if not crossed:
+                continue
+
+            event_time = refine(
+                current, following, origin, boundary, direction, planet
+            )
+            if direction > 0:
+                from_index = int(floor((boundary - 1e-7) / 30.0)) % 12
+                to_index = int(floor((boundary + 1e-7) / 30.0)) % 12
+            else:
+                from_index = int(floor((boundary + 1e-7) / 30.0)) % 12
+                to_index = int(floor((boundary - 1e-7) / 30.0)) % 12
+
+            events.append({
+                "planet": planet,
+                "event_type": "sidereal_sign_ingress",
+                "direction": "direct" if direction > 0 else "retrograde",
+                "from_sign": SIGN_NAMES[from_index],
+                "to_sign": SIGN_NAMES[to_index],
+                "longitude_sidereal_degrees": boundary % 360.0,
+                "moment_utc": event_time.isoformat(),
+                "julian_day": julian_day(event_time),
+                "ayanamsa_model": "Lahiri IENA mean polynomial",
+            })
+
+        current = following
+        current_positions = following_positions
+
+    events.sort(key=lambda item: (item["moment_utc"], item["planet"]))
+    return events
