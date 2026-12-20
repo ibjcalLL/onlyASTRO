@@ -13,11 +13,6 @@ def build_significator_evidence(planetary_lords, significators, cusp_lords):
     if not isinstance(cusp_lords, (list, tuple)) or len(cusp_lords) != 12:
         raise ValueError("Exactly twelve calculated cusp records are required.")
 
-    planets_in_star = defaultdict(list)
-    for planet, details in planetary_lords.items():
-        if isinstance(details, dict) and details.get("nakshatra_lord"):
-            planets_in_star[details["nakshatra_lord"]].append(planet)
-
     def houses_for(planets):
         occupied, owned = set(), set()
         for name in planets:
@@ -30,7 +25,8 @@ def build_significator_evidence(planetary_lords, significators, cusp_lords):
     planetary = {}
     for planet in sorted(planetary_lords):
         direct = significators.get(planet, {})
-        star_planets = sorted(planets_in_star.get(planet, ()))
+        star_lord = planetary_lords[planet].get("nakshatra_lord")
+        star_planets = [star_lord] if star_lord in significators else []
         star_occupied, star_owned = houses_for(star_planets)
         direct_occupied = ([int(direct["occupied_house"])]
                            if direct.get("occupied_house") is not None else [])
@@ -51,7 +47,8 @@ def build_significator_evidence(planetary_lords, significators, cusp_lords):
         sub_lord = cusp.get("sub_lord")
         sub_details = planetary_lords.get(sub_lord, {})
         sub_row = significators.get(sub_lord, {})
-        star_planets = sorted(planets_in_star.get(sub_lord, ()))
+        sub_star_lord = sub_details.get("nakshatra_lord")
+        star_planets = [sub_star_lord] if sub_star_lord in significators else []
         star_occupied, star_owned = houses_for(star_planets)
         sub_occupied = ([int(sub_row["occupied_house"])]
                         if sub_row.get("occupied_house") is not None else [])
