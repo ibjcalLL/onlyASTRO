@@ -71,6 +71,13 @@ def calculate_ruling_planets(julian_day, ascendant_longitude, moon_longitude):
 
 def _division_lords(longitude, depth=3):
     """Return nakshatra lord and recursively nested Vimshottari sub-lords."""
+    if isinstance(longitude, bool) or not isinstance(longitude, (int, float)):
+        raise TypeError("KP longitude must be numeric.")
+    import math
+    if not math.isfinite(float(longitude)):
+        raise ValueError("KP longitude must be finite.")
+    if isinstance(depth, bool) or not isinstance(depth, int) or depth not in (1, 2, 3):
+        raise ValueError("KP subdivision depth must be 1, 2 or 3.")
     lon = norm(float(longitude))
     nak_index = min(26, int(lon / NAK_SPAN))
     within = lon - nak_index * NAK_SPAN

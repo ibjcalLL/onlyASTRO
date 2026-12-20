@@ -68,6 +68,16 @@ class PrecisionAndKPTests(unittest.TestCase):
         self.assertEqual(len(kp["cusp_lords"]), 12)
         self.assertIn("occupied_house", kp["significators"]["Sun"])
 
+    def test_kp_subdivision_rejects_invalid_longitude_and_depth(self):
+        from core.kp_engine import _division_lords
+        for value in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                _division_lords(value)
+        with self.assertRaises(TypeError):
+            _division_lords(True)
+        with self.assertRaises(ValueError):
+            _division_lords(12.0, depth=4)
+
 
 if __name__ == "__main__":
     unittest.main()
