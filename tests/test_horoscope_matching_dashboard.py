@@ -60,6 +60,23 @@ class HoroscopeMatchingDashboardTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "0–36"):
             format_ashtakoota_summary(result)
 
+    def test_summary_includes_stree_deergha_assessment(self):
+        assessment = {
+            "system": "Stree Deergha Porutham",
+            "convention": "Bride-to-groom inclusive count; primary threshold above 13.",
+            "bride_nakshatra": "Ashwini",
+            "groom_nakshatra": "Chitra",
+            "count_bride_to_groom": 14,
+            "primary_rule_met": True,
+            "reported_variant_met": True,
+            "interpretation": "Primary threshold met.",
+            "limitations": ["Regional rules vary."],
+        }
+        summary = format_ashtakoota_summary(self.sample(), stree_deergha=assessment)
+        self.assertIn("STREE DEERGHA PORUTHAM", summary)
+        self.assertIn("Inclusive bride-to-groom count: 14", summary)
+        self.assertIn("Primary beyond-13 rule met: Yes", summary)
+
 
 if __name__ == "__main__":
     unittest.main()
