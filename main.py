@@ -1234,7 +1234,7 @@ class JyotiSangamApp(App):
         )
         form_card.add_widget(self.birthplace_selector)
         form_card.add_widget(Label(
-            text="Choose a town or village from the list, or type the birthplace manually above. Online lookup and current GPS suggestion are optional.",
+            text="Choose a Census settlement or search worldwide places. Select the exact city/town/village match; current GPS is only an optional suggestion.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(42),
         ))
@@ -1255,7 +1255,7 @@ class JyotiSangamApp(App):
         self.birthplace_lookup_btn.bind(on_press=self.verify_birthplace)
         form_card.add_widget(self.birthplace_lookup_btn)
         form_card.add_widget(Label(
-            text="Choose a town or village from the searchable list, or type the birthplace manually. Online verification is optional.",
+            text="Use the searchable Census list or Find and Select Birthplace Online. Select the exact match before chart calculation.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(48),
         ))
