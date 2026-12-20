@@ -123,6 +123,16 @@ class AshtakootaScoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ascendant sign"):
             calculate_ashtakoota(invalid, chart(20.0))
 
+    def test_rejects_non_mapping_systems_container(self):
+        invalid = {"systems": ["not", "a", "mapping"]}
+        with self.assertRaisesRegex(ValueError, "systems container"):
+            calculate_ashtakoota(invalid, chart(20.0))
+
+    def test_rejects_non_mapping_vedic_section(self):
+        invalid = {"systems": {"Vedic (Sidereal)": ["not", "a", "mapping"]}}
+        with self.assertRaisesRegex(ValueError, "Vedic sidereal section"):
+            calculate_ashtakoota(invalid, chart(20.0))
+
 
 if __name__ == "__main__":
     unittest.main()
