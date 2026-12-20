@@ -304,42 +304,102 @@ def calculate_kendra_bala(planetary_longitudes, ascendant_longitude):
     return result
 
 
+
+# Classical planet categories for Ojhayugma Bala. The five male/neutral
+# planets gain strength in odd signs; Moon and Venus gain strength in even signs.
+OJHAYUGMA_EVEN_PLANETS = {"Moon", "Venus"}
+
+
+def calculate_ojhayugma_bala(planetary_longitudes):
+    """Calculate Ojhayugma Bala from D1 Rasi and derived D9 Navamsa signs.
+
+    Each matching parity contributes 15 virupas: Moon and Venus seek even
+    signs; the other five classical planets seek odd signs. Maximum is 30.
+    Navamsa is derived from the longitude using the standard 3°20' divisions.
+    """
+    if not isinstance(planetary_longitudes, dict):
+        raise TypeError("planetary_longitudes must be a mapping.")
+    missing = sorted(set(EXALTATION_LONGITUDES) - set(planetary_longitudes))
+    extra = sorted(set(planetary_longitudes) - set(EXALTATION_LONGITUDES))
+    if missing or extra:
+        parts = []
+        if missing:
+            parts.append("missing planets: " + ", ".join(missing))
+        if extra:
+            parts.append("unsupported planets: " + ", ".join(extra))
+        raise ValueError("; ".join(parts))
+
+    result = {}
+    for planet in EXALTATION_LONGITUDES:
+        longitude = planetary_longitudes[planet]
+        if isinstance(longitude, bool) or not isinstance(longitude, (int, float)):
+            raise TypeError(f"{planet} longitude must be numeric degrees.")
+        longitude = float(longitude)
+        if not isfinite(longitude):
+            raise ValueError(f"{planet} longitude must be finite.")
+        normalized = longitude % 360.0
+        sign_index = int(normalized // 30.0)
+        degree_in_sign = normalized % 30.0
+        navamsa_part = min(8, int(degree_in_sign / (30.0 / 9.0)))
+        navamsa_sign_index = (sign_index * 9 + navamsa_part) % 12
+        wants_even = planet in OJHAYUGMA_EVEN_PLANETS
+        rasi_even = sign_index % 2 == 1
+        navamsa_even = navamsa_sign_index % 2 == 1
+        rasi_points = 15.0 if rasi_even == wants_even else 0.0
+        navamsa_points = 15.0 if navamsa_even == wants_even else 0.0
+        total = rasi_points + navamsa_points
+        result[planet] = {
+            "rasi_sign_index": sign_index,
+            "rasi_parity": "even" if rasi_even else "odd",
+            "rasi_virupas": rasi_points,
+            "navamsa_sign_index": navamsa_sign_index,
+            "navamsa_parity": "even" if navamsa_even else "odd",
+            "navamsa_virupas": navamsa_points,
+            "virupas": total,
+            "rupas": round(total / 60.0, 4),
+            "method": "classical_d1_d9_odd_even_parity",
+        }
+    return result
+
 def calculate_partial_sthana_bala(planetary_longitudes, ascendant_longitude):
     """Aggregate the currently implemented Sthana Bala subcomponents.
 
-    The subtotal includes Uchcha Bala and Kendradi Bala (the whole-sign
-    Kendra/Panaphara/Apoklima grouping). It is deliberately marked incomplete:
-    Saptavargaja, Ojhayugma and Drekkana Bala are not yet calculated.
+    The subtotal includes Uchcha Bala, Kendradi Bala (whole-sign grouping)
+    and Ojhayugma Bala. It remains incomplete because Saptavargaja and
+    Drekkana Bala are not yet calculated.
     """
     uchcha = calculate_uchcha_bala(planetary_longitudes)
     kendradi = calculate_kendra_bala(planetary_longitudes, ascendant_longitude)
+    ojhayugma = calculate_ojhayugma_bala(planetary_longitudes)
     planets = {}
     for planet in EXALTATION_LONGITUDES:
         uchcha_virupas = uchcha[planet]["virupas"]
         kendradi_virupas = kendradi[planet]["virupas"]
-        subtotal = uchcha_virupas + kendradi_virupas
+        ojhayugma_virupas = ojhayugma[planet]["virupas"]
+        subtotal = uchcha_virupas + kendradi_virupas + ojhayugma_virupas
         planets[planet] = {
             "uchcha_bala_virupas": uchcha_virupas,
             "kendradi_bala_virupas": kendradi_virupas,
+            "ojhayugma_bala_virupas": ojhayugma_virupas,
             "partial_sthana_bala_virupas": round(subtotal, 4),
             "partial_sthana_bala_rupas": round(subtotal / 60.0, 4),
             "complete": False,
             "missing_subcomponents": [
-                "saptavargaja_bala", "ojhayugma_bala", "drekkana_bala"
+                "saptavargaja_bala", "drekkana_bala"
             ],
         }
     return {
         "system": "Sthana Bala",
         "status": "partial",
         "unit": "virupa (60 virupas = 1 rupa)",
-        "included_subcomponents": ["uchcha_bala", "kendradi_bala"],
+        "included_subcomponents": ["uchcha_bala", "kendradi_bala", "ojhayugma_bala"],
         "missing_subcomponents": [
-            "saptavargaja_bala", "ojhayugma_bala", "drekkana_bala"
+            "saptavargaja_bala", "drekkana_bala"
         ],
         "planets": planets,
         "method_note": (
-            "This is an explicitly incomplete subtotal of Uchcha Bala and "
-            "whole-sign Kendradi Bala. It must not be presented as complete "
+            "This is an explicitly incomplete subtotal of Uchcha, whole-sign "
+            "Kendradi and Ojhayugma Bala. It must not be presented as complete "
             "Sthana Bala or added to a complete Shadbala total."
         ),
     }
