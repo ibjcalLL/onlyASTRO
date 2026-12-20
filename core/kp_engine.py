@@ -136,6 +136,7 @@ def calculate_kp_layer(positions, ascendant_longitude, julian_day=None, *,
     Equal-house behavior remains the backward-compatible default. Placidus
     requires the birth JD, geographic coordinates and tropical-to-sidereal
     ayanamsha so that tropical cusps are converted to the chart's sidereal frame.
+    """
     planets = dict(positions)
     # Mean lunar node; Ketu is exactly opposite Rahu in this simplified layer.
     # The node is intentionally marked mean-node/approximate.
