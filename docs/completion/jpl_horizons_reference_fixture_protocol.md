@@ -14,7 +14,7 @@ The archived query uses:
 - Apparent ecliptic of date, with the Horizons IAU 1976 precession / IAU 1980 nutation convention
 - Extra precision and decimal-degree output
 
-The original API request is encoded in the fixture's `api_parameters`. To reproduce it independently, submit those values to `https://ssd-api.jpl.nasa.gov/api/horizons.api` using the official GET API documented at https://ssd-api.jpl.nasa.gov/doc/horizons.html.
+The original API request is encoded in the fixture's `api_parameters`. To reproduce it independently, submit those values to `https://ssd.jpl.nasa.gov/api/horizons.api` using the official GET API documented at `https://ssd.jpl.nasa.gov/doc/horizons.html`.
 
 ## What this test establishes
 
@@ -30,18 +30,21 @@ Example full suite:
 
 ```sh
 python tools/capture_jpl_horizons_suite.py \
-  --start 2020-01-01 --stop 2020-01-03 --step 1d \
-  --output-dir tests/fixtures/jpl_horizons
+  --start 2020-01-01 --stop 2020-01-04 --step 1d \
+  --output-dir artifacts/jpl_horizons
 ```
 
-Example focused subset:
+Then validate every fixture and every epoch offline:
 
 ```sh
-python tools/capture_jpl_horizons_suite.py \
-  --start 2016-10-25 --stop 2016-10-28 --step 1d \
-  --bodies Mars Moon --output-dir tests/fixtures/jpl_horizons
+python tools/validate_jpl_horizons_suite.py \
+  --fixture-dir artifacts/jpl_horizons \
+  --tolerance-arcsec 60 \
+  --report artifacts/jpl_horizons/validation-report.json
 ```
 
-Run these only as intentional maintainer actions. Review the returned API signature, query parameters, target identity, epochs, time scale and coordinate conventions before committing captured fixtures. Live Horizons retrieval is not part of ordinary CI. Offline tests cover query construction, parsing and suite orchestration.
+A manually dispatched GitHub Actions workflow, `.github/workflows/jpl-horizons-capture.yml`, performs the full ten-body capture and validation, then uploads the raw fixtures and report as a 30-day artifact. It does not automatically commit external reference data into the repository; maintainers must review API signature, query parameters, target identity, epochs, time scale and coordinate conventions before archiving fixtures. Live Horizons retrieval is intentionally excluded from ordinary CI.
 
-The current archived Mars fixture remains sourced from the published Swiss Ephemeris reproduction; the capture utilities do not retroactively turn it into a fresh API capture. No multi-body reference values are claimed until actual responses have been captured, reviewed and checked in.
+The capture utility preserves the complete raw response and retrieval timestamp. The validator requires versioned API provenance, supported target/ID pairs, Earth geocentre, observer quantity 31, TT epochs, finite coordinate values, valid ranges and strictly increasing epochs. It reports longitude and latitude errors separately for every epoch.
+
+The current archived Mars fixture remains sourced from the published Swiss Ephemeris reproduction; the capture utilities do not retroactively turn it into a fresh API capture. A live run is required before claiming multi-body independent reference coverage.
