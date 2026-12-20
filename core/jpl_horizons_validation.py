@@ -1,19 +1,29 @@
 """Offline validation of archived JPL Horizons quantity-31 fixtures.
 
 Live Horizons retrieval is intentionally separate. This runner consumes
-reviewed JSON captures and compares each TT epoch with JyotiSangam's current
-geocentric longitude engine using the documented UTC≈UT1 input convention.
+reviewed JSON captures and compares longitude and latitude at every TT epoch
+with JyotiSangam's engine using the documented UTC≈UT1 input convention.
 """
 import json
+from math import isfinite
 from pathlib import Path
 
 from core.ephemeris_validation import compare_longitude
-from core.precision_ephemeris import planetary_longitudes, tt_to_utc_julian_day
+from core.precision_ephemeris import (
+    planetary_ecliptic_coordinates,
+    tt_to_utc_julian_day,
+)
 
 
 SUPPORTED_BODIES = {
     "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter",
     "Saturn", "Uranus", "Neptune", "Pluto",
+}
+
+TARGET_IDS = {
+    "Sun": "10", "Moon": "301", "Mercury": "199", "Venus": "299",
+    "Mars": "499", "Jupiter": "599", "Saturn": "699",
+    "Uranus": "799", "Neptune": "899", "Pluto": "999",
 }
 
 
@@ -42,6 +52,8 @@ def validate_fixture_metadata(fixture):
     body = fixture["target"]
     if body not in SUPPORTED_BODIES:
         raise ValueError("Unsupported reference target: " + str(body))
+    if str(fixture["target_id"]) != TARGET_IDS[body]:
+        raise ValueError("Fixture target ID does not match its named body.")
     if not isinstance(fixture["values"], list) or not fixture["values"]:
         raise ValueError("Fixture must contain at least one reference epoch.")
     params = fixture["api_parameters"]
@@ -51,6 +63,22 @@ def validate_fixture_metadata(fixture):
         raise ValueError("Fixture API parameters disagree with centre/time-scale metadata.")
     if params.get("EPHEM_TYPE") != "OBSERVER" or params.get("QUANTITIES") != "'31'":
         raise ValueError("Fixture API parameters disagree with observer quantity 31.")
+    previous_jd = None
+    for row in fixture["values"]:
+        if not isinstance(row, dict):
+            raise TypeError("Each reference epoch must be an object.")
+        for key in ("julian_day_tt", "longitude_deg", "latitude_deg"):
+            value = row.get(key)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(float(value)):
+                raise ValueError("Each reference epoch needs finite numeric " + key + ".")
+        if not 0.0 <= float(row["longitude_deg"]) < 360.0:
+            raise ValueError("Reference longitude must be in [0, 360).")
+        if not -90.0 <= float(row["latitude_deg"]) <= 90.0:
+            raise ValueError("Reference latitude must be in [-90, 90].")
+        jd = float(row["julian_day_tt"])
+        if previous_jd is not None and jd <= previous_jd:
+            raise ValueError("Reference epochs must be strictly increasing.")
+        previous_jd = jd
     return fixture
 
 
@@ -61,42 +89,56 @@ def load_horizons_fixture(path):
 
 
 def compare_horizons_fixture(fixture, *, calculator=None, tolerance_arcsec=60.0):
-    """Compare every archived TT longitude with the engine; return per-epoch rows.
+    """Compare every archived TT longitude and latitude with the engine.
 
-    The tolerance defaults to the adapter's documented approximate one-arcminute
-    accuracy. It is an acceptance threshold, not evidence of arcsecond precision.
+    Longitude differences wrap at 0/360 degrees. Latitude differences are
+    linear. The common tolerance defaults to the adapter's approximate
+    one-arcminute accuracy; it is not evidence of arcsecond precision.
     """
     validate_fixture_metadata(fixture)
     if isinstance(tolerance_arcsec, bool) or not isinstance(tolerance_arcsec, (int, float)):
         raise TypeError("Tolerance must be numeric.")
-    if tolerance_arcsec <= 0:
-        raise ValueError("Tolerance must be positive.")
-    calculate = planetary_longitudes if calculator is None else calculator
+    if not isfinite(float(tolerance_arcsec)) or tolerance_arcsec <= 0:
+        raise ValueError("Tolerance must be finite and positive.")
+    calculate = planetary_ecliptic_coordinates if calculator is None else calculator
     results = []
     for row in fixture["values"]:
-        if not isinstance(row, dict) or "julian_day_tt" not in row or "longitude_deg" not in row:
-            raise ValueError("Each reference row needs TT Julian Day and longitude.")
         utc_jd = tt_to_utc_julian_day(row["julian_day_tt"])
         positions = calculate(utc_jd)
-        if fixture["target"] not in positions:
-            raise KeyError("Engine output does not contain " + fixture["target"])
-        result = compare_longitude(
-            positions[fixture["target"]],
+        body = fixture["target"]
+        if body not in positions:
+            raise KeyError("Engine output does not contain " + body)
+        coordinate = positions[body]
+        if not isinstance(coordinate, dict) or not {"longitude_deg", "latitude_deg"} <= set(coordinate):
+            raise ValueError("Coordinate calculator must return longitude_deg and latitude_deg.")
+        longitude = compare_longitude(
+            coordinate["longitude_deg"],
             {
-                "body": fixture["target"],
+                "body": body,
                 "julian_day": row["julian_day_tt"],
                 "longitude_deg": row["longitude_deg"],
                 "tolerance_arcsec": tolerance_arcsec,
             },
         )
-        result["julian_day_tt"] = float(row["julian_day_tt"])
-        results.append(result)
+        latitude_error = abs(float(coordinate["latitude_deg"]) - float(row["latitude_deg"])) * 3600.0
+        epoch_result = {
+            "body": body,
+            "julian_day_tt": float(row["julian_day_tt"]),
+            "longitude_error_arcsec": longitude["difference_arcsec"],
+            "latitude_error_arcsec": latitude_error,
+            "longitude_passed": longitude["passed"],
+            "latitude_passed": latitude_error <= float(tolerance_arcsec),
+            "passed": longitude["passed"] and latitude_error <= float(tolerance_arcsec),
+            "tolerance_arcsec": float(tolerance_arcsec),
+        }
+        results.append(epoch_result)
     return {
         "body": fixture["target"],
         "api_version": fixture["api_signature"]["version"],
         "epochs_checked": len(results),
         "passed": all(row["passed"] for row in results),
-        "max_error_arcsec": max(row["difference_arcsec"] for row in results),
+        "max_longitude_error_arcsec": max(row["longitude_error_arcsec"] for row in results),
+        "max_latitude_error_arcsec": max(row["latitude_error_arcsec"] for row in results),
         "tolerance_arcsec": float(tolerance_arcsec),
         "results": results,
     }
