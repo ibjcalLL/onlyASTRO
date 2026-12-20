@@ -39,6 +39,7 @@ def tracked_files(root: Path = ROOT) -> list[Path]:
 
 
 def conflict_marker_errors(path: Path, text: str) -> list[str]:
+    """Find unresolved Git conflict blocks, including diff3 base markers."""
     errors: list[str] = []
     state = 0
     start_line = 0
@@ -46,6 +47,11 @@ def conflict_marker_errors(path: Path, text: str) -> list[str]:
         stripped = line.strip()
         if state == 0 and stripped.startswith("<<<<<<< "):
             state, start_line = 1, number
+        elif state == 0 and stripped.startswith(">>>>>>> "):
+            errors.append(f"{path}:{number}: orphaned merge-conflict end marker")
+        elif state == 1 and stripped.startswith("||||||| "):
+            # Optional diff3 ancestor section; the separator still follows.
+            continue
         elif state == 1 and stripped == "=======":
             state = 2
         elif state == 2 and stripped.startswith(">>>>>>> "):
@@ -111,7 +117,7 @@ def audit(root: Path = ROOT) -> list[str]:
         # plus a NUL-byte guard excludes binary data without relying on suffix.
         try:
             raw = path.read_bytes()
-            if b"\\0" in raw:
+            if b"\0" in raw:
                 continue
             content = raw.decode("utf-8")
         except (UnicodeDecodeError, OSError):
