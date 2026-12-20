@@ -177,7 +177,7 @@ jobs:
           lines[patch_indexes[0]] = (
               "            # Obsolete ReportLab 2015 setup patch intentionally skipped."
           )
-          source = "\\n".join(lines) + "\\n"
+          source = "\n".join(lines) + "\n"
           recipe.write_text(source, encoding="utf-8")
           if "hg.reportlab.com" in source or "www.reportlab.com/ftp" in source:
               raise SystemExit("Obsolete ReportLab download endpoint remains in the recipe.")
