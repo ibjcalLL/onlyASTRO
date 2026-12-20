@@ -5,7 +5,7 @@ implementation has no third-party runtime dependencies. Its documented
 accuracy target is approximately one arcminute; it is not a JPL DE kernel.
 """
 from datetime import datetime, timedelta, timezone
-from math import floor
+from math import isfinite
 
 import astronomy
 
@@ -22,12 +22,22 @@ PLANET_BODIES = {
 }
 
 
+def _validated_julian_day(jd):
+    """Return a finite Julian Day in the supported range or fail explicitly."""
+    # bool is a subclass of int in Python, but True/False are never valid dates.
+    if isinstance(jd, bool) or not isinstance(jd, (int, float)):
+        raise TypeError("Julian day must be a real numeric value, not a boolean.")
+    value = float(jd)
+    if not isfinite(value):
+        raise ValueError("Julian day must be finite.")
+    if not 1_000_000.0 <= value <= 4_000_000.0:
+        raise ValueError("Julian day is outside the supported astronomical range.")
+    return value
+
+
 def _time_from_julian_day(jd):
     """Convert the app's UTC Julian Day convention to Astronomy Engine Time."""
-    if not isinstance(jd, (int, float)):
-        raise TypeError("Julian day must be numeric.")
-    if not 1_000_000 <= jd <= 4_000_000:
-        raise ValueError("Julian day is outside the supported astronomical range.")
+    jd = _validated_julian_day(jd)
     moment = datetime(2000, 1, 1, 12, tzinfo=timezone.utc) + timedelta(days=jd - 2451545.0)
     return astronomy.Time.Make(
         moment.year, moment.month, moment.day, moment.hour, moment.minute,
@@ -37,14 +47,14 @@ def _time_from_julian_day(jd):
 
 def terrestrial_julian_day(jd):
     """Convert UTC/UT1 Julian Day to TT using Astronomy Engine's Delta-T model."""
-    if not isinstance(jd, (int, float)):
-        raise TypeError("Julian day must be numeric.")
-    delta_t_seconds = astronomy.DeltaT_EspenakMeeus(float(jd) - 2451545.0)
-    return float(jd) + float(delta_t_seconds) / 86400.0
+    jd = _validated_julian_day(jd)
+    delta_t_seconds = astronomy.DeltaT_EspenakMeeus(jd - 2451545.0)
+    return jd + float(delta_t_seconds) / 86400.0
 
 
 def mean_lunar_node_longitude(jd):
     """Mean ascending lunar node (Rahu) in ecliptic degrees; Ketu is opposite."""
+    jd = _validated_julian_day(jd)
     t = (jd - 2451545.0) / 36525.0
     omega = (
         125.04452 - 1934.136261 * t + 0.0020708 * t * t
