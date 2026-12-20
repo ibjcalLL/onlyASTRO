@@ -48,6 +48,36 @@ class HistoricalTimezoneTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "IANA timezone"):
             resolve_timezone_id(22.57, 88.36, timezone_id="Not/A_Timezone")
 
+    def test_kathmandu_1986_forward_jump_rejects_nonexistent_local_time(self):
+        with self.assertRaisesRegex(ValueError, "does not exist"):
+            local_to_utc(
+                "1986-01-01", "00:05:00", 27.7172, 85.3240,
+                "Kathmandu, Nepal", timezone_id="Asia/Kathmandu",
+            )
+
+    def test_lord_howe_half_hour_fold_requires_explicit_occurrence(self):
+        with self.assertRaisesRegex(ValueError, "occurs twice"):
+            local_to_utc(
+                "2023-04-02", "01:45:00", -31.55, 159.08,
+                "Lord Howe Island, Australia", timezone_id="Australia/Lord_Howe",
+            )
+        earlier = local_to_utc(
+            "2023-04-02", "01:45:00", -31.55, 159.08,
+            "Lord Howe Island, Australia", timezone_id="Australia/Lord_Howe", fold=0,
+        )
+        later = local_to_utc(
+            "2023-04-02", "01:45:00", -31.55, 159.08,
+            "Lord Howe Island, Australia", timezone_id="Australia/Lord_Howe", fold=1,
+        )
+        self.assertEqual((later - earlier).total_seconds(), 1800)
+
+    def test_apia_date_line_skip_rejects_entire_missing_calendar_date(self):
+        with self.assertRaisesRegex(ValueError, "does not exist"):
+            local_to_utc(
+                "2011-12-30", "12:00:00", -13.8333, -171.75,
+                "Apia, Samoa", timezone_id="Pacific/Apia",
+            )
+
     def test_manual_offset_is_only_used_when_explicitly_supplied(self):
         result = local_to_utc(
             "2024-01-01", "12:00", 22.57, 88.36, "Kolkata",
