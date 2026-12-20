@@ -31,6 +31,7 @@ from core.unicode_text import normalize_unicode
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
 from core.forecast_engine import build_future_forecast
+from core.integrated_forecast import build_integrated_forecast
 from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report, build_astro_bullet
 from core.output_localization import localize_report_output
 from core.report_export import export_pdf
@@ -2468,6 +2469,12 @@ class JyotiSangamApp(App):
             if reading_type == "Comparative Integrated Predictions":
                 section = build_special_comparative_report(
                     chart, numerology, palm_inputs, remedy_list, code
+                )
+                section += "\n\n" + build_integrated_forecast(
+                    chart, data["date"], numerology, palm_inputs, remedy_list, code,
+                    start_year=data.get("forecast_year"),
+                    years=data.get("forecast_years", 1),
+                    forecast_kind=data.get("forecast_period", "both"),
                 )
             elif reading_type == "Integrated reading" and not data.get("forecast_scope"):
                 section += "\n\n" + build_special_comparative_report(
