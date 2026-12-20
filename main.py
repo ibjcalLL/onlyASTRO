@@ -89,18 +89,14 @@ class ScriptSpinnerOption(SpinnerOption):
         super().__init__(**kwargs)
 
 class ReportModeSelector(Button):
-    """Android-safe report-scope selector with a visible, scrollable Popup list.
-
-    Kivy Spinner dropdowns can be clipped or render behind the form ScrollView
-    on some Android devices. A Popup is hosted above the screen hierarchy and
-    keeps every report scope visible and tappable.
-    """
+    """Reliable Android-safe single-choice selector backed by a modal Popup."""
     def __init__(self, values=(), **kwargs):
-        self.values = tuple(values)
+        self.values = tuple(str(value) for value in values)
         self._options_popup = None
         self.on_value_selected = None
-        self.selected_value = kwargs.pop("text", self.values[0] if self.values else "Choose report")
-        kwargs.setdefault("text", self._display_text(self.selected_value))
+        initial = str(kwargs.pop("text", self.values[0] if self.values else "Choose report"))
+        self.selected_value = initial
+        kwargs.setdefault("text", self._display_text(initial))
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", dp(48))
         kwargs.setdefault("background_normal", "")
@@ -108,6 +104,8 @@ class ReportModeSelector(Button):
         kwargs.setdefault("background_color", (.48, .34, .20, 1))
         kwargs.setdefault("color", (1, 1, 1, 1))
         kwargs.setdefault("font_size", "13sp")
+        kwargs.setdefault("halign", "center")
+        kwargs.setdefault("valign", "middle")
         super().__init__(**kwargs)
         self.bind(on_release=self.open_options)
 
@@ -115,46 +113,64 @@ class ReportModeSelector(Button):
     def _display_text(value):
         return str(value) + "    ▾"
 
-    def set_value(self, value):
+    def set_value(self, value, notify=False):
+        value = str(value)
+        if self.values and value not in self.values:
+            raise ValueError("Selection is not one of the available options: " + value)
+        changed = value != self.selected_value
         self.selected_value = value
         self.text = self._display_text(value)
+        if notify and changed and callable(self.on_value_selected):
+            self.on_value_selected(self, value)
 
     def open_options(self, *_):
-        if self._options_popup is not None:
+        if self.disabled or not self.values or self._options_popup is not None:
             return
-        options = BoxLayout(orientation="vertical", spacing=dp(6),
-                            padding=dp(10), size_hint_y=None)
+        options = BoxLayout(
+            orientation="vertical", spacing=dp(6), padding=dp(10),
+            size_hint_y=None,
+        )
         options.bind(minimum_height=options.setter("height"))
-        scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
+        scroll = ScrollView(
+            do_scroll_x=False, do_scroll_y=True, bar_width=dp(6),
+            scroll_type=["bars", "content"],
+        )
         scroll.add_widget(options)
-        # Give the six report choices a larger Android-safe viewport.
-        # On compact screens the ScrollView remains available, but on normal
-        # phones all six rows fit without requiring a swipe.
-        popup_height = min(Window.height * .92, dp(520))
-        popup = Popup(title="Choose your report (6 options)", content=scroll,
-                      size_hint=(.96, None), height=popup_height,
-                      auto_dismiss=True,
-                      separator_color=(.88, .70, .39, 1))
+        popup = Popup(
+            title="Choose your report (" + str(len(self.values)) + " options)",
+            content=scroll, size_hint=(.96, None),
+            height=min(Window.height * .92, max(dp(280), dp(64) + len(self.values) * dp(58))),
+            auto_dismiss=True, separator_color=(.88, .70, .39, 1),
+        )
         self._options_popup = popup
         for choice in self.values:
-            item = Button(text=choice, size_hint_y=None, height=dp(52),
-                          font_size="12sp", halign="center", valign="middle",
-                          text_size=(Window.width * .84, None),
-                          background_normal="", background_down="",
-                          background_color=(.16, .17, .32, 1),
-                          color=(1, 1, 1, 1))
+            item = Button(
+                text=("✓  " if choice == self.selected_value else "") + choice,
+                size_hint_y=None, height=dp(52), font_size="12sp",
+                halign="center", valign="middle",
+                text_size=(Window.width * .84, None),
+                background_normal="", background_down="",
+                background_color=(.25, .28, .43, 1) if choice == self.selected_value else (.16, .17, .32, 1),
+                color=(1, 1, 1, 1),
+            )
             item.bind(on_release=lambda _button, value=choice: self._select_option(value))
             options.add_widget(item)
-        popup.bind(on_dismiss=lambda *_: setattr(self, "_options_popup", None))
+        popup.bind(on_dismiss=self._on_options_dismiss)
         popup.open()
 
+    def _on_options_dismiss(self, *_):
+        self._options_popup = None
+
     def _select_option(self, value):
+        # Update the visible control and its backing value before closing the
+        # popup, then notify the owning dashboard so dependent panels refresh.
         self.set_value(value)
-        if self._options_popup is not None:
-            self._options_popup.dismiss()
         callback = self.on_value_selected
+        popup = self._options_popup
         if callable(callback):
             callback(self, value)
+        if popup is not None:
+            popup.dismiss()
 
 
 
