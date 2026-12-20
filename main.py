@@ -707,6 +707,36 @@ class JyotiSangamApp(App):
             if hasattr(self, "status"):
                 self.status.text = "Could not save language preference: " + str(exc)[:100]
 
+    def _show_privacy_details(self, *_):
+        """Explain app-side data handling without implying control over third parties."""
+        body = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(14))
+        details = (
+            "BIRTH DETAILS & REPORTS\\n"
+            "Name, date, time and birthplace entered for a reading are used in the current app session. "
+            "Report history is held in memory and is cleared when the app closes or when you clear it. "
+            "The report-language preference is saved in the app configuration.\\n\\n"
+            "BIRTHPLACE LOOKUP\\n"
+            "When you explicitly search worldwide places, the typed place query is sent over HTTPS "
+            "to OpenStreetMap Nominatim. The app does not request GPS or use device location. "
+            "The lookup provider operates under its own privacy and retention policy.\\n\\n"
+            "FILES & PERMISSIONS\\n"
+            "PDF exports are saved only when you request an export. Clearing session history does not "
+            "delete exported PDFs. Do not share exported reports unless you intend to disclose their contents."
+        )
+        body.add_widget(Label(
+            text=details, color=(.88,.91,.98,1), font_size="11sp",
+            size_hint_y=1, halign="left", valign="top",
+        ))
+        close = Button(text="Close", size_hint_y=None, height=dp(44),
+                       background_normal="", background_color=(.88,.70,.39,1),
+                       color=(.08,.08,.12,1), bold=True)
+        popup = Popup(title="Privacy & data handling", content=body,
+                      size_hint=(.94,.82), auto_dismiss=True,
+                      separator_color=(.88,.70,.39,1))
+        close.bind(on_press=popup.dismiss)
+        body.add_widget(close)
+        popup.open()
+
     def _clear_session_history_prompt(self, *_):
         """Ask before clearing the in-memory report history."""
         body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
@@ -838,7 +868,15 @@ class JyotiSangamApp(App):
                                    color=(1,1,1,1), bold=True)
             clear_history.bind(on_press=self._clear_session_history_prompt)
             privacy_card.add_widget(clear_history)
-            privacy_card.height = dp(150)
+            privacy_details = Button(
+                text="View privacy and data handling details",
+                size_hint_y=None, height=dp(44),
+                background_normal="", background_color=(.22,.30,.48,1),
+                color=(1,1,1,1), bold=True,
+            )
+            privacy_details.bind(on_press=self._show_privacy_details)
+            privacy_card.add_widget(privacy_details)
+            privacy_card.height = dp(204)
         if name == "palm_observations":
             from core.comparative_readings import PALM_FEATURES
             self.palm_fields = {"left": {}, "right": {}}
