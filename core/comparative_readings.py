@@ -101,7 +101,9 @@ def calculate_numerology(name, birth_date, reference_date=None):
         },
         "Pythagorean Extended": {
             "soul_urge": _reduce(vowels) if letters else None,
+            "soul_urge_compound_total": vowels if letters else None,
             "personality": _reduce(consonants) if letters else None,
+            "personality_compound_total": consonants if letters else None,
             "birthday_number": _reduce(birth_date.day, False),
             "attitude_number": _reduce(birth_date.month + birth_date.day),
             "maturity_number": _reduce(_reduce(life_total) + (_reduce(pyth_name) if pyth_name is not None else 0)),
