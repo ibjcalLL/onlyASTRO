@@ -39,6 +39,7 @@ from core.special_comparative_report import build_special_comparative_report
 from core.traditional_remedy_report import build_traditional_remedy_report
 from core.kundali_report import build_kundali_report
 from core.remedy_catalog import YANTRAS, MANTRAS, EXHAUSTIVE_MANTRA_TYPES
+from core.remedy_catalog_search import search_remedy_entries
 from core.horoscope_matching import validate_matching_inputs, calculate_ashtakoota
 from core.manglik_assessment import compare_manglik_charts
 from core.rajju_assessment import assess_rajju_pair
@@ -1295,10 +1296,7 @@ class JyotiSangamApp(App):
         for index, entry in enumerate(entries, 1):
             card = self._make_card(listing, padding=dp(12), spacing=dp(7),
                                    color=(.10,.09,.21,1))
-            searchable = " ".join(str(entry.get(key, "")) for key in
-                                  ("name", "purpose", "use", "process", "sanskrit",
-                                   "bengali", "hindi", "roman")).casefold()
-            catalog_cards.append((card, searchable))
+            catalog_cards.append((card, entry))
             card.add_widget(Label(
                 text="[b][color=F5D88B]" + str(index) + ". " + entry["name"] + "[/color][/b]",
                 markup=True, size_hint_y=None, height=dp(34), font_size="14sp",
@@ -1354,10 +1352,19 @@ class JyotiSangamApp(App):
             card.bind(minimum_height=card.setter("height"))
             card.height = dp(160)
         def filter_catalog(_field, query):
-            term = query.strip().casefold()
+            matched = search_remedy_entries(
+                query,
+                [entry for _, entry in catalog_cards] if not is_mantra else [],
+                [entry for _, entry in catalog_cards] if is_mantra else [],
+            )
+            visible_ids = {
+                id(entry) for entry in (
+                    matched["mantras"] if is_mantra else matched["yantras"]
+                )
+            }
             listing.clear_widgets()
-            for catalog_card, searchable in catalog_cards:
-                if not term or term in searchable:
+            for catalog_card, entry in catalog_cards:
+                if id(entry) in visible_ids:
                     listing.add_widget(catalog_card)
 
         search.bind(text=filter_catalog)
