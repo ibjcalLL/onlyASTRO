@@ -734,3 +734,46 @@ def calculate_shadbala_from_chart_strength_inputs(
         "Traditional rules and source conventions can vary.",
     ]
     return result
+
+
+def calculate_shadbala_with_kala_factors(
+    planetary_longitudes, ascendant_longitude, bhava_midpoints,
+    varga_classifications, kala_factor_inputs, cheshta_bala_inputs,
+    drik_bala_inputs, *, kala_convention
+):
+    """Integrate eight-factor Kala Bala aggregation into chart-level Shadbala.
+
+    The eight Kala Bala factor values are validated and summed by the
+    dedicated Kala Bala ledger. The factor formulas themselves remain
+    upstream inputs and are not inferred here. Sthana, Dig and Naisargika
+    follow the existing chart integration path; Cheshta and Drik remain
+    explicit per-planet inputs.
+    """
+    from core.kala_bala_ledger import aggregate_kala_bala
+
+    kala = aggregate_kala_bala(
+        kala_factor_inputs, convention=kala_convention
+    )
+    kala_totals = {
+        planet: row["total_virupas"]
+        for planet, row in kala["planets"].items()
+    }
+    result = calculate_shadbala_from_chart_strength_inputs(
+        planetary_longitudes, ascendant_longitude, bhava_midpoints,
+        varga_classifications, kala_totals,
+        cheshta_bala_inputs, drik_bala_inputs
+    )
+    result["derived_components"]["kala_bala"] = {
+        "source": "eight_factor_kala_bala_ledger",
+        "convention": kala["convention"],
+        "factor_names": kala["factor_names"],
+        "details": kala,
+    }
+    result["method_note"] += (
+        " Kala Bala is aggregated from eight validated factor values; "
+        "individual factor formulas remain caller-supplied."
+    )
+    result["limitations"].append(
+        "Natonnata, Paksha, Tribhaga, Varsha, Masa, Vara, Hora and Ayana factor calculations remain upstream inputs."
+    )
+    return result
