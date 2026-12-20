@@ -115,7 +115,8 @@ def _crease_candidate_regions(image, limit=12):
                 "edge_pixels": len(points),
                 "review_status": "candidate_only",
             })
-    regions.sort(key=lambda item: (item["elongation"], item["edge_pixels"]), reverse=True)
+    # Coordinates provide stable tie-breakers when candidate metrics match.
+    regions.sort(key=lambda item: (-item["elongation"], -item["edge_pixels"], item["bbox_normalized"]))
     return regions[:max(1, min(int(limit), 30))]
 
 
