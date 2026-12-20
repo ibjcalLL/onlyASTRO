@@ -8,6 +8,21 @@ Ayana Bala is a required eighth factor in the Kala Bala ledger, but this reposit
 
 Classical implementations can differ in their treatment of declination, ecliptic versus equatorial coordinates, northern/southern motion, planet-specific polarity, and the reference convention used to scale strength. A generic linear mapping may be mathematically tidy but would not establish a correct traditional rule.
 
+## Machine-checkable evidence profile
+
+A proposed implementation must first pass `core.ayana_bala_contract.validate_ayana_bala_formula_profile`. The profile must declare:
+
+- `convention_id`: stable identifier for the named school/textual convention.
+- `source_reference`: traceable source details (edition, section/page or stable reference).
+- `coordinate_definition`: coordinate frame, apparent/geometric choice and declination definition.
+- `epoch_definition`: epoch and time-scale rule.
+- `planet_polarity`: an explicit reviewed rule for each of the seven classical planets.
+- `scaling_definition`: the exact mapping, bounds and treatment of special cases.
+- `unit`: exactly `virupa`.
+- `reference_fixtures`: at least two independently sourced fixtures, each with a unique ID, source reference and expected values for all seven planets.
+
+The contract validator checks completeness and numeric integrity only. It does not establish that the source is authoritative, that fixtures are genuinely independent, or that a formula is correct. Those are human review responsibilities. `compare_ayana_bala_reference_result` provides a deterministic per-planet tolerance comparison after a candidate calculator exists.
+
 ## Required inputs before implementation
 
 1. A named textual or school-specific convention and an explicit citation/reference table.
