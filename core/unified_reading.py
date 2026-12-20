@@ -13,6 +13,13 @@ from core.integrated_engine import build_integrated_comparison
 
 LABELS = {
     "en": {
+        "integrated": "COMPARATIVE COMBINED INTEGRATED ANALYSIS",
+        "coverage_label": "Evidence coverage",
+        "agreement_rule_label": "Agreement rule",
+        "shared_themes_label": "Themes echoed by at least two distinct domains",
+        "single_themes_label": "Single-domain themes (not cross-confirmed)",
+        "evidence_trail_label": "Domain evidence trail",
+        "no_shared_theme": "No shared theme is currently supported by two distinct domains. This is not a negative finding; cross-domain agreement is not established from the supplied inputs.",
         "title": "UNIFIED THREE-SYSTEM ASSESSMENT",
         "strong": "COMBINED STRONG POINTS",
         "weak": "COMBINED WEAK POINTS",
@@ -43,6 +50,13 @@ LABELS = {
         "no_remedy": "No remedy was selected by the available calculation.",
     },
     "bn": {
+        "integrated": "সমন্বিত তুলনামূলক বিশ্লেষণ",
+        "coverage_label": "প্রমাণের পরিধি",
+        "agreement_rule_label": "মিল নির্ধারণের নিয়ম",
+        "shared_themes_label": "অন্তত দুটি পৃথক পদ্ধতিতে প্রতিফলিত বিষয়",
+        "single_themes_label": "একক পদ্ধতির বিষয় (অন্য পদ্ধতিতে নিশ্চিত নয়)",
+        "evidence_trail_label": "প্রতিটি পদ্ধতির প্রমাণ",
+        "no_shared_theme": "প্রদত্ত তথ্য থেকে দুটি পৃথক পদ্ধতিতে সমর্থিত কোনো অভিন্ন বিষয় পাওয়া যায়নি। এটি নেতিবাচক ফল নয়; আন্তঃপদ্ধতিগত মিল প্রতিষ্ঠিত হয়নি।",
         "title": "তিন পদ্ধতির সমন্বিত মূল্যায়ন",
         "strong": "সমন্বিত শক্তিশালী দিক",
         "weak": "সমন্বিত দুর্বল দিক",
@@ -73,6 +87,13 @@ LABELS = {
         "no_remedy": "উপলব্ধ গণনা থেকে কোনো প্রতিকার নির্বাচন করা হয়নি।",
     },
     "hi": {
+        "integrated": "तुलनात्मक संयुक्त एकीकृत विश्लेषण",
+        "coverage_label": "साक्ष्य कवरेज",
+        "agreement_rule_label": "सहमति का नियम",
+        "shared_themes_label": "कम-से-कम दो अलग प्रणालियों में प्रतिध्वनित विषय",
+        "single_themes_label": "एकल-प्रणाली विषय (अन्य से पुष्ट नहीं)",
+        "evidence_trail_label": "प्रणाली-वार साक्ष्य विवरण",
+        "no_shared_theme": "दिए गए इनपुट से दो अलग प्रणालियों द्वारा समर्थित कोई साझा विषय नहीं मिला। यह नकारात्मक निष्कर्ष नहीं है; उपलब्ध जानकारी से अंतर-प्रणाली सहमति स्थापित नहीं हुई।",
         "title": "तीनों प्रणालियों का संयुक्त आकलन",
         "strong": "संयुक्त मजबूत पक्ष",
         "weak": "संयुक्त कमजोर पक्ष",
@@ -277,21 +298,21 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
         lines.append("• " + t["no_remedy"])
     lines.extend(["• " + t["remedy_basis"], "", t["note"]])
     integrated = build_integrated_comparison(chart, numerology, palms)
-    lines.extend(["", "[b]COMPARATIVE COMBINED INTEGRATED ANALYSIS[/b]"])
-    lines.append("Evidence coverage: " + integrated["coverage"])
-    lines.append(integrated["agreement_rule"])
+    lines.extend(["", "[b]" + t["integrated"] + "[/b]"])
+    lines.append(t["coverage_label"] + ": " + integrated["coverage"])
+    lines.append(t["agreement_rule_label"] + ": " + integrated["agreement_rule"])
     if integrated["shared_themes"]:
-        lines.append("Themes echoed by at least two distinct domains:")
+        lines.append(t["shared_themes_label"] + ":")
         for item in integrated["shared_themes"]:
             lines.append("• " + item["label"] + " — " + ", ".join(item["domains"])
                          + " (" + str(item["agreement_count"]) + "/3 domains)")
     else:
-        lines.append("No shared theme is currently supported by two distinct domains. This is not a negative finding; cross-domain agreement is not established from the supplied inputs.")
+        lines.append(t["no_shared_theme"])
     if integrated["single_domain_themes"]:
-        lines.append("Single-domain themes (not cross-confirmed):")
+        lines.append(t["single_themes_label"] + ":")
         for item in integrated["single_domain_themes"][:12]:
             lines.append("• " + item["label"] + " — " + ", ".join(item["domains"]))
-    lines.append("Domain evidence trail:")
+    lines.append(t["evidence_trail_label"] + ":")
     for domain, details in integrated["domains"].items():
         lines.append("• " + domain + ": " + ("; ".join(details["evidence"]) if details["evidence"] else "no usable input"))
     lines.append("Interpretation limits:")
