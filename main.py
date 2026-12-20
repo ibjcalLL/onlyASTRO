@@ -784,7 +784,8 @@ class JyotiSangamApp(App):
         details = (
             "BIRTH DETAILS & REPORTS\\n"
             "Name, date, time and birthplace entered for a reading are used in the current app session. "
-            "Report history is held in memory and is cleared when the app closes or when you clear it. "
+            "Report history is held in memory and is cleared when the app closes or when you clear it. " 
+            "Clearing session history does not delete PDF exports saved in app-private storage or copies shared elsewhere. "
             "The report-language preference is saved in the app configuration.\\n\\n"
             "BIRTHPLACE LOOKUP\\n"
             "When you explicitly search worldwide places, the typed place query is sent over HTTPS "
