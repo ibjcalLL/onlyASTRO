@@ -47,7 +47,7 @@ from core.stree_deergha_assessment import assess_stree_deergha_pair
 from core.seventh_house_navamsa_assessment import assess_seventh_house_navamsa_pair
 from core.horoscope_matching_workflow import format_ashtakoota_summary
 from core.yantra_diagrams import YANTRA_DIAGRAMS
-from core.privacy_lifecycle import delete_exported_reports, list_exported_reports
+from core.privacy_lifecycle import delete_exported_reports, delete_palm_photo_files, list_exported_reports
 
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 
@@ -2082,6 +2082,11 @@ class JyotiSangamApp(App):
         self.palm_photo_card.opacity = 1
         self.palm_photo_card.disabled = not active
         if not active:
+            try:
+                delete_palm_photo_files(self.user_data_dir)
+            except Exception as exc:
+                if hasattr(self, "status"):
+                    self.status.text = "Could not remove private palm photos: " + str(exc)[:100]
             self.palm_photo_paths = {"left": None, "right": None}
             for hand in ("left", "right"):
                 self.palm_photo_preview[hand].source = ""
