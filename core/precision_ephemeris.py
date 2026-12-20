@@ -83,23 +83,51 @@ def delta_t_seconds(utc_jd):
     return value
 
 
-def utc_to_tt_julian_day(utc_jd):
-    """Convert UTC JD to approximate TT JD using ΔT = TT−UT1 and UTC≈UT1."""
+def _validated_dut1_seconds(dut1_seconds):
+    """Validate an explicitly supplied UT1−UTC correction in seconds."""
+    if isinstance(dut1_seconds, bool) or not isinstance(dut1_seconds, (int, float)):
+        raise TypeError("dut1_seconds must be a numeric value.")
+    value = float(dut1_seconds)
+    if not isfinite(value):
+        raise ValueError("dut1_seconds must be finite.")
+    if not -2.0 <= value <= 2.0:
+        raise ValueError("dut1_seconds must be within the physical DUT1 range [-2, 2].")
+    return value
+
+
+def utc_to_ut1_julian_day(utc_jd, *, dut1_seconds=0.0):
+    """Convert UTC JD to UT1 JD using an explicit UT1−UTC correction.
+
+    The default zero correction preserves the legacy UTC≈UT1 approximation.
+    Precision callers should supply DUT1 from a versioned authoritative source.
+    """
     utc_jd = _validated_julian_day(utc_jd)
-    return utc_jd + delta_t_seconds(utc_jd) / 86400.0
+    dut1_seconds = _validated_dut1_seconds(dut1_seconds)
+    return utc_jd + dut1_seconds / 86400.0
 
 
-def tt_to_utc_julian_day(tt_jd, *, iterations=5):
-    """Invert the approximate UTC→TT conversion by fixed-point iteration."""
+def utc_to_tt_julian_day(utc_jd, *, dut1_seconds=0.0):
+    """Convert UTC JD to TT JD using TT−UT1 Delta-T and explicit DUT1.
+
+    TT = UTC + (UT1−UTC) + (TT−UT1). A zero DUT1 retains the historical
+    UTC≈UT1 approximation; this function does not retrieve DUT1 itself.
+    """
+    ut1_jd = utc_to_ut1_julian_day(utc_jd, dut1_seconds=dut1_seconds)
+    return ut1_jd + delta_t_seconds(ut1_jd) / 86400.0
+
+
+def tt_to_utc_julian_day(tt_jd, *, iterations=5, dut1_seconds=0.0):
+    """Invert the DUT1-aware UTC→TT conversion by fixed-point iteration."""
     tt_jd = _validated_julian_day(tt_jd)
+    dut1_seconds = _validated_dut1_seconds(dut1_seconds)
     if isinstance(iterations, bool) or not isinstance(iterations, int):
         raise TypeError("iterations must be an integer.")
     if not 1 <= iterations <= 20:
         raise ValueError("iterations must be between 1 and 20.")
-    utc_jd = tt_jd
+    ut1_jd = tt_jd
     for _ in range(iterations):
-        utc_jd = tt_jd - delta_t_seconds(utc_jd) / 86400.0
-    return utc_jd
+        ut1_jd = tt_jd - delta_t_seconds(ut1_jd) / 86400.0
+    return ut1_jd - dut1_seconds / 86400.0
 
 
 def terrestrial_julian_day(jd):
