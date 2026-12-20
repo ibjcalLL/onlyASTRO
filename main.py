@@ -707,6 +707,40 @@ class JyotiSangamApp(App):
             if hasattr(self, "status"):
                 self.status.text = "Could not save language preference: " + str(exc)[:100]
 
+    def _reset_preferences_prompt(self, *_):
+        """Confirm before restoring the supported report-language default."""
+        body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
+        body.add_widget(Label(
+            text="Restore the default report language to English? This does not clear reports or files.",
+            color=(.92,.94,1,1), halign="center", valign="middle"))
+        actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        popup = Popup(title="Restore default settings", content=body,
+                      size_hint=(.88, None), height=dp(190), auto_dismiss=True)
+        cancel = Button(text="Cancel", background_normal="", background_color=(.16,.17,.32,1))
+        reset = Button(text="Restore defaults", background_normal="", background_color=(.62,.24,.24,1))
+        cancel.bind(on_press=popup.dismiss)
+        reset.bind(on_press=lambda *_: (self._reset_preferences(), popup.dismiss()))
+        actions.add_widget(cancel)
+        actions.add_widget(reset)
+        body.add_widget(actions)
+        popup.open()
+
+    def _reset_preferences(self):
+        """Restore supported preferences without touching user reports or files."""
+        try:
+            self.config.set("preferences", "report_language", "English")
+            self.config.write()
+            self._saved_report_language = "English"
+            for selector_name in ("settings_language_spinner", "lang"):
+                selector = getattr(self, selector_name, None)
+                if selector is not None:
+                    selector.text = "English"
+            if hasattr(self, "status"):
+                self.status.text = "Default settings restored. Session reports and exported files were not changed."
+        except Exception as exc:
+            if hasattr(self, "status"):
+                self.status.text = "Could not restore settings: " + str(exc)[:100]
+
     def _clear_session_history_prompt(self, *_):
         """Ask before clearing the in-memory report history."""
         body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
@@ -838,7 +872,15 @@ class JyotiSangamApp(App):
                                    color=(1,1,1,1), bold=True)
             clear_history.bind(on_press=self._clear_session_history_prompt)
             privacy_card.add_widget(clear_history)
-            privacy_card.height = dp(150)
+            reset_preferences = Button(
+                text="Restore default settings",
+                size_hint_y=None, height=dp(44),
+                background_normal="", background_color=(.22,.30,.48,1),
+                color=(1,1,1,1), bold=True,
+            )
+            reset_preferences.bind(on_press=self._reset_preferences_prompt)
+            privacy_card.add_widget(reset_preferences)
+            privacy_card.height = dp(204)
         if name == "palm_observations":
             from core.comparative_readings import PALM_FEATURES
             self.palm_fields = {"left": {}, "right": {}}
