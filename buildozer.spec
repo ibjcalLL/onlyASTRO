@@ -6,7 +6,7 @@ source.dir = .
 source.include_exts = py,kv,png,jpg,jpeg,svg,json,txt,ttf,otf,db
 version = 0.2.0
 icon.filename = assets/jyotisangam_logo.png
-requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1,plyer,tzdata==2025.2,astronomy-engine==2.1.19
+requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1,tzdata==2025.2,astronomy-engine==2.1.19
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET, ACCESS_NETWORK_STATE
