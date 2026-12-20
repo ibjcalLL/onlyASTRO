@@ -16,7 +16,7 @@ def test_cross_domain_tensions_are_reported_without_calling_them_contradictions(
     result = build_integrated_comparison(
         {"strength_rows": [{"planet": "Saturn", "score": 2}]},
         {"Pythagorean": {"life_path": 5}},
-        {"left": {"fate_line": "clear", "thumb": "flexible"}},
+        {"left": {"fate_line": "faint", "thumb": "flexible"}},
     )
     assert any(set(item["themes"]) == {"discipline", "flexibility"}
                for item in result["tensions"])
