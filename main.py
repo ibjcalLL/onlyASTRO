@@ -644,7 +644,7 @@ class JyotiSangamApp(App):
         """Show the requested three-by-four mantra classification as a readable table."""
         panel = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(8))
         intro = Label(
-            text="VAIDIKA: From the Ṛg, Yajur, Sāma and Atharva Vedas; recitation may require exact chandas (meter) and svara (pitch accent), as in the Gāyatrī and Puruṣa Sūkta.\\n\\nTĀNTRIKA: Rooted in Āgamas and Tantras; may use bīja syllables, dīkṣā, and specific yantra and mudrā practices under lineage guidance.\\n\\nPAURĀṆIKA: Drawn from Purāṇas and Epics; commonly devotional name-mantras and prayers, often without Vedic pitch rules (for example, Oṃ Namo Nārāyaṇāya).\\n\\nThe 12 rows below cross these three streams with four applied purposes; this is a comparative framework, not an inventory of every mantra.",
+            text="VAIDIKA: From the Ṛg, Yajur, Sāma and Atharva Vedas; recitation may require exact chandas (meter) and svara (pitch accent), as in the Gāyatrī and Puruṣa Sūkta.\n\nTĀNTRIKA: Rooted in Āgamas and Tantras; may use bīja syllables, dīkṣā, and specific yantra and mudrā practices under lineage guidance.\n\nPAURĀṆIKA: Drawn from Purāṇas and Epics; commonly devotional name-mantras and prayers, often without Vedic pitch rules (for example, Oṃ Namo Nārāyaṇāya).\n\nThe 12 rows below cross these three streams with four applied purposes; this is a comparative framework, not an inventory of every mantra.",
             color=(.88,.90,.96,1), font_size="11sp", size_hint_y=None,
             height=dp(150), halign="left", valign="middle")
         intro.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
