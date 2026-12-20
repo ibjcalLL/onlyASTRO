@@ -290,3 +290,20 @@ def calculate_report_inputs(name, birth_date, left_palm=None, right_palm=None):
         "left": validated["Western Cheiromancy"]["left"],
         "right": validated["Western Cheiromancy"]["right"],
     }
+
+
+# Expanded numerology remedy layer. The only planet-number mapping used here
+# is the explicitly labelled Indian Ank Jyotish correspondence.
+_legacy_cross_system_remedies = build_cross_system_remedies
+
+def build_cross_system_remedies(numerology, palm_inputs, astrology_remedies):
+    from core.native_numerology import numerology_remedy_guidance
+    rows = _legacy_cross_system_remedies(numerology, palm_inputs, astrology_remedies)
+    guidance = numerology_remedy_guidance(numerology)
+    for row in rows:
+        row["numerology_remedy_basis"] = [
+            item for item in guidance["indian_ank_jyotish"]
+            if item["planet"] == row.get("planet")
+        ]
+    return rows
+
