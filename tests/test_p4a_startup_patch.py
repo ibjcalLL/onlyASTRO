@@ -32,10 +32,18 @@ UPSTREAM_START_C = r'''
 class P4AStartupPatchTests(unittest.TestCase):
     def test_android_runtime_and_host_python_versions_match(self):
         spec = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
-        self.assertIn(
-            "requirements = python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1",
-            spec,
+        requirements = next(
+            line for line in spec.splitlines() if line.startswith("requirements =")
         )
+        for item in (
+            "python3==3.11.18",
+            "hostpython3==3.11.18",
+            "kivy==2.3.1",
+            "plyer",
+            "tzdata==2025.2",
+            "astronomy-engine==2.1.19",
+        ):
+            self.assertIn(item, requirements)
 
     def test_patch_is_applied_and_environment_is_isolated(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -75,13 +83,15 @@ class P4AStartupPatchTests(unittest.TestCase):
             self.assertLess(decode_index, initialize_index)
 
     def test_python_version_and_startup_guards_are_consistent(self):
-        expected = "python3==3.11.18,hostpython3==3.11.18,kivy==2.3.1"
         spec = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
         android = (ROOT / ".github/workflows/android.yml").read_text(encoding="utf-8")
         release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        self.assertIn(expected, spec)
-        self.assertIn(expected, android)
-        self.assertIn(expected, release)
+        for workflow in (spec, android, release):
+            for item in ("python3==3.11.18", "hostpython3==3.11.18", "kivy==2.3.1"):
+                self.assertIn(item, workflow)
+        for item in ("tzdata==2025.2", "astronomy-engine==2.1.19"):
+            self.assertIn(item, spec)
+            self.assertIn(item, android)
 
         for workflow in (android, release):
             self.assertIn('grep -q "preconfig.utf8_mode = 1;" "$START_C"', workflow)
