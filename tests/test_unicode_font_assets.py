@@ -17,6 +17,24 @@ class UnicodeFontAssetTests(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"Missing bundled font: {path}")
                 self.assertGreater(path.stat().st_size, 10_000)
 
+
+    def test_all_scheduled_languages_have_primary_and_alternate_script_fonts(self):
+        from core.indic_languages import LANGUAGES
+
+        self.assertEqual(len(LANGUAGES), 22)
+        for code, language in LANGUAGES.items():
+            with self.subTest(language=code):
+                self.assertEqual(language.code, code)
+                self.assertIn(language.primary_script, language.scripts)
+                for script in language.scripts:
+                    self.assertIn(script, FONT_FILES)
+                    self.assertTrue((ROOT / FONT_FILES[script]).is_file())
+
+    def test_ui_font_assets_are_bundled_for_every_declared_ui_script(self):
+        for script, filename in UI_FONT_FILES.items():
+            with self.subTest(script=script):
+                self.assertTrue((ROOT / filename).is_file())
+
     def test_sanskrit_uses_tiro_devanagari(self):
         self.assertEqual(font_for_text("ॐ गं गणपतये नमः", "sa"), "TiroDevanagariSanskrit.ttf")
 
