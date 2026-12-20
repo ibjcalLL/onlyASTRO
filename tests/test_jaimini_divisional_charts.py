@@ -56,6 +56,16 @@ class JaiminiEngineTests(unittest.TestCase):
         self.assertEqual(len(result["periods"]), 12)
         self.assertIn(result["direction"], ("forward", "reverse"))
 
+    def test_chara_dasha_periods_include_cumulative_timeline_offsets(self):
+        result = chara_dasha_sequence(0, {"Mars": 30.0}, count=3)
+        periods = result["periods"]
+        self.assertEqual(periods[0]["period_start_year"], 0)
+        self.assertEqual(periods[0]["period_end_year"], periods[0]["duration_years"])
+        self.assertEqual(periods[1]["period_start_year"], periods[0]["period_end_year"])
+        self.assertEqual(periods[2]["period_start_year"], periods[1]["period_end_year"])
+        self.assertEqual(result["total_duration_years"], periods[-1]["period_end_year"])
+        self.assertIn("not calendar dates", result["timeline_note"])
+
     def test_chara_dasha_counts_sign_to_lord_inclusively(self):
         result = chara_dasha_sequence(0, {"Mars": 30.0})
         self.assertEqual(result["periods"][0]["duration_years"], 2)

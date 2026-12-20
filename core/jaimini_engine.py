@@ -129,6 +129,7 @@ def chara_dasha_sequence(ascendant_longitude, positions, start_year=0,
     asc = sign_index(ascendant_longitude)
     direction = 1 if asc % 2 == 0 else -1
     sequence = []
+    elapsed_years = 0
     for offset in range(count):
         idx = (asc + direction * (start_year + offset)) % 12
         lord = lords[idx]
@@ -139,13 +140,20 @@ def chara_dasha_sequence(ascendant_longitude, positions, start_year=0,
             lord_sign = sign_index(positions[lord])
             distance = ((lord_sign - idx) * direction) % 12
             duration = 12 if distance == 0 else distance + 1
+        period_start = elapsed_years
+        period_end = period_start + duration
         sequence.append({"sign": SIGNS[idx], "sign_index": idx,
                          "sign_lord": lord,
                          "lord_sign": SIGNS[lord_sign] if lord_sign is not None else None,
-                         "duration_years": duration})
+                         "duration_years": duration,
+                         "period_start_year": period_start,
+                         "period_end_year": period_end})
+        elapsed_years = period_end
     return {"system": "Jaimini Chara Dasha",
             "direction": "forward" if direction == 1 else "reverse",
             "periods": sequence,
+            "total_duration_years": elapsed_years,
+            "timeline_note": "Period years are cumulative offsets from the beginning of this generated sequence, not calendar dates or a birth-age anchor.",
             "method_note": "One commonly used odd/even-sign Chara Dasha convention; lineage variants exist."}
 
 
