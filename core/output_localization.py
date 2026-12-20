@@ -5,6 +5,8 @@ This module translates common English labels and explanatory phrases emitted by
 legacy calculation/report builders, without changing the underlying calculated values.
 """
 
+from core.unicode_text import normalize_unicode
+
 _TRANSLATIONS = {
     "bn": {
         "Supportive in this simplified natal model.": "এই সরলীকৃত জন্মছক মডেলে সহায়ক।",
