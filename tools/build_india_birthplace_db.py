@@ -211,7 +211,7 @@ def download_census_directory():
         handle.flush()
         try:
             result = subprocess.run(
-                ["7z", "x", "-so", handle.name],
+                ["7z", "e", "-so", handle.name],
                 check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 timeout=120,
             )
