@@ -43,6 +43,7 @@ from core.manglik_assessment import compare_manglik_charts
 from core.rajju_assessment import assess_rajju_pair
 from core.vedha_assessment import assess_vedha_pair
 from core.mahendra_assessment import assess_mahendra_pair
+from core.stree_deergha_assessment import assess_stree_deergha_pair
 from core.seventh_house_navamsa_assessment import assess_seventh_house_navamsa_pair
 from core.horoscope_matching_workflow import format_ashtakoota_summary
 from core.yantra_diagrams import YANTRA_DIAGRAMS
@@ -1057,6 +1058,7 @@ class JyotiSangamApp(App):
                 rajju = assess_rajju_pair(charts["bride"], charts["groom"])
                 vedha = assess_vedha_pair(charts["bride"], charts["groom"])
                 mahendra = assess_mahendra_pair(charts["bride"], charts["groom"])
+                stree_deergha = assess_stree_deergha_pair(charts["bride"], charts["groom"])
                 seventh_navamsa = assess_seventh_house_navamsa_pair(charts["bride"], charts["groom"])
                 summary = format_ashtakoota_summary(result, manglik=manglik, rajju=rajju, vedha=vedha, mahendra=mahendra, stree_deergha=stree_deergha, seventh_navamsa=seventh_navamsa)
                 Clock.schedule_once(lambda _dt, value=summary: self._matching_ready(value), 0)
