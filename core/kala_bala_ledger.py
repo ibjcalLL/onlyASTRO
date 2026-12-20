@@ -13,10 +13,12 @@ FACTORS = (
 )
 
 
-def aggregate_kala_bala(values, *, convention):
+def aggregate_kala_bala(values, *, convention, require_factor_bounds=False):
     """Validate and aggregate eight factor values per planet, in virupas."""
     if not isinstance(values, dict):
         raise TypeError("values must be a mapping.")
+    if not isinstance(require_factor_bounds, bool):
+        raise TypeError("require_factor_bounds must be a boolean.")
     if set(values) != set(PLANETS):
         raise ValueError("values must contain exactly the seven classical planets.")
     if not isinstance(convention, str) or not convention.strip():
@@ -34,6 +36,8 @@ def aggregate_kala_bala(values, *, convention):
             value = float(value)
             if not isfinite(value) or value < 0:
                 raise ValueError(f"{planet} {factor} must be finite and non-negative.")
+            if require_factor_bounds and value > 60:
+                raise ValueError(f"{planet} {factor} must be within 0..60 virupas.")
             checked[factor] = value
         total = sum(checked.values())
         planets[planet] = {
