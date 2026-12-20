@@ -2,6 +2,7 @@
 import unicodedata
 
 from core.indic_languages import SCRIPT_RANGES as INDIC_SCRIPT_RANGES
+from core.unicode_text import normalize_unicode
 
 SCRIPT_FONT_NAMES = {
     "Arabic": "JyotiArabic",
@@ -31,7 +32,7 @@ def _font_for_char(char):
 
 def apply_script_fonts(value):
     """Wrap Unicode script runs while preserving existing Kivy markup."""
-    source = unicodedata.normalize("NFC", str(value or ""))
+    source = normalize_unicode(value)
     output, chunk = [], []
     current = None
 
