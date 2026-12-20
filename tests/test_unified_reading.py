@@ -125,6 +125,27 @@ class IntegratedComparisonTests(unittest.TestCase):
         self.assertGreater(result["domain_coverage"]["Numerology"]["theme_count"], 0)
         self.assertEqual(result["domain_coverage"]["Palmistry"]["available"], True)
 
+    def test_native_script_encoded_numbers_contribute_to_numerology_domain(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison(
+            {},
+            {"Native Bengali numerology": {"encoded_number": 5}},
+            {},
+        )
+        self.assertTrue(result["domains"]["Numerology"]["available"])
+        self.assertIn(
+            "Native Bengali numerology encoded_number=5",
+            result["domains"]["Numerology"]["evidence"],
+        )
+        self.assertEqual(result["available_domains"], 1)
+
+    def test_boolean_values_are_not_accepted_as_numerology_numbers(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison(
+            {}, {"Pythagorean": {"life_path": True}}, {}
+        )
+        self.assertFalse(result["domains"]["Numerology"]["available"])
+
     def test_missing_domains_are_not_treated_as_negative(self):
         from core.integrated_engine import build_integrated_comparison
         result = build_integrated_comparison({}, None, {})
