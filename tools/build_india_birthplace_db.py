@@ -141,6 +141,7 @@ def build_database(raw, output=OUTPUT):
             db.executemany("INSERT INTO settlements VALUES (?,?,?,?,?)", rows)
             db.execute("CREATE INDEX idx_settlements_state ON settlements(state_name)")
             db.execute("CREATE INDEX idx_settlements_state_district ON settlements(state_name,district_name)")
+            db.execute("CREATE INDEX idx_settlements_place ON settlements(place_name COLLATE NOCASE)")
             db.execute("CREATE TABLE directory_metadata (key TEXT PRIMARY KEY,value TEXT NOT NULL)")
             db.executemany("INSERT INTO directory_metadata VALUES (?,?)", [
                 ("source", "Census 2011 - Location Code Directory"),
