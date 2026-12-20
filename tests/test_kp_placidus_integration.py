@@ -38,7 +38,7 @@ def test_house_from_cusps_assigns_exact_boundary_to_starting_house():
              7: 190.0, 8: 220.0, 9: 250.0, 10: 280.0, 11: 310.0, 12: 340.0}
     assert _house_from_cusps(10.0, cusps) == 1
     assert _house_from_cusps(40.0, cusps) == 2
-    assert _house_from_cusps(359.0, cusps) == 1
+    assert _house_from_cusps(359.0, cusps) == 12
 
 
 def test_kp_rejects_unknown_house_system():
