@@ -82,18 +82,50 @@ def divisional_sign(longitude, division):
         result = (start + int(within // 0.5)) % 12
     return SIGNS[result]
 
-def calculate_divisional_charts(positions, divisions=(1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60)):
-    """Return planetary sign placements for each requested varga."""
-    result = {}
+def calculate_divisional_charts(
+    positions,
+    divisions=(1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60),
+    *,
+    ascendant_longitude=None,
+):
+    """Return planetary vargas and, when supplied, the matching varga ascendants.
+
+    The optional ascendant is calculated with exactly the same divisional
+    mapping as the planets. Omitting it preserves the legacy output and
+    prevents a missing birth-time Ascendant from being silently fabricated.
+    """
+    if not isinstance(positions, dict):
+        raise TypeError("positions must be a mapping of planet names to longitudes.")
+    if not positions:
+        raise ValueError("positions must contain at least one planetary longitude.")
+    if not isinstance(divisions, (list, tuple)) or not divisions:
+        raise ValueError("divisions must be a non-empty list or tuple.")
+    if len(set(divisions)) != len(divisions):
+        raise ValueError("divisions must not contain duplicates.")
+    allowed = {1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60}
     for division in divisions:
-        result[f"D{division}"] = {
+        if isinstance(division, bool) or not isinstance(division, int):
+            raise TypeError("Each divisional chart number must be an integer.")
+        if division not in allowed:
+            raise ValueError(f"Unsupported divisional chart D{division}.")
+    ascendant = None if ascendant_longitude is None else _lon(ascendant_longitude)
+    charts = {}
+    ascendant_charts = {}
+    for division in divisions:
+        key = f"D{division}"
+        charts[key] = {
             planet: divisional_sign(longitude, division)
             for planet, longitude in positions.items()
         }
+        if ascendant is not None:
+            ascendant_charts[key] = divisional_sign(ascendant, division)
     return {
-        "charts": result,
+        "charts": charts,
+        "ascendant_charts": ascendant_charts if ascendant is not None else None,
         "method": "Standard sign-varga mapping; D30 uses unequal classical segments.",
-        "limitations": ["Varga placements are sign-only; varga ascendants require the birth-time ascendant longitude.",
-                        "D60 is highly birth-time sensitive; small time errors can change placements.",
-                        "Some divisional mapping conventions vary by text and lineage."]
+        "limitations": [
+            "Varga placements are sign-only; varga dignity and interpretation are separate layers.",
+            "D60 is highly birth-time sensitive; small time errors can change placements.",
+            "Some divisional mapping conventions vary by text and lineage.",
+        ],
     }
