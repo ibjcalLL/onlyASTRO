@@ -237,3 +237,30 @@ def arudha_padas(planetary_longitudes, *, sign_lords=None):
 
 
 def calculate_jaimini_layer(positions, ascendant_longitude, *, dasha_start_date=None,
+    """Build the integrated Jaimini calculation layer with explicit conventions."""
+    karakas = chara_karakas(positions, include_rahu=("Rahu" in positions))
+    arudhas = arudha_padas(positions)
+    ascendant_sign = sign_index(ascendant_longitude)
+    aspects = {
+        SIGNS[source]: [SIGNS[target] for target in sign_aspects(source)]
+        for source in range(12)
+    }
+    return {
+        "system": "Jaimini",
+        "chara_karakas": karakas,
+        "arudha_padas": arudhas,
+        "ascendant_sign": SIGNS[ascendant_sign],
+        "sign_aspects": aspects,
+        "argala": argala_from_sign(positions, ascendant_sign),
+        "chara_dasha": chara_dasha_sequence(
+            ascendant_longitude, positions, start_date=dasha_start_date
+        ),
+        "method_note": (
+            "Integrated Jaimini primitives use the documented sign-aspect, "
+            "karaka, Arudha and Chara Dasha conventions in this module."
+        ),
+        "limitations": [
+            "Jaimini interpretations and some Dasha rules vary by lineage.",
+            "Planetary longitudes and Ascendant accuracy depend on the upstream chart engine.",
+        ],
+    }
