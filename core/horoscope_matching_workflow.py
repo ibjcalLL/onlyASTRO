@@ -1,0 +1,52 @@
+"""Presentation helpers for the Horoscope Matching dashboard."""
+
+
+def format_ashtakoota_summary(result):
+    """Format validated Ashtakoota output for the on-device matching view."""
+    if not isinstance(result, dict) or result.get("system") != "Ashtakoota / Guna Milan":
+        raise ValueError("A valid Ashtakoota result is required.")
+    kootas = result.get("kootas")
+    if not isinstance(kootas, list) or len(kootas) != 8:
+        raise ValueError("The matching result must contain all eight Koota factors.")
+    maximum = sum(float(item.get("maximum", 0)) for item in kootas if isinstance(item, dict))
+    total = float(result.get("total_points", -1))
+    if maximum != 36 or not 0 <= total <= 36:
+        raise ValueError("The Ashtakoota score is outside the valid 0–36 range.")
+
+    def display(value):
+        if isinstance(value, dict):
+            return ", ".join(f"{key.replace('_', ' ')}: {display(item)}" for key, item in value.items())
+        if isinstance(value, bool):
+            return "Yes" if value else "No"
+        return str(value)
+
+    lines = [
+        "ASHTAKOOTA / GUNA MILAN",
+        f"TOTAL SCORE: {total:g} / 36",
+        f"Traditional reference threshold: {result.get('traditional_minimum_reference', 18)} / 36 (not a pass/fail decision)",
+        "",
+        "INDIVIDUAL KOOTA SCORES",
+        "Factor | Bride | Groom | Points",
+    ]
+    for item in kootas:
+        if not isinstance(item, dict) or not item.get("name"):
+            raise ValueError("A Koota entry is incomplete.")
+        lines.append(
+            f"{item['name']} | {display(item.get('bride', '—'))} | "
+            f"{display(item.get('groom', '—'))} | "
+            f"{float(item.get('points', 0)):g}/{float(item.get('maximum', 0)):g}"
+        )
+        if item.get("explanation"):
+            lines.append("  " + str(item["explanation"]))
+    lines.extend(["", "SELECTED TABLE CONVENTION", str(result.get("table_convention", "Not specified"))])
+    exceptions = result.get("exceptions_to_review") or []
+    lines.extend(["", "TRADITIONAL EXCEPTIONS TO REVIEW"])
+    lines.extend(("- " + str(item) for item in exceptions) if exceptions else ["None flagged by this calculation."])
+    lines.extend([
+        "",
+        "IMPORTANT LIMITATIONS",
+        *("- " + str(item) for item in result.get("limitations", [])),
+        "",
+        "This is a traditional cultural matching calculation, not a scientifically validated prediction of relationship success. Do not use the score alone to decide whether to marry.",
+    ])
+    return "\n".join(lines)
