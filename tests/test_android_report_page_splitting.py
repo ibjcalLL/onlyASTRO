@@ -8,7 +8,7 @@ def test_split_markup_pages_keeps_pages_within_budget_for_long_unbroken_lines():
 
 def test_split_markup_pages_preserves_paragraph_content_and_order():
     pages = split_markup_pages("first paragraph\nsecond paragraph", max_chars=12)
-    assert "\n".join(pages) == "first\nparagrap\nh\nsecond\nparagraph"
+    assert "\n".join(pages) == "first\nparagraph\nsecond\nparagraph"
 
 
 def test_split_markup_pages_rejects_invalid_budget():
