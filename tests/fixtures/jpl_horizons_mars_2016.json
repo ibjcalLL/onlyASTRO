@@ -1,0 +1,51 @@
+{
+  "source": "NASA/JPL Horizons observer ephemeris, reproduced in Swiss Ephemeris 3.00 Appendix C, section 8.3.5",
+  "source_url": "https://www.astro.com/swisseph/swisseph3.pdf",
+  "source_section": "8.3.5 Test 3: Apparent positions, true equinox of date",
+  "api_endpoint": "https://ssd.jpl.nasa.gov/api/horizons.api",
+  "api_parameters": {
+    "format": "text",
+    "COMMAND": "499",
+    "OBJ_DATA": "NO",
+    "MAKE_EPHEM": "YES",
+    "EPHEM_TYPE": "OBSERVER",
+    "CENTER": "500@399",
+    "TLIST": [
+      "2457686.5000000000",
+      "2457687.5000000000",
+      "2457688.5000000000"
+    ],
+    "TLIST_TYPE": "JD",
+    "TIME_TYPE": "TT",
+    "QUANTITIES": "2,31",
+    "ANG_FORMAT": "DEG",
+    "EXTRA_PREC": "YES",
+    "CSV_FORMAT": "YES",
+    "CAL_FORMAT": "JD"
+  },
+  "target": "Mars",
+  "target_id": "499",
+  "centre": "Earth geocentre (500@399)",
+  "time_scale": "TT",
+  "coordinates": "apparent geocentric ecliptic longitude/latitude of date; Horizons IAU 1976 precession and IAU 1980 nutation convention",
+  "quantity": 31,
+  "values": [
+    {
+      "julian_day_tt": 2457686.5,
+      "longitude_deg": 288.9700709,
+      "latitude_deg": -2.0525054
+    },
+    {
+      "julian_day_tt": 2457687.5,
+      "longitude_deg": 289.6832955,
+      "latitude_deg": -2.0365322
+    },
+    {
+      "julian_day_tt": 2457688.5,
+      "longitude_deg": 290.3981125,
+      "latitude_deg": -2.0204724
+    }
+  ],
+  "tolerance_arcsec": 60,
+  "caveat": "Published JPL Horizons reference values, not a new live API capture. The 60 arcsec comparison tolerance reflects the Astronomy Engine adapter's documented approximate one-arcminute accuracy and does not establish sub-arcsecond precision."
+}
