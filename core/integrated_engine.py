@@ -107,7 +107,11 @@ def _astro_domain(chart):
     # they explain the evidence trail but do not add additional domain votes.
     if not evidence and systems:
         evidence.append("Astrology systems calculated; no positive simplified placement score")
-    return themes, evidence, bool(chart and (rows or systems))
+    has_system_data = any(
+        isinstance(payload, dict) and bool(payload)
+        for payload in systems.values()
+    )
+    return themes, evidence, bool(evidence or has_system_data)
 
 def _numerology_domain(numerology):
     """Extract one numerology-domain vote while ignoring malformed method payloads."""
