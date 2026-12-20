@@ -190,8 +190,19 @@ def _astrology_rows(chart):
 def _numerology_rows(numerology):
     rows = []
     for method, data in (numerology or {}).items():
-        details = {k: v for k, v in data.items() if k != "method"}
-        rows.append((method, details, data.get("method", "Tradition-specific calculation.")))
+        if isinstance(data, dict):
+            details = {k: v for k, v in data.items() if k != "method"}
+            note = data.get("method", "Tradition-specific calculation.")
+        elif isinstance(data, (list, tuple)):
+            # Native-script systems return ordered value rows rather than a
+            # dictionary. Preserve each value in the report without assuming
+            # dictionary methods or dropping the script-specific output.
+            details = {"Results": list(data)}
+            note = "Tradition-specific calculation; values shown in native script."
+        else:
+            details = {"Result": data}
+            note = "Tradition-specific calculation."
+        rows.append((method, details, note))
     return rows
 
 
