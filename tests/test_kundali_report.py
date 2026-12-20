@@ -45,10 +45,31 @@ def test_kundali_report_discloses_approximation_and_method_limits():
     assert "limited yoga checks" in report
 
 
-def test_kundali_dashboard_is_separate_and_launches_astrology_report():
+def test_kundali_report_can_include_only_selected_sections():
+    report = build_kundali_report(
+        sample_chart(), "1990-01-02",
+        selected_sections=["lagna", "marriage_relationship"],
+    )
+    assert "LAGNA / ASCENDANT" in report
+    assert "MARRIAGE & RELATIONSHIP REPORT" in report
+    assert "RASHI CHART (D1)" not in report
+    assert "NAVAMSA CHART (D9)" not in report
+    assert "CAREER / JOB PREDICTION" not in report
+
+
+def test_kundali_report_rejects_empty_or_unknown_section_selection():
+    import pytest
+    with pytest.raises(ValueError, match="at least one"):
+        build_kundali_report(sample_chart(), "1990-01-02", selected_sections=[])
+    with pytest.raises(ValueError, match="Unknown Kundali section"):
+        build_kundali_report(sample_chart(), "1990-01-02", selected_sections=["not_a_section"])
+
+
+def test_kundali_dashboard_exposes_selectable_sections_and_passes_selection():
     from pathlib import Path
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert '("kundali","Kundali")' in source
     assert "def _build_kundali_dashboard(self):" in source
-    assert "def _launch_kundali_report(self, *_):" in source
-    assert 'section = build_kundali_report(chart, data.get("date", ""), code)' in source
+    assert "self.kundali_section_checks = {}" in source
+    assert "def _selected_kundali_sections(self):" in source
+    assert "selected_sections=data.get(\"kundali_sections\")" in source
