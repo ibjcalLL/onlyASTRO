@@ -1,5 +1,5 @@
 """Compare Dasha results from independently recalculated birth-time samples."""
-from datetime import datetime
+from datetime import datetime, timezone
 from core.dasha_engine import calculate_vimshottari_timeline
 
 
@@ -39,7 +39,7 @@ def compare_birth_time_sensitivity(samples):
         first = timeline["mahadashas"][0]
         results.append({
             "label": label,
-            "birth_utc": birth_utc.isoformat(),
+            "birth_utc": birth_utc.astimezone(timezone.utc).isoformat(),
             "moon_sidereal_longitude": float(longitude),
             "nakshatra_index_1_based": timeline["nakshatra_index_1_based"],
             "nakshatra_progress": timeline["nakshatra_progress"],
