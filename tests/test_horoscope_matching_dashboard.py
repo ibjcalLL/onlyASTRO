@@ -97,6 +97,24 @@ class HoroscopeMatchingDashboardTests(unittest.TestCase):
         self.assertIn("D1 seventh-house lord: Venus in Taurus (house 2)", summary)
         self.assertIn("D9 seventh-house lord: Saturn in Capricorn (house 6)", summary)
 
+    def test_vedha_report_label_matches_obstruction_flag(self):
+        base = {
+            "system": "Vedha Porutham",
+            "convention": "Selected mutual list.",
+            "bride_nakshatra": "Ashwini",
+            "groom_nakshatra": "Jyeshtha",
+            "vedha_present": True,
+            "obstructing_relation": {"type": "mutual_pair", "stars": ["Ashwini", "Jyeshtha"]},
+            "interpretation": "Obstructing relation identified.",
+            "limitations": [],
+        }
+        summary = format_ashtakoota_summary(self.sample(), vedha=base)
+        self.assertIn("Vedha relation identified: Yes", summary)
+        base["vedha_present"] = False
+        base["obstructing_relation"] = None
+        summary = format_ashtakoota_summary(self.sample(), vedha=base)
+        self.assertIn("Vedha relation identified: No", summary)
+
 
 if __name__ == "__main__":
     unittest.main()

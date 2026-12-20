@@ -39,7 +39,7 @@ def assess_vedha_pair(bride_chart, groom_chart):
     groom = extract_chart_profile(groom_chart, "groom")
     bride_star, groom_star = bride["nakshatra"], groom["nakshatra"]
     vedha = _find_vedha(bride_star, groom_star)
-    present = vedha is None
+    present = vedha is not None
     return {
         "system": "Vedha Porutham",
         "convention": "B.V. Raman / Chilakamarthi twelve-pair list plus Mrigashira-Chitra-Dhanishta mutual triad",
@@ -49,7 +49,7 @@ def assess_vedha_pair(bride_chart, groom_chart):
         "obstructing_relation": vedha,
         "interpretation": (
             "The selected traditional Vedha list identifies an obstructing star relation."
-            if not present else
+            if present else
             "No obstructing relation is identified by the selected traditional Vedha list."
         ),
         "limitations": [
