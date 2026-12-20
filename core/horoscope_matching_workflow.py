@@ -1,7 +1,7 @@
 """Presentation helpers for the Horoscope Matching dashboard."""
 
 
-def format_ashtakoota_summary(result):
+def format_ashtakoota_summary(result, manglik=None):
     """Format validated Ashtakoota output for the on-device matching view."""
     if not isinstance(result, dict) or result.get("system") != "Ashtakoota / Guna Milan":
         raise ValueError("A valid Ashtakoota result is required.")
@@ -49,4 +49,17 @@ def format_ashtakoota_summary(result):
         "",
         "This is a traditional cultural matching calculation, not a scientifically validated prediction of relationship success. Do not use the score alone to decide whether to marry.",
     ])
+    if manglik is not None:
+        if not isinstance(manglik, dict) or manglik.get("system") != "Manglik / Kuja placement assessment":
+            raise ValueError("A valid Manglik / Kuja assessment is required.")
+        lines.extend(["", "MANGLIK / KUJA PLACEMENT REVIEW"])
+        for role in ("bride", "groom"):
+            lines.append(role.title() + ":")
+            for item in manglik[role]["placements"]:
+                status = "traditional flagged house" if item["flagged_house"] else "not a flagged house"
+                lines.append(f"  From {item['reference']}: Mars in {item['mars_sign']}, house {item['house']} — {status}")
+        lines.append("Both charts show a Lagna-based indication: " + ("Yes" if manglik["both_lagna_flagged"] else "No"))
+        lines.append(manglik.get("note", "Review lineage-specific rules."))
+        lines.append("No cancellation or marriage outcome is inferred from this checklist.")
+        lines.extend("- " + str(item) for item in manglik["bride"]["limitations"])
     return "\n".join(lines)
