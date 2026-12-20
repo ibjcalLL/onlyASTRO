@@ -15,13 +15,16 @@
 - Added inspectable runtime provenance: installed package version, declared ~60-arcsecond accuracy, apparent geocentric ecliptic-of-date convention, UTC≈UT1 time convention, supported planets, and an explicit `jpl_de_kernel=false` marker.
 - Added regression tests for the API contract and disclosure metadata. This hardens integration and prevents silent backend/API drift; it does not improve the upstream engine's intrinsic accuracy.
 
-## Changes in this upgrade
+## Time-scale and capture-tool upgrades
 
-- The JPL Horizons Mars fixture comparison now explicitly converts its TT reference epochs back to the adapter's UTC≈UT1 Julian-Day input convention before calculating positions. This removes an inconsistent time-scale comparison.
+- The JPL Horizons Mars fixture comparison converts TT reference epochs back to the adapter's UTC≈UT1 Julian-Day input convention before calculating positions.
 - The conversion is iterative using the same Delta-T model as the forward UTC-to-TT conversion.
-- The comparison remains a reproducible archived reference test, not a live JPL Horizons service call.
+- Added a maintainer-only capture utility for Horizons observer quantity 31. It preserves request parameters, retrieval timestamp, parsed epochs and raw response. Live retrieval is deliberately excluded from CI.
+- Added a multi-body capture driver covering the Sun, Moon and all eight supported planets. It writes one provenance-preserving JSON fixture per selected target and allows a subset to be captured for focused reviews.
+- The multi-body driver is capture infrastructure only. No new live multi-body values are checked in by this change, and it does not claim independent numerical validation.
+- The Mars fixture remains based on the published Swiss Ephemeris reproduction, not a newly captured API response.
 
-## Additional reference-data tooling\n\n- Added an explicit maintainer-only JPL Horizons capture utility for observer quantity 31, with query metadata, retrieval timestamp, raw response preservation, and offline parser tests.\n- Corrected the Mars fixture regression test's escaped-newline syntax so the intended TT-to-UTC conversion statements are actual Python statements.\n- No new multi-body reference values are claimed by this tooling change; each captured dataset must still be reviewed and checked in with its provenance.\n\n## Remaining acceptance gates — not yet complete
+## Remaining acceptance gates — not yet complete
 
 1. Replace or supplement the approximately one-arcminute Astronomy Engine backend with a high-precision ephemeris whose accuracy, version, supported time span and licensing are appropriate for Android distribution. Evaluate JPL DE440/DE441 or a suitably licensed Swiss Ephemeris deployment; do not silently change engines or licensing.
 2. Obtain and archive independently reproducible JPL Horizons observer/geometric reference datasets for every supported body (Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto and lunar nodes where supported), multiple epochs and date ranges. Preserve full query parameters, time scales, centre, frame, corrections and data provenance.
@@ -37,4 +40,4 @@
 
 This workstream must not be marked 100% until every supported body, time scale, date range and chart convention passes independently sourced numerical acceptance tests, the production backend and licence are approved, and Android runtime validation passes.
 
-**Status after PR #301 and the Astronomy Engine adapter hardening:** the Mars fixture time-scale comparison is corrected, and runtime API/provenance checks are added. The upstream Python package is still at 2.1.19; the engine replacement and comprehensive multi-body JPL reference campaign remain outstanding. This workstream is not 100% complete.
+**Status after the current astronomy upgrades:** the Mars fixture time-scale comparison is corrected; Astronomy Engine runtime API/provenance checks are present; and reproducible single- and multi-body capture tooling is available. The upstream package remains at 2.1.19, no comprehensive live multi-body reference campaign has been archived, and engine replacement plus full numerical and Android validation remain outstanding. This workstream is not 100% complete.
