@@ -317,7 +317,7 @@ def calculate_ashtakoota(bride_chart, groom_chart):
             "Vashya and Yoni tables vary by textual lineage; this result records the selected convention.",
             "Sign-only Vashya mapping does not split Sagittarius and Capricorn at 15 degrees.",
             "Bhakoot and Nadi parihara are listed for review but do not alter the raw score.",
-            "Manglik/Kuja, Rajju, Vedha, Mahendra, Stree Deergha and full seventh/eighth-house analysis are not included.",
+            "Manglik/Kuja, Rajju, Vedha and Mahendra are assessed in separate matching checks; full seventh/eighth-house analysis is not included.",
             "The result must not be used alone to decide whether to marry.",
         ],
     }
