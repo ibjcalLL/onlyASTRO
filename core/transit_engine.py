@@ -201,6 +201,12 @@ def calculate_transit_events(
                 "moment_utc": event_time.isoformat(),
                 "julian_day": julian_day(event_time),
                 "ayanamsa_model": "Lahiri IENA mean polynomial",
+                "sampling_interval_days": step_days,
+                "root_precision_seconds": precision_seconds,
+                "precision_note": (
+                    "Root-refinement tolerance for this model; not a guarantee "
+                    "of equivalent physical ephemeris accuracy."
+                ),
             })
 
         current = following
