@@ -32,7 +32,7 @@ class StreeDeerghaAssessmentTests(unittest.TestCase):
 
     def test_below_variant_threshold(self):
         bride = chart("Ashwini", 1, "Aries")
-        groom = chart("Krittika", 35, "Taurus")
+        groom = chart("Krittika", 29, "Aries")
         result = assess_stree_deergha_pair(bride, groom)
         self.assertEqual(result["count_bride_to_groom"], 3)
         self.assertEqual(result["status"], "not_met")
