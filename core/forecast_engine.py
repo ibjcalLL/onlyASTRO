@@ -5,7 +5,7 @@ are disclosed as descriptive context only and are never converted into event dat
 """
 from datetime import datetime, timezone
 from core.astro_engine import planetary_longitudes, julian_day, sign, ayanamsa
-from core.transit_engine import calculate_transit_snapshot
+from core.transit_engine import calculate_transit_snapshot, calculate_transit_events
 
 MONTHS = {
  "en":["January","February","March","April","May","June","July","August","September","October","November","December"],
@@ -14,15 +14,15 @@ MONTHS = {
 TEXT = {
 "en":{
 "title":"FIVE-YEAR FUTURE GUIDANCE","strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO ADDRESS",
-"annual":"ANNUAL OUTLOOK","monthly":"MONTHLY ACTION PLAN","dasha":"CURRENT VIMSHOTTARI PERIOD","window_dasha":"DASHA PERIODS OVER THE SELECTED FORECAST YEARS","transit":"Sidereal transit snapshot (15th, 12:00 UTC)","career":"Career & job","marriage":"Marriage & relationships","business":"Business & professional growth","money":"Finance","study":"Education & skills","travel":"Travel & relocation",
+"annual":"ANNUAL OUTLOOK","monthly":"MONTHLY ACTION PLAN","dasha":"CURRENT VIMSHOTTARI PERIOD","window_dasha":"DASHA PERIODS OVER THE SELECTED FORECAST YEARS","transit":"Sidereal transit snapshot (15th, 12:00 UTC)","events_title":"MAJOR SIDEREAL SIGN-INGRESS EVENTS","events_note":"Times are model-derived UTC; retrograde re-entries are listed separately.","event_prefix":"Sign ingress","direct":"direct","retrograde":"retrograde","dasha_context":"Dasha context","career_label":"Career & job","marriage_label":"Marriage & relationships","business_label":"Business & professional growth","money_label":"Finance","study_label":"Education & skills","travel_label":"Travel & relocation",
 "good":"Supportive planning period","mixed":"Mixed period: prepare carefully","care":"Caution: verify details and avoid rushing",
 "apply":"Update your CV, tailor applications and submit to suitable openings; track responses and follow up professionally.",
 "interview":"Practise role-specific questions, prepare evidence of results and confirm interview logistics.",
-"marriage":"Have open conversations, assess compatibility and family expectations, and agree on practical next steps. Do not rush consent.",
-"business":"Validate demand, review costs and contracts, and test on a small scale before committing major capital.",
-"money":"Build an emergency buffer, review obligations and compare options; avoid borrowing or speculation based only on this report.",
-"study":"Set a weekly study plan, complete prerequisites and verify application or examination deadlines.",
-"travel":"Check documents, costs, safety and official requirements before booking or relocating.",
+"marriage_action":"Have open conversations, assess compatibility and family expectations, and agree on practical next steps. Do not rush consent.",
+"business_action":"Validate demand, review costs and contracts, and test on a small scale before committing major capital.",
+"money_action":"Build an emergency buffer, review obligations and compare options; avoid borrowing or speculation based only on this report.",
+"study_action":"Set a weekly study plan, complete prerequisites and verify application or examination deadlines.",
+"travel_action":"Check documents, costs, safety and official requirements before booking or relocating.",
 "avoid":"Avoid impulsive resignation, rushed commitments, large speculative spending and treating a forecast as certainty.",
 "timing":"Timing is a broad month-level planning signal, not an auspicious muhurta or guaranteed event date.",
 "systems":"Astrology transits + birth numerology + user-entered palm observations","palm":"Palmistry: descriptive observations only; no reliable method here can calculate exact future event dates from palm features.",
@@ -34,15 +34,15 @@ TEXT = {
 "prosperity":"PROSPERITY & PRACTICAL ACTION PLAN","career_action":"Maintain a weekly application/networking target, strengthen one job-relevant skill and track outcomes.","finance_action":"Prepare a monthly budget, build emergency savings and review debt before major commitments.","relationship_action":"Communicate clearly, respect consent and agree on realistic shared plans.","wellbeing_action":"Protect sleep, movement, preventive care and supportive relationships.","spiritual_action":"Choose a simple, affordable and sustainable prayer/meditation routine; no costly purchase, fasting or ritual is required.","yantra_note":"Yantra placement and mantra counts vary by lineage; follow a trusted tradition if desired, and do not treat repetition counts as guaranteed outcomes.","practice":"Simple practice: keep a clean, respectful space; use the yantra as a devotional focus; chant only if comfortable and without pressure to buy ritual items.","purpose":"Purpose: a traditional reminder to cultivate the associated qualities, alongside practical action."},
 "bn":{
 "title":"পাঁচ বছরের ভবিষ্যৎ নির্দেশনা","strong":"শক্তিশালী দিক","weak":"দুর্বল দিক","problems":"সমাধানযোগ্য সমস্যা",
-"annual":"বার্ষিক পর্যালোচনা","monthly":"মাসিক কর্মপরিকল্পনা","dasha":"বর্তমান বিনশোত্তরী দশা","window_dasha":"নির্বাচিত পূর্বাভাসের সময়সীমায় দশার পর্যায়","transit":"নিরয়ণ গোচর অবস্থান (১৫ তারিখ, ১২:০০ UTC)","career":"কর্মজীবন ও চাকরি","marriage":"বিবাহ ও সম্পর্ক","business":"ব্যবসা ও পেশাগত উন্নতি","money":"অর্থনীতি","study":"শিক্ষা ও দক্ষতা","travel":"ভ্রমণ ও স্থানান্তর",
+"annual":"বার্ষিক পর্যালোচনা","monthly":"মাসিক কর্মপরিকল্পনা","dasha":"বর্তমান বিনশোত্তরী দশা","window_dasha":"নির্বাচিত পূর্বাভাসের সময়সীমায় দশার পর্যায়","transit":"নিরয়ণ গোচর অবস্থান (১৫ তারিখ, ১২:০০ UTC)","events_title":"প্রধান নিরয়ণ রাশি-প্রবেশ","events_note":"সময়গুলি মডেল-নির্ভর UTC; বক্রী পুনঃপ্রবেশ আলাদাভাবে দেখানো হয়।","event_prefix":"গোচর প্রবেশ","direct":"মার্গী","retrograde":"বক্রী","dasha_context":"দশার প্রেক্ষাপট","career_label":"কর্মজীবন ও চাকরি","marriage_label":"বিবাহ ও সম্পর্ক","business_label":"ব্যবসা ও পেশাগত উন্নতি","money_label":"অর্থনীতি","study_label":"শিক্ষা ও দক্ষতা","travel_label":"ভ্রমণ ও স্থানান্তর",
 "good":"পরিকল্পনার জন্য সহায়ক সময়","mixed":"মিশ্র সময়: সতর্কভাবে প্রস্তুতি নিন","care":"সতর্কতা: তথ্য যাচাই করুন, তাড়াহুড়ো করবেন না",
 "apply":"জীবনবৃত্তান্ত হালনাগাদ করুন, পদের উপযোগী আবেদন জমা দিন, উত্তর নথিবদ্ধ করুন এবং পেশাদারভাবে যোগাযোগ রাখুন।",
 "interview":"পদভিত্তিক প্রশ্ন অনুশীলন করুন, কাজের ফলাফলের প্রমাণ প্রস্তুত রাখুন এবং সাক্ষাৎকারের ব্যবস্থা নিশ্চিত করুন।",
-"marriage":"খোলামেলা আলোচনা করুন, সামঞ্জস্য ও পরিবারের প্রত্যাশা বুঝুন এবং বাস্তবসম্মত পরবর্তী পদক্ষেপ ঠিক করুন। সম্মতি ছাড়া তাড়াহুড়ো করবেন না।",
-"business":"চাহিদা যাচাই করুন, খরচ ও চুক্তি পর্যালোচনা করুন এবং বড় মূলধন বিনিয়োগের আগে ছোট পরিসরে পরীক্ষা করুন।",
-"money":"জরুরি সঞ্চয় গড়ুন, দায় পর্যালোচনা করুন এবং বিকল্প তুলনা করুন; এই প্রতিবেদনের ভিত্তিতে ঋণ বা জল্পনামূলক বিনিয়োগ করবেন না।",
-"study":"সাপ্তাহিক পড়ার পরিকল্পনা করুন, পূর্বশর্ত পূরণ করুন এবং ভর্তি বা পরীক্ষার শেষ তারিখ যাচাই করুন।",
-"travel":"ভ্রমণ বা স্থানান্তরের আগে নথি, ব্যয়, নিরাপত্তা ও সরকারি নিয়ম যাচাই করুন।",
+"marriage_action":"খোলামেলা আলোচনা করুন, সামঞ্জস্য ও পরিবারের প্রত্যাশা বুঝুন এবং বাস্তবসম্মত পরবর্তী পদক্ষেপ ঠিক করুন। সম্মতি ছাড়া তাড়াহুড়ো করবেন না।",
+"business_action":"চাহিদা যাচাই করুন, খরচ ও চুক্তি পর্যালোচনা করুন এবং বড় মূলধন বিনিয়োগের আগে ছোট পরিসরে পরীক্ষা করুন।",
+"money_action":"জরুরি সঞ্চয় গড়ুন, দায় পর্যালোচনা করুন এবং বিকল্প তুলনা করুন; এই প্রতিবেদনের ভিত্তিতে ঋণ বা জল্পনামূলক বিনিয়োগ করবেন না।",
+"study_action":"সাপ্তাহিক পড়ার পরিকল্পনা করুন, পূর্বশর্ত পূরণ করুন এবং ভর্তি বা পরীক্ষার শেষ তারিখ যাচাই করুন।",
+"travel_action":"ভ্রমণ বা স্থানান্তরের আগে নথি, ব্যয়, নিরাপত্তা ও সরকারি নিয়ম যাচাই করুন।",
 "avoid":"হঠাৎ চাকরি ছাড়া, তাড়াহুড়ো করে প্রতিশ্রুতি, বড় ঝুঁকিপূর্ণ ব্যয় এবং পূর্বাভাসকে নিশ্চিত ফল মনে করা এড়িয়ে চলুন।",
 "timing":"সময় নির্দেশনা মাসভিত্তিক সাধারণ পরিকল্পনা; এটি শুভ মুহূর্ত বা নিশ্চিত ঘটনার তারিখ নয়।",
 "systems":"জ্যোতিষের গোচর + জন্মসংখ্যাতত্ত্ব + ব্যবহারকারীর দেওয়া হস্তরেখার পর্যবেক্ষণ","palm":"হস্তরেখা: কেবল বর্ণনামূলক পর্যবেক্ষণ; এখানে হাতের বৈশিষ্ট্য থেকে নির্দিষ্ট ভবিষ্যৎ ঘটনার তারিখ গণনার নির্ভরযোগ্য পদ্ধতি নেই।",
@@ -54,15 +54,15 @@ TEXT = {
 "prosperity":"সমৃদ্ধি ও বাস্তব কর্মপরিকল্পনা","career_action":"প্রতি সপ্তাহে চাকরির আবেদন ও যোগাযোগের লক্ষ্য রাখুন, প্রাসঙ্গিক দক্ষতা বাড়ান এবং অগ্রগতি নথিবদ্ধ করুন।","finance_action":"মাসিক বাজেট করুন, জরুরি সঞ্চয় গড়ুন এবং বড় সিদ্ধান্তের আগে ঋণ পর্যালোচনা করুন।","relationship_action":"স্পষ্টভাবে কথা বলুন, সম্মতিকে সম্মান করুন এবং বাস্তবসম্মত যৌথ পরিকল্পনা করুন।","wellbeing_action":"পর্যাপ্ত ঘুম, শরীরচর্চা, প্রতিরোধমূলক স্বাস্থ্যসেবা ও সহায়ক সম্পর্ক বজায় রাখুন।","spiritual_action":"সহজ, সাশ্রয়ী ও নিয়মিত প্রার্থনা বা ধ্যান বেছে নিন; ব্যয়বহুল কেনাকাটা, উপবাস বা আচার বাধ্যতামূলক নয়।","yantra_note":"যন্ত্র স্থাপন ও মন্ত্রজপের সংখ্যা পরম্পরাভেদে আলাদা; চাইলে বিশ্বস্ত পরম্পরা অনুসরণ করুন, তবে জপসংখ্যাকে নিশ্চিত ফল ভাববেন না।","practice":"সহজ অনুশীলন: পরিচ্ছন্ন ও শ্রদ্ধাপূর্ণ স্থান রাখুন; যন্ত্রকে ভক্তির মনোযোগ হিসেবে ব্যবহার করুন; স্বাচ্ছন্দ্য থাকলেই মন্ত্র জপ করুন, কেনাকাটার চাপ নেবেন না।","purpose":"উদ্দেশ্য: বাস্তব পদক্ষেপের পাশাপাশি সংশ্লিষ্ট গুণাবলি চর্চার ঐতিহ্যগত স্মারক।"},
 "hi":{
 "title":"पाँच-वर्षीय भविष्य मार्गदर्शन","strong":"मजबूत पक्ष","weak":"कमज़ोर पक्ष","problems":"सुधार के क्षेत्र",
-"annual":"वार्षिक दृष्टि","monthly":"मासिक कार्य योजना","dasha":"वर्तमान विंशोत्तरी दशा","window_dasha":"चुनी गई पूर्वानुमान अवधि में दशा चरण","transit":"निरयण गोचर स्थिति (15 तारीख, 12:00 UTC)","career":"करियर और नौकरी","marriage":"विवाह और संबंध","business":"व्यवसाय और पेशेवर विकास","money":"वित्त","study":"शिक्षा और कौशल","travel":"यात्रा और स्थानांतरण",
+"annual":"वार्षिक दृष्टि","monthly":"मासिक कार्य योजना","dasha":"वर्तमान विंशोत्तरी दशा","window_dasha":"चुनी गई पूर्वानुमान अवधि में दशा चरण","transit":"निरयण गोचर स्थिति (15 तारीख, 12:00 UTC)","events_title":"प्रमुख निरयण राशि-प्रवेश","events_note":"समय मॉडल-आधारित UTC है; वक्री पुनःप्रवेश अलग दिखाए गए हैं।","event_prefix":"गोचर प्रवेश","direct":"मार्गी","retrograde":"वक्री","dasha_context":"दशा संदर्भ","career_label":"करियर और नौकरी","marriage_label":"विवाह और संबंध","business_label":"व्यवसाय और पेशेवर विकास","money_label":"वित्त","study_label":"शिक्षा और कौशल","travel_label":"यात्रा और स्थानांतरण",
 "good":"योजना बनाने के लिए सहायक अवधि","mixed":"मिश्रित अवधि: सावधानी से तैयारी करें","care":"सावधानी: विवरण जाँचें और जल्दबाज़ी न करें",
 "apply":"सीवी अपडेट करें, पद के अनुसार आवेदन भेजें, जवाबों का रिकॉर्ड रखें और पेशेवर ढंग से फॉलो-अप करें।",
 "interview":"भूमिका-विशिष्ट प्रश्नों का अभ्यास करें, उपलब्धियों के प्रमाण तैयार रखें और साक्षात्कार की व्यवस्था जाँचें।",
-"marriage":"खुलकर बात करें, अनुकूलता और परिवार की अपेक्षाएँ समझें तथा व्यावहारिक अगले कदम तय करें। सहमति के बिना जल्दबाज़ी न करें।",
-"business":"मांग जाँचें, लागत और अनुबंध देखें तथा बड़ी पूँजी लगाने से पहले छोटे स्तर पर परीक्षण करें।",
-"money":"आपातकालीन बचत बनाएँ, देनदारियाँ देखें और विकल्पों की तुलना करें; केवल इस रिपोर्ट के आधार पर उधार या सट्टा न करें।",
-"study":"साप्ताहिक अध्ययन योजना बनाएँ, आवश्यक शर्तें पूरी करें और प्रवेश या परीक्षा की अंतिम तिथियाँ जाँचें।",
-"travel":"यात्रा या स्थानांतरण से पहले दस्तावेज़, लागत, सुरक्षा और आधिकारिक नियम जाँचें।",
+"marriage_action":"खुलकर बात करें, अनुकूलता और परिवार की अपेक्षाएँ समझें तथा व्यावहारिक अगले कदम तय करें। सहमति के बिना जल्दबाज़ी न करें।",
+"business_action":"मांग जाँचें, लागत और अनुबंध देखें तथा बड़ी पूँजी लगाने से पहले छोटे स्तर पर परीक्षण करें।",
+"money_action":"आपातकालीन बचत बनाएँ, देनदारियाँ देखें और विकल्पों की तुलना करें; केवल इस रिपोर्ट के आधार पर उधार या सट्टा न करें।",
+"study_action":"साप्ताहिक अध्ययन योजना बनाएँ, आवश्यक शर्तें पूरी करें और प्रवेश या परीक्षा की अंतिम तिथियाँ जाँचें।",
+"travel_action":"यात्रा या स्थानांतरण से पहले दस्तावेज़, लागत, सुरक्षा और आधिकारिक नियम जाँचें।",
 "avoid":"आवेग में नौकरी छोड़ना, जल्दबाज़ी में प्रतिबद्धता, बड़ा सट्टात्मक खर्च और पूर्वानुमान को निश्चित मानना टालें।",
 "timing":"समय-संकेत व्यापक मासिक योजना है, शुभ मुहूर्त या निश्चित घटना की तारीख नहीं।",
 "systems":"ज्योतिषीय गोचर + जन्म अंक-ज्योतिष + उपयोगकर्ता द्वारा दर्ज हस्तरेखा अवलोकन","palm":"हस्तरेखा: केवल वर्णनात्मक अवलोकन; यहाँ हथेली की विशेषताओं से सटीक भविष्य की घटना-तिथियाँ निकालने की विश्वसनीय विधि नहीं है।",
@@ -181,7 +181,7 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
         avg={k:sum(x[k] for x in month_scores)/12 for k in month_scores[0]}
         yearly[year]=(py,avg,month_scores)
         top=sorted(avg.items(),key=lambda x:x[1],reverse=True)
-        labels={"career":t["career"],"marriage":t["marriage"],"business":t["business"],"money":t["money"],"study":t["study"],"travel":t["travel"]}
+        labels={"career":t["career_label"],"marriage":t["marriage_label"],"business":t["business_label"],"money":t["money_label"],"study":t["study_label"],"travel":t["travel_label"]}
         if forecast_kind in ("both", "yearly"):
             out.extend(["","[b]"+t["year"]+" "+str(year)+"[/b]","• "+t["personal"]+": "+str(py),
               "• "+t["focus"]+": "+", ".join(labels[k] for k,v in top[:3]),
