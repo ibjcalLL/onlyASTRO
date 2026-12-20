@@ -1,7 +1,7 @@
 """Presentation helpers for the Horoscope Matching dashboard."""
 
 
-def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahendra=None, stree_deergha=None):
+def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahendra=None, stree_deergha=None, seventh_navamsa=None):
     """Format validated Ashtakoota output for the on-device matching view."""
     if not isinstance(result, dict) or result.get("system") != "Ashtakoota / Guna Milan":
         raise ValueError("A valid Ashtakoota result is required.")
@@ -122,5 +122,31 @@ def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahe
             "Reported beyond-7 variant met: " + ("Yes" if stree_deergha["reported_variant_met"] else "No"),
             "Traditional classification: " + str(stree_deergha["interpretation"]),
             *("- " + str(item) for item in stree_deergha.get("limitations", [])),
+        ])
+    if seventh_navamsa is not None:
+        if not isinstance(seventh_navamsa, dict) or seventh_navamsa.get("system") != "Seventh-house and Navamsa comparison":
+            raise ValueError("A valid seventh-house and Navamsa comparison is required.")
+        lines.extend(["", "SEVENTH-HOUSE AND NAVAMSA COMPARISON",
+                      "Selected convention: " + str(seventh_navamsa.get("convention", "Not specified"))])
+        for role in ("bride", "groom"):
+            person = seventh_navamsa[role]
+            lines.append(role.title() + ":")
+            for division in ("d1", "d9"):
+                item = person[division]
+                lines.extend([
+                    "  " + division.upper() + " Lagna: " + str(item["ascendant"]),
+                    "  " + division.upper() + " seventh-house sign: " + str(item["seventh_house_sign"]),
+                    "  " + division.upper() + " seventh-house lord: " + str(item["seventh_house_lord"]) +
+                    " in " + str(item["seventh_lord_sign"]) + " (house " + str(item["seventh_lord_house_from_ascendant"]) + ")",
+                    "  " + division.upper() + " seventh-house occupants: " + (", ".join(item["seventh_house_occupants"]) or "None"),
+                    "  " + division.upper() + " Venus: " + str(item["venus"]["sign"]) + " (house " + str(item["venus"]["house"]) + ")",
+                    "  " + division.upper() + " Jupiter: " + str(item["jupiter"]["sign"]) + " (house " + str(item["jupiter"]["house"]) + ")",
+                ])
+        comp = seventh_navamsa.get("comparison", {})
+        lines.extend([
+            "Comparative observations (descriptive only):",
+            "D1 seventh lords in same sign: " + ("Yes" if comp.get("d1_seventh_lord_same_sign") else "No"),
+            "D9 seventh lords in same sign: " + ("Yes" if comp.get("d9_seventh_lord_same_sign") else "No"),
+            *("- " + str(item) for item in seventh_navamsa.get("limitations", [])),
         ])
     return "\n".join(lines)
