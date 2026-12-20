@@ -1,5 +1,5 @@
 """Educational multi-tradition astrology engine using Astronomy Engine positions."""
-from math import sin,cos,tan,atan2,sqrt
+from math import cos, sin, tan, atan2
 from datetime import timezone
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 NAK=["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"]
@@ -14,35 +14,6 @@ def julian_day(dt):
  if m<=2: y-=1; m+=12
  a=y//100
  return int(365.25*(y+4716))+int(30.6001*(m+1))+day+2-a+a//4-1524.5
-def _kepler(m,e):
- E=m+e*sin(m)*(1+e*cos(m))
- for _ in range(7): E-=(E-e*sin(E)-m)/(1-e*cos(E))
- return E
-def _helio(jd,p):
- d=jd-2451543.5
- el={
- "Earth":(0,0,282.9404+4.70935e-5*d,1,.016709-1.151e-9*d,356.0470+.9856002585*d),
- "Mercury":(48.3313+3.24587e-5*d,7.0047+5e-8*d,29.1241+1.01444e-5*d,.387098,.205635+5.59e-10*d,168.6562+4.0923344368*d),
- "Venus":(76.6799+2.46590e-5*d,3.3946+2.75e-8*d,54.8910+1.38374e-5*d,.723330,.006773-1.302e-9*d,48.0052+1.6021302244*d),
- "Mars":(49.5574+2.11081e-5*d,1.8497-1.78e-8*d,286.5016+2.92961e-5*d,1.523688,.093405+2.516e-9*d,18.6021+.5240207766*d),
- "Jupiter":(100.4542+2.76854e-5*d,1.3030-1.557e-7*d,273.8777+1.64505e-5*d,5.20256,.048498+4.469e-9*d,19.8950+.0830853001*d),
- "Saturn":(113.6634+2.38980e-5*d,2.4886-1.081e-7*d,339.3939+2.97661e-5*d,9.55475,.055546-9.499e-9*d,316.9670+.0334442282*d)}
- N,i,w,a,e,M=el[p]; N,i,w,M=map(lambda x:x*3.141592653589793/180,(N,i,w,M%360))
- E=_kepler(M,e); xv=a*(cos(E)-e); yv=a*sqrt(1-e*e)*sin(E); v=atan2(yv,xv); r=sqrt(xv*xv+yv*yv)
- return (r*(cos(N)*cos(v+w)-sin(N)*sin(v+w)*cos(i)),r*(sin(N)*cos(v+w)+cos(N)*sin(v+w)*cos(i)),r*sin(v+w)*sin(i))
-def _moon(jd):
- d=jd-2451543.5; N=125.1228-.0529538083*d; i=5.1454; w=318.0634+.1643573223*d
- a,e,M=60.2666,.054900,115.3654+13.0649929509*d
- N,i,w,M=map(lambda x:x*3.141592653589793/180,(N,i,w,M%360))
- E=_kepler(M,e); xv=a*(cos(E)-e); yv=a*sqrt(1-e*e)*sin(E); v=atan2(yv,xv)
- x=cos(N)*cos(v+w)-sin(N)*sin(v+w)*cos(i); y=sin(N)*cos(v+w)+cos(N)*sin(v+w)*cos(i)
- lon=norm(__import__("math").degrees(atan2(y,x)))
- Lm=norm(M*180/3.141592653589793+(w+N)*180/3.141592653589793)
- Ms=norm(356.0470+.9856002585*d); D=norm(Lm-(280.460+.9856474*d)); F=norm(Lm-N*180/3.141592653589793)
- import math
- lon+=-1.274*math.sin(math.radians(M*180/math.pi-2*D))+.658*math.sin(math.radians(2*D))-.186*math.sin(math.radians(Ms))
- lon+=-.059*math.sin(math.radians(2*M*180/math.pi-2*D))-.057*math.sin(math.radians(M*180/math.pi-2*D+Ms))+.053*math.sin(math.radians(M*180/math.pi+2*D))
- return norm(lon)
 def planetary_longitudes(jd):
  """Return precision geocentric ecliptic longitudes from Astronomy Engine."""
  from core.precision_ephemeris import planetary_longitudes as precision_positions
