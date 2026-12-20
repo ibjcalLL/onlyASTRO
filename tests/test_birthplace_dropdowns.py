@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 from core import places
 
-
 _ORIGINAL_CONNECT = sqlite3.connect
 
 
