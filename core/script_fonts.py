@@ -2,6 +2,7 @@
 import unicodedata
 
 from core.indic_languages import SCRIPT_RANGES as INDIC_SCRIPT_RANGES
+from core.unicode_text import normalize_unicode
 
 SCRIPT_FONT_NAMES = {
     "Arabic": "JyotiArabic",
