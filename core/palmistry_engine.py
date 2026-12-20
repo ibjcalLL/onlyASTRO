@@ -179,6 +179,8 @@ def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024, max_pixels=25_000_000):
         "candidate_count": len(candidates),
         "candidate_method": "thresholded edge-connected elongated regions; visual review required",
         "recognition_scope": "candidate crease-like regions only; no named palm-line recognition or fate inference",
+        "human_review_required": True,
+        "model_inference_performed": False,
         "photo_storage": "not_performed_by_analysis_function",
     }
 
