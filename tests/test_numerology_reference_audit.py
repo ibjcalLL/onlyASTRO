@@ -46,7 +46,7 @@ if __name__ == "__main__":
         plain = greek_isopsephy("ΑΒΓ")
         accented = greek_isopsephy("Άλφα")
         self.assertEqual(plain["total"], 6)
-        self.assertEqual(accented["total"], 531)
+        self.assertEqual(accented["total"], 532)
 
     def test_katapayadi_right_to_left_example_is_stable(self):
         from core.native_numerology import katapayadi_value
