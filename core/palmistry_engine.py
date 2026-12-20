@@ -116,3 +116,34 @@ def build_palmistry_analysis(left=None, right=None, left_photo=None, right_photo
         if photo:
             result[hand]["photo_quality"] = analyze_palm_photo(photo)
     return result
+
+def school_specific_lenses(observations):
+    """Return bounded, non-predictive perspectives from named interpretive schools."""
+    data = analyze_hand_observations(observations or {})
+    return {
+        "Indian Hasta Samudrika": {
+            "focus": "traditional hand form, mounts and major-line descriptors",
+            "observations": data["line_quality"],
+            "limit": "regional texts and line/mount correspondences vary; no single canonical rule table is asserted",
+        },
+        "Western Cheiromancy (Cheiro-influenced)": {
+            "focus": "major-line continuity, hand form and finger proportions",
+            "observations": {**data["line_quality"], **data["morphology"]},
+            "limit": "historical authors differ; interpretive symbolism is not validated prediction",
+        },
+        "Chinese Shou Xiang": {
+            "focus": "hand morphology and traditional palm features",
+            "observations": data["mount_gradation"],
+            "limit": "schools and regional conventions differ; these labels are comparative prompts only",
+        },
+        "Benham-style descriptive analysis": {
+            "focus": "line form, hand structure and observed detail",
+            "observations": data["line_quality"],
+            "limit": "not a clinical or scientifically validated assessment",
+        },
+        "Modern descriptive morphology": {
+            "focus": "measured proportions and visible morphology",
+            "observations": data["morphology"],
+            "limit": "descriptive measurements only; no personality, health or fate inference",
+        },
+    }
