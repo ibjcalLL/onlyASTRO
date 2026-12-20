@@ -67,6 +67,13 @@ class PalmistryUpgradeTests(unittest.TestCase):
         self.assertIn("left", result)
         self.assertNotIn("photo_quality", result["right"])
 
+    def test_observation_container_must_be_a_mapping(self):
+        from core.palmistry_engine import analyze_hand_observations
+        for value in ("life_line_quality", [("life_line_quality", "clear")], 5):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    analyze_hand_observations(value)
+
 
 if __name__ == "__main__":
     unittest.main()

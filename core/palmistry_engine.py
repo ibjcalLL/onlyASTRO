@@ -29,6 +29,8 @@ def _number(value, name, minimum=0.0, maximum=10.0):
 
 def analyze_hand_observations(observations):
     """Validate extended line, mount, proportion and fingertip observations."""
+    if observations is not None and not isinstance(observations, dict):
+        raise TypeError("Palmistry observations must be a mapping.")
     data = dict(observations or {})
     result = {"line_quality": {}, "mount_gradation": {}, "morphology": {}, "fingerprints": {}}
     for line in ("life_line", "head_line", "heart_line", "fate_line", "sun_line", "mercury_line"):
