@@ -63,7 +63,7 @@ class DivisionalChartTests(unittest.TestCase):
     def test_d9_first_segment_starts_by_modality(self):
         self.assertEqual(divisional_sign(0.0, 9), "Aries")
         self.assertEqual(divisional_sign(30.0, 9), "Capricorn")
-        self.assertEqual(divisional_sign(60.0, 9), "Leo")
+        self.assertEqual(divisional_sign(60.0, 9), "Libra")
 
     def test_d30_uses_unequal_segments(self):
         self.assertEqual(divisional_sign(4.9, 30), "Aries")
