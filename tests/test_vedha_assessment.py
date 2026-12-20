@@ -38,7 +38,7 @@ class VedhaAssessmentTests(unittest.TestCase):
         for first, second in cases:
             a = chart(first[0], first[1], signs[int(first[1] // 30)])
             b = chart(second[0], second[1], signs[int(second[1] // 30)])
-            self.assertFalse(assess_vedha_pair(a, b)["vedha_present"])
+            self.assertTrue(assess_vedha_pair(a, b)["vedha_present"])
 
     def test_non_pair_has_no_obstructing_relation(self):
         a = chart("Ashwini", 1, "Aries")
