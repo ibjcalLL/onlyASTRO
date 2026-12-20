@@ -1,0 +1,41 @@
+# JyotiSangam calculation methods and limits
+
+## Planetary positions
+
+The app obtains geocentric tropical ecliptic longitudes from Astronomy Engine. The adapter identifies the output frame in its module docstring and uses the mean lunar node for Rahu, with Ketu exactly opposite. The library is not a JPL DE kernel.
+
+## Lahiri mean ayanamsha
+
+The current sidereal conversion uses the published Indian Ephemeris and Nautical Almanac mean polynomial:
+
+\`A = 22° 27′ 37.65″ + 5025.75″ T + 1.11″ T²\`
+
+where \`T = (JD − 2415020.0) / 36525\`. The result is in arcseconds before conversion to degrees. This is explicitly a **mean** ayanamsha; date-specific nutation is not added. True Lahiri variants and other Lahiri definitions differ. The report labels this model instead of calling it a universal or true ayanamsha.
+
+Reference: Swiss Ephemeris documentation, discussion of the Indian Ephemeris and Nautical Almanac mean ayanamsha formula and differences between Lahiri definitions:
+- https://www.astro.com/swisseph/swisseph3.pdf
+- https://www.astro.com/swisseph/swisseph.htm
+
+## Vimshottari Dasha
+
+The timeline uses the 120-year lord cycle (Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19, Mercury 17). Birth balance is derived from the Moon's fractional progress through its nakshatra. Mahadasha and Antardasha boundaries are returned as UTC ISO timestamps. Conversion uses 365.2425 days per dasha year. Other year-length conventions and birth-time/ayanamsha differences can shift boundaries. These are traditional timing calculations, not validated event predictions.
+
+## Transits
+
+Transit positions are converted from tropical to the same Lahiri mean sidereal frame before whole-sign houses are calculated against the natal sidereal ascendant. Monthly planning reports sample the 15th at 12:00 UTC and expose the sample date and Jupiter/Saturn/Mars houses. This is not an exact ingress or muhurta service. Sign-aspect offsets are listed as Parashari-style traditional aspects, not measured causal effects.
+
+## Numerology guidance
+
+The report maps selected 1–9 core numbers to the app's Indian Ank Jyotish graha correspondence and then to existing curated mantra/yantra entries. Practitioner sources document this convention but also note variations, particularly for 4/Rahu and 7/Ketu:
+- https://udyogjyotish.com/en/numerology
+- https://iskconraichur.com/indian-numerology/
+
+If a mapped graha has no curated mantra/yantra entry, the report explicitly says so and does not invent one. No gemstones, expensive rituals or guaranteed outcomes are prescribed.
+
+## Palmistry guidance
+
+Palm features are manually entered observations. They generate practical reflection prompts from the existing descriptive theme map. No universal ritual remedy is assigned to a palm feature; the app does not infer remedies, health, lifespan, marriage dates or events from palm photographs or observations.
+
+## Interpretation boundaries
+
+Astrology, numerology and palmistry are traditional symbolic systems and are not scientifically validated prediction methods. Cross-domain agreement is not probability or independent scientific corroboration. Use practical evidence, consent and qualified professional advice for consequential decisions.
