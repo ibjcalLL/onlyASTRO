@@ -31,7 +31,7 @@ def _font_for_char(char):
 
 def apply_script_fonts(value):
     """Wrap Unicode script runs while preserving existing Kivy markup."""
-    source = unicodedata.normalize("NFC", str(value or ""))
+    source = normalize_unicode(value)
     output, chunk = [], []
     current = None
 
