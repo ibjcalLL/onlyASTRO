@@ -49,6 +49,13 @@ class NativeNumerologyTests(unittest.TestCase):
         self.assertIn("Native Devanagari/Sanskrit numerology", result)
         self.assertIn("Numerology-specific guidance", result)
 
+    def test_native_script_input_requires_bounded_text(self):
+        from core.native_numerology import calculate_native_script_numerology
+        with self.assertRaises(TypeError):
+            calculate_native_script_numerology(None)
+        with self.assertRaises(ValueError):
+            calculate_native_script_numerology("x" * 257)
+
     def test_invalid_input_is_rejected(self):
         with self.assertRaises(ValueError):
             hebrew_gematria("hello")
