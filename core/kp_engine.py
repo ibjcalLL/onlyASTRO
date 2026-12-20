@@ -144,9 +144,9 @@ def calculate_kp_layer(positions, ascendant_longitude, julian_day=None, *,
     planets.setdefault("Rahu", rahu)
     planets.setdefault("Ketu", norm(rahu + 180.0))
     planetary = {}
-    for name, longitude in planets.items():
-        details = _division_lords(longitude)
-        details.update({"longitude": round(norm(longitude), 6), "sign": sign(longitude)})
+    for name, planet_longitude in planets.items():
+        details = _division_lords(planet_longitude)
+        details.update({"longitude": round(norm(planet_longitude), 6), "sign": sign(planet_longitude)})
         planetary[name] = details
 
     if house_system not in ("equal", "placidus"):
