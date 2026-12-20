@@ -18,6 +18,8 @@ FINGERPRINT_TYPES = ("arch", "tented_arch", "ulnar_loop", "radial_loop", "whorl"
 
 
 def _number(value, name, minimum=0.0, maximum=10.0):
+    if isinstance(value, bool):
+        raise ValueError(name + " must be numeric, not boolean.")
     try:
         result = float(value)
     except (TypeError, ValueError):
