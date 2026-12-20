@@ -177,3 +177,33 @@ def export_pdf(report_text, metadata, output_path, language="en"):
     )
     doc.build(story)
     return output_path
+
+def validate_pdf_artifact(output_path):
+    """Verify the basic container integrity of an exported PDF file.
+
+    This is a fast structural preflight (header and EOF marker), not a full
+    PDF parser, visual-layout test or guarantee that every glyph is shaped.
+    """
+    if not isinstance(output_path, (str, os.PathLike)) or not str(output_path).strip():
+        raise ValueError("A non-empty PDF output path is required.")
+    path = os.fspath(output_path)
+    if not os.path.isfile(path):
+        raise ValueError("PDF output file does not exist.")
+    size = os.path.getsize(path)
+    if size < 16:
+        raise ValueError("PDF output is empty or too small to be a valid document.")
+    with open(path, "rb") as stream:
+        header = stream.read(8)
+        stream.seek(max(0, size - 2048))
+        trailer = stream.read()
+    if not header.startswith(b"%PDF-"):
+        raise ValueError("PDF output is missing the PDF file signature.")
+    if b"%%EOF" not in trailer:
+        raise ValueError("PDF output is missing its end-of-file marker.")
+    return {
+        "valid_container": True,
+        "size_bytes": size,
+        "pdf_version": header[5:8].decode("ascii", errors="replace"),
+        "visual_review_required": True,
+        "text_extraction_review_required": True,
+    }
