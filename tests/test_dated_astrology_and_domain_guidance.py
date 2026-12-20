@@ -58,7 +58,6 @@ class DomainGuidanceTests(unittest.TestCase):
         self.assertIn("Number 1", report)
         self.assertIn("Sun", report)
         self.assertIn("ॐ सूर्याय नमः", report)
-        self.assertIn("Lahiri", report) if False else None
 
     def test_palm_observations_get_practical_guidance_not_invented_rituals(self):
         report = build_domain_remedy_guidance(
