@@ -32,7 +32,6 @@ def _online_lookup(place, timeout=8):
     """Query a fixed HTTPS endpoint and validate the bounded JSON response."""
     params = urlencode({"q": place, "format": "jsonv2", "limit": 1})
     _respect_nominatim_rate_limit()
-    _respect_nominatim_rate_limit()
     connection = http.client.HTTPSConnection(
         NOMINATIM_HOST, timeout=timeout, context=ssl.create_default_context()
     )
@@ -173,6 +172,7 @@ def search_birthplaces_online(query, timeout=8, limit=8):
         "q": query, "format": "jsonv2", "limit": limit,
         "addressdetails": 1, "accept-language": "en",
     })
+    _respect_nominatim_rate_limit()
     connection = http.client.HTTPSConnection(
         NOMINATIM_HOST, timeout=timeout, context=ssl.create_default_context()
     )
@@ -385,7 +385,7 @@ def local_to_utc(date_text, time_text, lat, lon, place,
 
 
 def resolve_birthplace(place, selected=None):
-    """Resolve the exact user-selected online result, or geocode manual text.
+    """Resolve the exact user-selected online result or one unambiguous search match.
 
     A cached candidate is accepted only when its displayed label still exactly
     matches the editable field. This prevents stale coordinates being reused
