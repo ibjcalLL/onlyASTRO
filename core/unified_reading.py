@@ -35,7 +35,7 @@ LABELS = {
         "astro_basis": "Astrology indicators from the simplified chart model:",
         "number_basis": "Numerology outputs are shown as tradition-specific values; they are not classified as objectively good or bad.",
         "palm_basis": "Palmistry records only the features the user selected. An unobserved or skipped feature remains unknown.",
-        "remedy_limit": "Numerology may add a traditional number–planet association where the existing astrology remedy already matches. Palm observations are not converted into planetary remedies because no reliable shared mapping is implemented.",
+        "remedy_limit": "Only Indian Ank Jyotish Moolank/Bhagyank may add a traditional number–graha association to a matching astrology remedy. Hebrew, Greek and Katapayadi totals receive separate textual guidance, not invented planetary remedies. Palm observations are not converted into planetary remedies.",
         "remedy_basis": "Traditional association only; optional devotional practice. Do not spend beyond your means or replace professional advice.",
         "left": "Left hand",
         "right": "Right hand",
