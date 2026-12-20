@@ -75,7 +75,8 @@ def ascendant(jd, lat, lon):
     )))
 def sign(lon): return SIGNS[int(norm(lon)//30)]
 def nak_info(lon):
- span=360/27; idx=int(norm(lon)//span); within=norm(lon)-idx*span; pada=int(within/(span/4))+1
+ from core.dasha_engine import NAKSHATRA_SPAN, nakshatra_index
+ span=NAKSHATRA_SPAN; value=norm(lon); idx=nakshatra_index(value); within=value-idx*span; pada=min(4,int(within/(span/4))+1)
  pos=within/span; total=0; sub=DASHAS[(idx + 8) % 9]
  start = idx % 9
  sequence = DASHAS[start:] + DASHAS[:start]
