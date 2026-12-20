@@ -45,72 +45,84 @@ EXHAUSTIVE_MANTRA_TYPES = [
     {
         "category": "Vaidika (Vedic) Mantras",
         "purpose": "Mokṣa / Ādhyātmika Mantras",
+        "examples": "Representative study texts: Puruṣa Sūkta (पुरुषसूक्तम्) and selected Upaniṣadic mahāvākya recitations. Exact recitation follows the Vedic śākhā and teacher.",
         "scope": "Contemplative Vedic and Upaniṣadic recitation directed toward self-knowledge, inward steadiness and liberation.",
         "procedure": "Study the text and its meaning with a qualified Vedic teacher. Where the passage is śruti recitation, learn its exact chandas, svara and pronunciation from oral instruction; practise seated japa or quiet contemplation only in the form appropriate to that text and one's tradition."
     },
     {
         "category": "Vaidika (Vedic) Mantras",
         "purpose": "Śāntika & Pauṣṭika Mantras",
+        "examples": "Śānti invocation: ॐ द्यौः शान्तिरन्तरिक्षं शान्तिः । (Oṃ Dyauḥ Śāntir Antarikṣaṃ Śāntiḥ). Full text and svara should follow the chosen recension.",
         "scope": "Vedic peace, well-being, health, longevity and nourishment prayers, including appropriate Śānti and Āyuṣya recitations.",
         "procedure": "Choose a passage from a reliable Vedic recension and follow the teacher's rules for time, purity, svara, chandas and any prescribed saṅkalpa or homa. Prayer is complementary spiritual practice, not medical treatment or a guaranteed remedy."
     },
     {
         "category": "Vaidika (Vedic) Mantras",
         "purpose": "Kāmya Mantras",
+        "examples": "Gāyatrī Mantra: ॐ भूर्भुवः स्वः । तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि । धियो यो नः प्रचोदयात् ॥ (Oṃ Bhūr Bhuvaḥ Svaḥ … Dhiyo Yo Naḥ Pracodayāt). Its ritual use depends on tradition and context.",
         "scope": "Vedic prayers associated in particular ritual contexts with a stated, permissible wish or desired benefit.",
         "procedure": "The relevant mantra and rite depend on the specific śrauta or gṛhya source and the stated aim. Do not assemble rites from generic lists; learn the source, eligibility and full procedure from a qualified Vedic ācārya. No result is guaranteed."
     },
     {
         "category": "Vaidika (Vedic) Mantras",
         "purpose": "Ṣaṭkarma Mantras",
+        "examples": "No Vedic mantra is listed as a Ṣaṭkarma example: Ṣaṭkarma is chiefly a specialised Tantric classification.",
         "scope": "Ṣaṭkarma is primarily a later Tantric sixfold classification, not a standard category of Vedic mantra practice.",
         "procedure": "For comparison only: Vedic study may discuss peace or welfare prayers, but it should not relabel them as the six Tantric operations. No coercive, hostile or destructive procedure is provided; consult a scholar for historical distinctions."
     },
     {
         "category": "Tāntrika Mantras",
         "purpose": "Mokṣa / Ādhyātmika Mantras",
+        "examples": "Śrīvidyā Pañcadaśī and Ṣoḍaśī mantra traditions are examples of initiatory practice; the mantra text is intentionally not reproduced because dīkṣā and lineage instruction govern access.",
         "scope": "Mantras used in contemplative sādhana, deity meditation, inner discipline and liberation-oriented practice.",
         "procedure": "Receive the mantra and its nyāsa, dhyāna, japa and meditation instructions from the relevant qualified guru where dīkṣā is prescribed. Observe the lineage's rules for mantra form, count, posture and daily practice; do not improvise bīja combinations."
     },
     {
         "category": "Tāntrika Mantras",
         "purpose": "Śāntika & Pauṣṭika Mantras",
+        "examples": "Mṛtyuñjaya mantra is used in several Shaiva traditions: ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम् । (Oṃ Tryambakaṃ Yajāmahe Sugandhiṃ Puṣṭivardhanam). Context and recitation rules vary.",
         "scope": "Traditional rites seeking pacification, protection, health, longevity, stability or nourishment.",
         "procedure": "Use only a lineage-authorised mantra and a teacher-supervised, non-harmful form of worship. Yantra, mudrā, offerings, japa and homa requirements vary by āgama and tantra. These rites do not replace medical, safety or practical support."
     },
     {
         "category": "Tāntrika Mantras",
         "purpose": "Kāmya Mantras",
+        "examples": "A commonly published devotional example is the Lakṣmī mantra: ॐ श्रीं महालक्ष्म्यै नमः (Oṃ Śrīṃ Mahālakṣmyai Namaḥ). Specific Tantric prayoga is lineage-specific; this is not an instruction for ritual application.",
         "scope": "Mantra practices undertaken with a specific, ethically permissible devotional intention or desired boon.",
         "procedure": "A qualified lineage teacher should establish suitability, dīkṣā requirements, saṅkalpa, mantra, count, observances and completion practice. Keep intentions non-coercive and respect the autonomy of others; outcomes are not assured."
     },
     {
         "category": "Tāntrika Mantras",
         "purpose": "Ṣaṭkarma Mantras",
+        "examples": "No operational mantra is provided. The six labels are Śānti, Vaśīkaraṇa, Stambhana, Vidveṣaṇa, Uccāṭana and Māraṇa; use this row for historical classification only.",
         "scope": "The traditional six labels are Śānti (pacification), Vaśīkaraṇa (attraction or influence), Stambhana (stopping), Vidveṣaṇa (creating division), Uccāṭana (driving away) and Māraṇa (destruction).",
         "procedure": "This is a specialised and textually varied Tantric classification, not a general household chanting routine. For safe study, compare definitions and historical context with a qualified scholar or lineage-holder. No operational instructions, target-selection, coercive rites or harmful applications are given."
     },
     {
         "category": "Paurāṇika Mantras",
         "purpose": "Mokṣa / Ādhyātmika Mantras",
+        "examples": "Oṃ Namo Nārāyaṇāya (ॐ नमो नारायणाय); Oṃ Namaḥ Śivāya (ॐ नमः शिवाय). Devotional nāma-mantras used for remembrance and bhakti.",
         "scope": "Devotional name-mantras and prayers to Viṣṇu, Śiva, Devī and other deities, used to cultivate bhakti, remembrance and inward focus.",
         "procedure": "Select a well-attested nāma-mantra or prayer from a trusted Purāṇic or devotional source. Sit comfortably, recite with attention and reflect on its meaning; use a mālā or a count only if it is part of one's custom."
     },
     {
         "category": "Paurāṇika Mantras",
         "purpose": "Śāntika & Pauṣṭika Mantras",
+        "examples": "Sarve Bhavantu Sukhinah: ॐ सर्वे भवन्तु सुखिनः । सर्वे सन्तु निरामयाः । (Oṃ Sarve Bhavantu Sukhinah; Sarve Santu Nirāmayāḥ).",
         "scope": "Devotional prayers for peace, protection, well-being, longevity and auspiciousness, including prayers to the Navagrahas in Purāṇic traditions.",
         "procedure": "Follow a recognised stotra, nāma or vrata tradition, with simple offerings where customary. Keep the practice accessible and non-harmful; do not promise healing or planetary outcomes, and seek appropriate professional care when needed."
     },
     {
         "category": "Paurāṇika Mantras",
         "purpose": "Kāmya Mantras",
+        "examples": "Mahalakṣmī nāma-mantra: ॐ श्रीं महालक्ष्म्यै नमः (Oṃ Śrīṃ Mahālakṣmyai Namaḥ); Kubera prayer traditions also appear in devotional observances. No result is guaranteed.",
         "scope": "Devotional recitations associated with a permissible personal prayer, vrata or festival observance.",
         "procedure": "Choose a source-based prayer, make a respectful and ethical intention, and follow the vrata or worship observance as described by a reliable tradition. Avoid vows that endanger health or finances; results are not guaranteed."
     },
     {
         "category": "Paurāṇika Mantras",
         "purpose": "Ṣaṭkarma Mantras",
+        "examples": "No Paurāṇika Ṣaṭkarma mantra is listed: the sixfold classification is not a standard Purāṇic grouping.",
         "scope": "Ṣaṭkarma is not ordinarily a standard Paurāṇika mantra grouping; the sixfold list belongs chiefly to specialised Tantric classifications.",
         "procedure": "This row is included to complete the requested comparison matrix, not to imply a canonical Purāṇic rite. Study textual history and differences with a qualified scholar. No instructions for attraction, immobilisation, estrangement, expulsion or destruction are provided."
     },
