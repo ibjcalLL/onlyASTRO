@@ -146,7 +146,7 @@ def calculate_kp_layer(positions, ascendant_longitude, julian_day=None):
         "cusp_lords": cusps,
         "significators": significators,
         "significator_evidence": evidence,
-        "ruling_planets": calculate_ruling_planets(julian_day or 2451545.0, ascendant_longitude, planets.get("Moon", 0.0)),
+        "ruling_planets": calculate_ruling_planets(2451545.0 if julian_day is None else julian_day, ascendant_longitude, planets.get("Moon")),
         "method": "KP-inspired Vimshottari star/sub/sub-sub divisions; equal-house cusps.",
         "limitations": (
             "Approximate planetary longitudes; mean node; equal-house cusps rather than "
