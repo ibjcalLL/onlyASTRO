@@ -161,7 +161,7 @@ def calculate_chart(birth_utc,latitude,longitude):
  dasha_timeline = calculate_vimshottari_timeline(
      sid["Moon"], birth_utc, datetime.now(timezone.utc)
  )
- dasha_index = nak_index = dasha_timeline["nakshatra_index_1_based"] - 1
+ dasha_index = dasha_timeline["nakshatra_index_1_based"] - 1
  dasha_balance = dasha_timeline["birth_balance_years"]
  dasha_sequence = [DASHAS[(dasha_index+i)%9] for i in range(9)]
  vargas = __import__("core.divisional_charts", fromlist=["calculate_divisional_charts"]).calculate_divisional_charts(sid)
@@ -173,7 +173,6 @@ def calculate_chart(birth_utc,latitude,longitude):
  systems={
  "Vedic (Sidereal)":{"ascendant":sign(asc_s),"moon_sign":sign(sid["Moon"]),"nakshatra":nk,"pada":pada,"positions":sid,"strengths":_scores(sid,asc_s)},
  "Western (Tropical)":{"ascendant":sign(asc_t),"sun_sign":sign(trop["Sun"]),"moon_sign":sign(trop["Moon"]),"positions":trop,"strengths":_scores(trop,asc_t)},
- "KP-inspired":{"nakshatra":nk,"nakshatra_lord":nlord,"sub_lord":sub,"moon_sign":sign(sid["Moon"]),"note":"Simplified star/sub-lord layer; not a complete KP cusp chart."},
  "Jaimini-inspired":__import__("core.jaimini_engine", fromlist=["calculate_jaimini_layer"]).calculate_jaimini_layer(sid, asc_s),
  "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"timeline":dasha_timeline,"note":"Date-based Vimshottari Mahadasha and Antardasha timeline; 365.2425-day dasha year convention is stated in the timeline."},
  "Numerology":{"life_path":life,"birth_number":bn},
