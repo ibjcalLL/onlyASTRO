@@ -31,3 +31,26 @@ class NativeNumerologyReferenceAuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_hebrew_published_value_examples_are_stable(self):
+        from core.native_numerology import hebrew_gematria
+        standard = hebrew_gematria("אבג")
+        final_standard = hebrew_gematria("מלך")
+        final_gadol = hebrew_gematria("מלך", final_letter_mode="gadol")
+        self.assertEqual(standard["total"], 6)
+        self.assertEqual(final_standard["total"], 90)
+        self.assertEqual(final_gadol["total"], 570)
+
+    def test_greek_value_examples_and_diacritics_are_stable(self):
+        from core.native_numerology import greek_isopsephy
+        plain = greek_isopsephy("ΑΒΓ")
+        accented = greek_isopsephy("Άλφα")
+        self.assertEqual(plain["total"], 6)
+        self.assertEqual(accented["total"], 531)
+
+    def test_katapayadi_right_to_left_example_is_stable(self):
+        from core.native_numerology import katapayadi_value
+        result = katapayadi_value("कखग", "devanagari")
+        self.assertEqual(result["digits_in_reading_order"], [1, 2, 3])
+        self.assertEqual(result["encoded_number"], 321)
+
