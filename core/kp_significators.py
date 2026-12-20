@@ -31,15 +31,24 @@ def build_significator_evidence(planetary_lords, significators, cusp_lords):
         direct_occupied = ([int(direct["occupied_house"])]
                            if direct.get("occupied_house") is not None else [])
         direct_owned = sorted(int(h) for h in direct.get("owned_houses", ()))
+        sub_sub_lord = planetary_lords[planet].get("sub_sub_lord")
+        sub_sub_planets = [sub_sub_lord] if sub_sub_lord in significators else []
+        sub_sub_occupied, sub_sub_owned = houses_for(sub_sub_planets)
         planetary[planet] = {
             "direct_occupied_houses": direct_occupied,
             "direct_owned_houses": direct_owned,
             "nakshatra_lord": planetary_lords[planet].get("nakshatra_lord"),
             "sub_lord": planetary_lords[planet].get("sub_lord"),
+            "sub_sub_lord": sub_sub_lord,
             "planets_in_this_planet_star": star_planets,
             "star_occupancy_houses": star_occupied,
             "star_ownership_houses": star_owned,
-            "evidence_house_union": sorted(set(direct_occupied + direct_owned + star_occupied + star_owned)),
+            "sub_sub_lord_occupied_houses": sub_sub_occupied,
+            "sub_sub_lord_owned_houses": sub_sub_owned,
+            "evidence_house_union": sorted(set(
+                direct_occupied + direct_owned + star_occupied + star_owned
+                + sub_sub_occupied + sub_sub_owned
+            )),
         }
 
     cusps = []
@@ -53,6 +62,15 @@ def build_significator_evidence(planetary_lords, significators, cusp_lords):
         sub_occupied = ([int(sub_row["occupied_house"])]
                         if sub_row.get("occupied_house") is not None else [])
         sub_owned = sorted(int(h) for h in sub_row.get("owned_houses", ()))
+        sub_sub_lord = cusp.get("sub_sub_lord")
+        sub_sub_details = planetary_lords.get(sub_sub_lord, {})
+        sub_sub_row = significators.get(sub_sub_lord, {})
+        sub_sub_star_lord = sub_sub_details.get("nakshatra_lord")
+        sub_sub_star_planets = [sub_sub_star_lord] if sub_sub_star_lord in significators else []
+        sub_sub_star_occupied, sub_sub_star_owned = houses_for(sub_sub_star_planets)
+        sub_sub_occupied = ([int(sub_sub_row["occupied_house"])]
+                            if sub_sub_row.get("occupied_house") is not None else [])
+        sub_sub_owned = sorted(int(h) for h in sub_sub_row.get("owned_houses", ()))
         cusps.append({
             "house": int(cusp["house"]),
             "cusp_longitude": float(cusp["longitude"]),
@@ -64,7 +82,18 @@ def build_significator_evidence(planetary_lords, significators, cusp_lords):
             "planets_in_sub_lord_star": star_planets,
             "star_occupied_houses": star_occupied,
             "star_owned_houses": star_owned,
-            "linked_houses": sorted(set(sub_occupied + sub_owned + star_occupied + star_owned)),
+            "cusp_sub_sub_lord": sub_sub_lord,
+            "sub_sub_lord_star_lord": sub_sub_star_lord,
+            "sub_sub_lord_occupied_houses": sub_sub_occupied,
+            "sub_sub_lord_owned_houses": sub_sub_owned,
+            "planets_in_sub_sub_lord_star": sub_sub_star_planets,
+            "sub_sub_star_occupied_houses": sub_sub_star_occupied,
+            "sub_sub_star_owned_houses": sub_sub_star_owned,
+            "linked_houses": sorted(set(
+                sub_occupied + sub_owned + star_occupied + star_owned
+                + sub_sub_occupied + sub_sub_owned
+                + sub_sub_star_occupied + sub_sub_star_owned
+            )),
         })
     return {
         "planetary": planetary,
@@ -72,7 +101,8 @@ def build_significator_evidence(planetary_lords, significators, cusp_lords):
         "method": "Traceable direct occupancy/ownership and nakshatra-star occupancy/ownership evidence.",
         "limitations": [
             "House ownership and occupancy inherit the current equal-house sign-ruler approximation.",
-            "This evidence table does not implement Placidus KP cusps or a universally agreed event-judgement hierarchy.",
+            "Sub-sub-lord evidence is included when supplied by the upstream KP calculation; missing sub-sub-lords are not inferred.",
+            "This evidence table does not implement a universally agreed event-judgement hierarchy.",
             "Use it as calculation provenance, not as a deterministic prediction or certified full-KP result.",
         ],
     }
