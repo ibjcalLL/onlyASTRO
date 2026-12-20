@@ -27,7 +27,10 @@ def test_calendar_factors_can_complete_pipeline_only_with_all_other_factors():
     convention = "named calendar tradition"
     calculations = {
         "natonnata_bala": calculate_natonnata_bala(12, convention=convention),
-        "paksha_bala": calculate_paksha_bala(90, "benefic", convention=convention),
+        "paksha_bala": calculate_paksha_bala(
+            90, {planet: planet in {"Sun", "Moon", "Mercury", "Jupiter", "Venus"} for planet in PLANETS},
+            convention=convention,
+        ),
         "tribhaga_bala": calculate_tribhaga_bala("Sun", convention=convention),
         "varsha_bala": calculate_varsha_bala("Sun", convention=convention),
         "masa_bala": calculate_masa_bala("Moon", convention=convention),
