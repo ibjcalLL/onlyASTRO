@@ -23,7 +23,23 @@ HEBREW_VALUES = {"A":1,"B":2,"G":3,"D":4,"H":5,"W":6,"Z":7,"X":8,
                  "O":70,"P":80,"C":90,"Q":100,"R":200,"F":300,"V":400}
 
 def _letters(value):
-    return re.sub(r"[^A-Z]", "", str(value or "").upper())
+    if not isinstance(value, str):
+        raise TypeError("Numerology name must be text.")
+    if len(value) > 256:
+        raise ValueError("Numerology name must not exceed 256 characters.")
+    return re.sub(r"[^A-Z]", "", value.upper())
+
+
+def _validated_date(value, field_name):
+    """Accept a date object or strict ISO date text; reject implicit coercion."""
+    if isinstance(value, str):
+        try:
+            value = date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError(field_name + " must use YYYY-MM-DD format.") from exc
+    if not isinstance(value, date) or hasattr(value, "hour"):
+        raise TypeError(field_name + " must be a date or YYYY-MM-DD text.")
+    return value
 
 def _reduce(n, keep_masters=True):
     n = abs(int(n))
@@ -39,8 +55,8 @@ def _lo_shu_digits(birth_date):
 
 def calculate_numerology(name, birth_date, reference_date=None):
     """Return six distinct tradition-labelled calculations and their inputs."""
-    if isinstance(birth_date, str):
-        birth_date = date.fromisoformat(birth_date)
+    birth_date = _validated_date(birth_date, "birth_date")
+    reference_date = date.today() if reference_date is None else _validated_date(reference_date, "reference_date")
     letters = _letters(name)
     digits = _lo_shu_digits(birth_date)
     life_total = sum(int(x) for x in birth_date.strftime("%Y%m%d"))
@@ -68,7 +84,6 @@ def calculate_numerology(name, birth_date, reference_date=None):
     challenge_2 = abs(day_root - year_root)
     challenge_3 = abs(challenge_1 - challenge_2)
     challenge_4 = abs(month_root - year_root)
-    reference_date = reference_date or date.today()
     personal_year = _reduce(month_root + day_root + _reduce(sum(int(ch) for ch in str(reference_date.year))))
     personal_month = _reduce(personal_year + reference_date.month)
     personal_day = _reduce(personal_month + reference_date.day)
