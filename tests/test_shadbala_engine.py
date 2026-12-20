@@ -281,3 +281,81 @@ def test_partial_sthana_bala_rejects_invalid_chart_inputs():
     }
     with pytest.raises(ValueError, match="finite"):
         calculate_partial_sthana_bala(positions, 0.0)
+
+
+
+@pytest.mark.parametrize(
+    "planet,longitude,expected_rasi,expected_navamsa,expected_total",
+    [
+        ("Sun", 0.0, 15.0, 15.0, 30.0),       # Aries, Aries D9
+        ("Moon", 30.0, 15.0, 15.0, 30.0),     # Taurus, Taurus D9
+        ("Mars", 30.0, 0.0, 0.0, 0.0),        # Mars seeks odd signs
+        ("Venus", 0.0, 0.0, 0.0, 0.0),        # Venus seeks even signs
+    ],
+)
+def test_ojhayugma_bala_checks_rasi_and_navamsa_parity(
+    planet, longitude, expected_rasi, expected_navamsa, expected_total
+):
+    from core.shadbala_engine import (
+        EXALTATION_LONGITUDES,
+        calculate_ojhayugma_bala,
+    )
+
+    positions = dict(EXALTATION_LONGITUDES)
+    positions[planet] = longitude
+    result = calculate_ojhayugma_bala(positions)[planet]
+    assert result["rasi_virupas"] == expected_rasi
+    assert result["navamsa_virupas"] == expected_navamsa
+    assert result["virupas"] == expected_total
+    assert result["rupas"] == round(expected_total / 60.0, 4)
+
+
+def test_ojhayugma_bala_derives_navamsa_across_sign_boundaries():
+    from core.shadbala_engine import calculate_ojhayugma_bala, EXALTATION_LONGITUDES
+
+    positions = dict(EXALTATION_LONGITUDES)
+    positions["Sun"] = 3.3333333333
+    result = calculate_ojhayugma_bala(positions)["Sun"]
+    assert result["navamsa_sign_index"] == 1
+    assert result["navamsa_parity"] == "even"
+    assert result["navamsa_virupas"] == 0.0
+
+
+def test_ojhayugma_bala_rejects_missing_or_invalid_longitudes():
+    from core.shadbala_engine import calculate_ojhayugma_bala
+
+    with pytest.raises(ValueError, match="missing planets"):
+        calculate_ojhayugma_bala({"Sun": 10.0})
+    positions = {
+        "Sun": 10.0, "Moon": 20.0, "Mars": 30.0, "Mercury": 40.0,
+        "Jupiter": 50.0, "Venus": 60.0, "Saturn": float("nan"),
+    }
+    with pytest.raises(ValueError, match="finite"):
+        calculate_ojhayugma_bala(positions)
+
+
+def test_partial_sthana_bala_includes_ojhayugma_and_marks_remaining_gaps():
+    from core.shadbala_engine import (
+        EXALTATION_LONGITUDES,
+        calculate_partial_sthana_bala,
+        calculate_ojhayugma_bala,
+        calculate_kendra_bala,
+        calculate_uchcha_bala,
+    )
+
+    positions = dict(EXALTATION_LONGITUDES)
+    result = calculate_partial_sthana_bala(positions, 0.0)
+    assert result["included_subcomponents"] == [
+        "uchcha_bala", "kendradi_bala", "ojhayugma_bala"
+    ]
+    assert result["missing_subcomponents"] == [
+        "saptavargaja_bala", "drekkana_bala"
+    ]
+    for planet, row in result["planets"].items():
+        expected = (
+            calculate_uchcha_bala(positions)[planet]["virupas"]
+            + calculate_kendra_bala(positions, 0.0)[planet]["virupas"]
+            + calculate_ojhayugma_bala(positions)[planet]["virupas"]
+        )
+        assert row["partial_sthana_bala_virupas"] == round(expected, 4)
+        assert row["ojhayugma_bala_virupas"] == calculate_ojhayugma_bala(positions)[planet]["virupas"]
