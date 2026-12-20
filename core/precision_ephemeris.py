@@ -5,7 +5,7 @@ implementation has no third-party runtime dependencies. Its documented
 accuracy target is approximately one arcminute; it is not a JPL DE kernel.
 """
 from datetime import datetime, timedelta, timezone
-from math import isfinite
+from math import isfinite, sin, cos, radians, degrees, atan2
 
 import astronomy
 
@@ -24,7 +24,6 @@ PLANET_BODIES = {
 
 def _validated_julian_day(jd):
     """Return a finite Julian Day in the supported range or fail explicitly."""
-    # bool is a subclass of int in Python, but True/False are never valid dates.
     if isinstance(jd, bool) or not isinstance(jd, (int, float)):
         raise TypeError("Julian day must be a real numeric value, not a boolean.")
     value = float(jd)
@@ -107,13 +106,51 @@ def mean_lunar_node_longitude(jd):
     return omega % 360.0
 
 
-def planetary_longitudes(jd):
+def _moon_ecliptic_cartesian(jd):
+    """Return the geocentric Moon vector in ecliptic-of-date Cartesian units."""
+    spherical = astronomy.EclipticGeoMoon(_time_from_julian_day(jd))
+    lon = radians(spherical.lon)
+    lat = radians(spherical.lat)
+    distance = float(spherical.dist)
+    return (
+        distance * cos(lat) * cos(lon),
+        distance * cos(lat) * sin(lon),
+        distance * sin(lat),
+    )
+
+
+def true_lunar_node_longitude(jd):
+    """Estimate the true/osculating ascending node from the Moon's orbital plane.
+
+    The instantaneous orbital normal is r × v. A centred finite difference of
+    Astronomy Engine's geocentric ecliptic-of-date lunar vectors estimates v;
+    the ascending-node direction is atan2(h_x, -h_y). This is a numerical
+    osculating-node estimate, not a JPL-kernel or Swiss-Ephemeris equivalent.
+    """
+    jd = _validated_julian_day(jd)
+    step_days = 0.01
+    before = _moon_ecliptic_cartesian(jd - step_days)
+    after = _moon_ecliptic_cartesian(jd + step_days)
+    velocity = tuple((b - a) / (2.0 * step_days) for a, b in zip(before, after))
+    rx, ry, rz = _moon_ecliptic_cartesian(jd)
+    vx, vy, vz = velocity
+    hx = ry * vz - rz * vy
+    hy = rz * vx - rx * vz
+    if not isfinite(hx) or not isfinite(hy) or (abs(hx) + abs(hy)) < 1e-15:
+        raise ArithmeticError("Could not determine the instantaneous lunar orbital plane.")
+    return degrees(atan2(hx, -hy)) % 360.0
+
+
+def planetary_longitudes(jd, *, node_mode="mean"):
     """Return apparent geocentric ecliptic-of-date longitudes in degrees.
 
-    The Sun and Moon use dedicated apparent/geocentric routines. Planet
-    vectors are geocentric and transformed to the ecliptic of date. Rahu/Ketu
-    are explicitly the mean lunar nodes, not true/osculating nodes.
+    node_mode is 'mean' (the backwards-compatible default) or 'true'. The
+    true option estimates the osculating node from the instantaneous lunar
+    orbital plane. Rahu is the ascending node; Ketu is exactly opposite.
     """
+    jd = _validated_julian_day(jd)
+    if node_mode not in ("mean", "true"):
+        raise ValueError("node_mode must be either 'mean' or 'true'.")
     time = _time_from_julian_day(jd)
     positions = {
         "Sun": astronomy.SunPosition(time).elon,
@@ -123,7 +160,8 @@ def planetary_longitudes(jd):
         vector = astronomy.GeoVector(body, time, True)
         positions[name] = astronomy.Ecliptic(vector).elon
 
-    rahu = mean_lunar_node_longitude(jd)
+    rahu = (mean_lunar_node_longitude(jd) if node_mode == "mean"
+            else true_lunar_node_longitude(jd))
     positions["Rahu"] = rahu
     positions["Ketu"] = (rahu + 180.0) % 360.0
     return {name: _normalize_longitude(value, name) for name, value in positions.items()}
