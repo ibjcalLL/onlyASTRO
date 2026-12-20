@@ -2142,7 +2142,7 @@ class JyotiSangamApp(App):
             elif reading_type == "Numerology":
                 section = build_numerology_report(numerology, code)
             else:
-                section = build_palmistry_report(palm_inputs, code)
+                section = build_palmistry_report(palm_inputs, code, {"left": data.get("left_palm_photo"), "right": data.get("right_palm_photo")})
 
             if reading_type == "Comparative Integrated Predictions":
                 section = build_special_comparative_report(
