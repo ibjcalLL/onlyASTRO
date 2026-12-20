@@ -35,6 +35,16 @@ def _validated_julian_day(jd):
     return value
 
 
+def _normalize_longitude(value, body="Planet"):
+    """Validate and normalize a computed ecliptic longitude."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(body + " longitude must be numeric.")
+    value = float(value)
+    if not isfinite(value):
+        raise ArithmeticError(body + " longitude calculation returned a non-finite value.")
+    return value % 360.0
+
+
 def _time_from_julian_day(jd):
     """Convert the app's UTC Julian Day convention to Astronomy Engine Time."""
     jd = _validated_julian_day(jd)
@@ -82,4 +92,4 @@ def planetary_longitudes(jd):
     rahu = mean_lunar_node_longitude(jd)
     positions["Rahu"] = rahu
     positions["Ketu"] = (rahu + 180.0) % 360.0
-    return {name: value % 360.0 for name, value in positions.items()}
+    return {name: _normalize_longitude(value, name) for name, value in positions.items()}
