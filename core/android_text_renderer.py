@@ -225,19 +225,54 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
 
 
 def split_markup_pages(markup_text, max_chars=4200):
-    """Split a long report at paragraph boundaries to stay below GPU texture limits."""
+    """Split reports at paragraph/word boundaries with a hard per-page budget."""
+    if not isinstance(max_chars, int) or isinstance(max_chars, bool) or max_chars < 1:
+        raise ValueError("max_chars must be a positive integer.")
     pages = []
-    lines = str(markup_text or "").splitlines()
     current = []
     current_size = 0
-    for line in lines:
-        line_size = len(line) + 1
-        if current and current_size + line_size > max_chars:
-            pages.append("\n".join(current))
+
+    def flush():
+        nonlocal current, current_size
+        if current:
+            pages.append("\\n".join(current))
             current = []
             current_size = 0
-        current.append(line)
-        current_size += line_size
-    if current or not pages:
-        pages.append("\n".join(current))
-    return pages
+
+    for paragraph in str(markup_text or "").splitlines():
+        # Preserve blank paragraph boundaries without allowing one very long
+        # unbroken line to create an oversized Android bitmap.
+        words = paragraph.split(" ")
+        chunks = []
+        chunk = ""
+        for word in words:
+            candidate = word if not chunk else chunk + " " + word
+            if len(candidate) <= max_chars:
+                chunk = candidate
+                continue
+            if chunk:
+                chunks.append(chunk)
+                chunk = ""
+            while len(word) > max_chars:
+                chunks.append(word[:max_chars])
+                word = word[max_chars:]
+            chunk = word
+        if chunk or not chunks:
+            chunks.append(chunk)
+
+        for line in chunks:
+            line_size = len(line) + 1
+            if current and current_size + line_size > max_chars:
+                flush()
+            # A chunk can equal max_chars; the newline accounting is kept
+            # conservative by accepting it as a single bounded page.
+            if line_size > max_chars and not current:
+                line = line[:max_chars]
+                line_size = len(line)
+            current.append(line)
+            current_size += line_size
+        if paragraph == "":
+            current.append("")
+            current_size += 1
+    flush()
+    return pages or [""]
