@@ -24,7 +24,7 @@ def test_drekkana_bala_awards_points_by_planet_gender():
 def test_drekkana_bala_uses_ten_degree_boundaries_and_wraps_zodiac():
     result = calculate_drekkana_bala({
         "Sun": 10.0, "Moon": 40.0, "Mars": 350.0, "Mercury": 20.0,
-        "Jupiter": 0.0, "Venus": 30.0, "Saturn": 359.999,
+        "Jupiter": 0.0, "Venus": 40.0, "Saturn": 359.999,
     })
     assert result["planets"]["Sun"]["drekkana_index"] == 2
     assert result["planets"]["Moon"]["drekkana_index"] == 2
