@@ -11,26 +11,29 @@ class OnlineLocationPolicyTests(unittest.TestCase):
     def test_app_uses_single_birthplace_lookup_path(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         self.assertNotIn("location_mode", app)
-        self.assertIn('resolve_birthplace(data.get("place", ""))', app)
-        self.assertIn("Online birthplace lookup is enabled.", app)
+        self.assertIn('data.get("place", ""), selected=data.get("birthplace_selection")', app)
+        self.assertIn("Find and Select Birthplace Online", app)
+        self.assertNotIn("current_location_btn", app)
+        self.assertNotIn("reverse_geocode", app)
 
     def test_resolver_has_no_mode_switch_or_fallback_argument(self):
-        self.assertEqual(tuple(inspect.signature(resolve_birthplace).parameters), ("place",))
+        self.assertEqual(tuple(inspect.signature(resolve_birthplace).parameters), ("place", "selected"))
         places = (ROOT / "core" / "places.py").read_text(encoding="utf-8")
         resolver = places.split("def resolve_birthplace(", 1)[1]
-        self.assertIn("return geocode(place)", resolver)
+        self.assertIn("search_birthplaces_online(place, limit=8)", resolver)
+        self.assertIn("More than one place matches", resolver)
 
     def test_birthplace_is_single_active_input_and_location_is_gps_only(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         places = (ROOT / "core" / "places.py").read_text(encoding="utf-8")
         spec = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "android.yml").read_text(encoding="utf-8")
-        self.assertIn('self.birthplace_lookup_btn.bind(on_press=self.verify_birthplace)', app)
-        self.assertIn('providers = ("gps",) if manager.isProviderEnabled("gps") else ()', app)
-        self.assertNotIn('ACCESS_COARSE_LOCATION', app + spec)
-        self.assertIn('ACCESS_COARSE_LOCATION', workflow)
-        self.assertIn('Coarse/mobile-network location permission must not be present.', workflow)
-        self.assertNotIn('provider in ("gps", "network")', app)
+        self.assertIn("Find and Select Birthplace Online", app)
+        self.assertNotIn("ACCESS_FINE_LOCATION", app + spec + workflow)
+        self.assertNotIn("ACCESS_COARSE_LOCATION", app + spec + workflow)
+        self.assertNotIn("ACCESS_BACKGROUND_LOCATION", app + spec + workflow)
+        self.assertNotIn("reverse_geocode", app + places)
+        self.assertNotIn("current_location_btn", app)
         self.assertNotIn('birthplace_state', app)
         self.assertNotIn('birthplace_district', app)
         self.assertNotIn('list_indian_birthplace_states', places)
@@ -39,7 +42,7 @@ class OnlineLocationPolicyTests(unittest.TestCase):
         # not a State -> District cascade; online geocoding remains explicit.
         self.assertIn('def list_indian_birthplaces(query="", limit=100):', places)
         self.assertIn('ORDER BY place_name COLLATE NOCASE', places)
-        self.assertIn('return geocode(place)', places)
+        self.assertIn('search_birthplaces_online(place, limit=8)', places)
 
     def test_report_scope_options_are_explicit_and_wired(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
