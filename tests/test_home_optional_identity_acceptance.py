@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-def test_identity_is_optional_and_has_non-disclosure_choice():
+def test_identity_is_optional_and_has_non_disclosure_choice():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert 'Gender / identity (optional)' in source
     assert '"Prefer not to say"' in source
