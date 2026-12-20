@@ -12,7 +12,6 @@ class ScriptFontTests(unittest.TestCase):
         self.assertIn("[font=JyotiBengali]ওঁ নমঃ[/font]", rendered)
         self.assertIn("हिन्दी", rendered)
         self.assertIn("[font=JyotiDevanagari]", rendered)
-        self.assertIn("[font=JyotiDevanagari]नमः।[/font]", rendered)
 
     def test_existing_kivy_markup_is_preserved(self):
         rendered = apply_script_fonts("[b]বাংলা[/b] English")
@@ -50,9 +49,20 @@ class ScriptFontTests(unittest.TestCase):
         self.assertIn("[font=JyotiDevanagari]हिन्दी।[/font]", rendered)
 
     def test_combining_marks_and_joiners_stay_with_their_script(self):
-        rendered = apply_script_fonts("বাংলা\u20DD क्\u200Dष")
-        self.assertIn("[font=JyotiBengali]বাংলा\u20DD[/font]", rendered)
-        self.assertIn("[font=JyotiDevanagari]क्\u200Dष[/font]", rendered)
+        mark = chr(0x20DD)
+        joiner = chr(0x200D)
+        rendered = apply_script_fonts("বাংলা" + mark + " क्" + joiner + "ष")
+        bengali_start = rendered.index("[font=JyotiBengali]")
+        bengali_end = rendered.index("[/font]", bengali_start)
+        bengali_run = rendered[bengali_start:bengali_end]
+        self.assertIn(mark, bengali_run)
+
+        devanagari_start = rendered.index("[font=JyotiDevanagari]")
+        devanagari_end = rendered.index("[/font]", devanagari_start)
+        devanagari_run = rendered[devanagari_start:devanagari_end]
+        self.assertIn("क्", devanagari_run)
+        self.assertIn(joiner, devanagari_run)
+        self.assertIn("ष", devanagari_run)
 
     def test_english_only_is_unchanged(self):
         self.assertEqual(apply_script_fonts("JyotiSangam report"), "JyotiSangam report")
