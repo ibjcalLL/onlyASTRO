@@ -113,8 +113,29 @@ def _division_lords(longitude, depth=3):
     return result
 
 
-def calculate_kp_layer(positions, ascendant_longitude, julian_day=None):
-    """Calculate planetary and equal-house cusp KP layers with traceable limits."""
+def _house_from_cusps(longitude, cusps):
+    """Return the 1-based house containing a sidereal longitude."""
+    lon = norm(longitude)
+    ordered = [norm(cusps[index]) for index in range(1, 13)]
+    for index, cusp in enumerate(ordered):
+        following = ordered[(index + 1) % 12]
+        span = (following - cusp) % 360.0
+        offset = (lon - cusp) % 360.0
+        if span > 0.0 and offset < span:
+            return index + 1
+    # Exact cusp boundary belongs to the house beginning at that cusp.
+    distances = [(norm(lon - cusp), index + 1) for index, cusp in enumerate(ordered)]
+    return min(distances)[1]
+
+
+def calculate_kp_layer(positions, ascendant_longitude, julian_day=None, *,
+                       house_system="equal", latitude=None, longitude=None,
+                       ayanamsa_degrees=None):
+    """Calculate KP star/sub lords with an explicit equal or Placidus cusp system.
+
+    Equal-house behavior remains the backward-compatible default. Placidus
+    requires the birth JD, geographic coordinates and tropical-to-sidereal
+    ayanamsha so that tropical cusps are converted to the chart's sidereal frame.
     planets = dict(positions)
     # Mean lunar node; Ketu is exactly opposite Rahu in this simplified layer.
     # The node is intentionally marked mean-node/approximate.
@@ -127,18 +148,41 @@ def calculate_kp_layer(positions, ascendant_longitude, julian_day=None):
         details.update({"longitude": round(norm(longitude), 6), "sign": sign(longitude)})
         planetary[name] = details
 
+    if house_system not in ("equal", "placidus"):
+        raise ValueError("house_system must be 'equal' or 'placidus'.")
+    if house_system == "placidus":
+        if julian_day is None or latitude is None or longitude is None or ayanamsa_degrees is None:
+            raise ValueError(
+                "Placidus KP cusps require julian_day, latitude, longitude and ayanamsa_degrees."
+            )
+        from core.house_systems import placidus_house_cusps
+        tropical_cusps = placidus_house_cusps(julian_day, latitude, longitude)
+        cusp_positions = {
+            house: norm(value - float(ayanamsa_degrees))
+            for house, value in tropical_cusps.items()
+        }
+    else:
+        cusp_positions = {
+            house: norm(ascendant_longitude + (house - 1) * 30.0)
+            for house in range(1, 13)
+        }
+
     cusps = []
     for house in range(1, 13):
-        cusp_lon = norm(ascendant_longitude + (house - 1) * 30.0)
+        cusp_lon = cusp_positions[house]
         details = _division_lords(cusp_lon)
         details.update({"house": house, "longitude": round(cusp_lon, 6), "sign": sign(cusp_lon)})
         cusps.append(details)
 
     # KP-style planet significators: occupancy first, then ownership.
-    # Equal-house cusp signs are used as transparent approximate house rulers.
+    # In Placidus mode occupancy is determined by the actual adjacent cusp arcs.
     significators = {}
     for planet, longitude in planets.items():
-        occupied = min(12, int(norm(longitude - ascendant_longitude) // 30) + 1)
+        occupied = (
+            _house_from_cusps(longitude, cusp_positions)
+            if house_system == "placidus"
+            else min(12, int(norm(longitude - ascendant_longitude) // 30) + 1)
+        )
         owned = [c["house"] for c in cusps if SIGN_RULERS[c["sign"]] == planet]
         significators[planet] = {
             "occupied_house": occupied,
@@ -154,10 +198,16 @@ def calculate_kp_layer(positions, ascendant_longitude, julian_day=None):
         "significators": significators,
         "significator_evidence": evidence,
         "ruling_planets": calculate_ruling_planets(2451545.0 if julian_day is None else julian_day, ascendant_longitude, planets.get("Moon")),
-        "method": "KP-inspired Vimshottari star/sub/sub-sub divisions; equal-house cusps.",
+        "house_system": house_system,
+        "method": (
+            "KP-inspired Vimshottari star/sub/sub-sub divisions; "
+            + ("Placidus cusps converted from tropical to sidereal." if house_system == "placidus"
+               else "equal-house cusps.")
+        ),
         "limitations": (
-            "Approximate planetary longitudes; mean node; equal-house cusps rather than "
-            "Placidus KP cusps. Verify boundary-sensitive results with a precision ephemeris."
+            "Approximate planetary longitudes and mean node remain. Placidus mode "
+            "integrates the app's temporal semi-arc cusp solver but still requires "
+            "independent external cusp fixtures and boundary validation."
         ),
     }
 
