@@ -91,8 +91,10 @@ def calculate_numerology(name, birth_date, reference_date=None):
     weekday = birth_date.strftime("%A")
     result = {
         "Pythagorean": {
-            "life_path": _reduce(life_total), "expression": _reduce(pyth_name) if pyth_name is not None else None,
-            "method": "Full birth-date digit sum and A=1…Z=8/9 cycle."
+            "life_path": _reduce(life_total), "life_path_compound_total": life_total,
+            "expression": _reduce(pyth_name) if pyth_name is not None else None,
+            "expression_compound_total": pyth_name,
+            "method": "Full birth-date digit sum and A=1…Z=8/9 cycle; compound totals are retained before reduction."
         },
         "Chaldean": {
             "name_number": _reduce(chal_name, False) if chal_name is not None else None,
