@@ -19,7 +19,7 @@ class ReportModeSelectorTests(unittest.TestCase):
             "Advanced Forecast - Next 5 year Prediction",
             "Traditional Remedies & Guidance",
         )
-        match = re.search(r"self\\.report_mode\\s*=\\s*ReportModeSelector\\(values=\\((.*?)\\),height=", SOURCE, re.S)
+        match = re.search(r"self\.report_mode\s*=\s*ReportModeSelector\(values=\((.*?)\),height=", SOURCE, re.S)
         self.assertIsNotNone(match, "Report selector declaration is missing")
         values = tuple(re.findall(r'"([^"]+)"', match.group(1)))
         self.assertEqual(values, expected)
@@ -41,12 +41,9 @@ class ReportModeSelectorTests(unittest.TestCase):
 
     def test_generate_uses_selected_report_value_not_button_decoration(self):
         tree = ast.parse(SOURCE)
-        app_class = next(
-            node for node in tree.body
-            if isinstance(node, ast.ClassDef) and node.name == "JyotiSangamApp"
-        )
         generate = next(
-            node for node in app_class.body
+            node for cls in tree.body if isinstance(cls, ast.ClassDef)
+            for node in cls.body
             if isinstance(node, ast.FunctionDef) and node.name == "generate"
         )
         generate_source = ast.get_source_segment(SOURCE, generate)
