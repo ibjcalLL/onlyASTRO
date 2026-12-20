@@ -3,6 +3,8 @@ import http.client
 import json
 import re
 import sqlite3
+import threading
+import time
 from pathlib import Path
 import ssl
 from datetime import datetime, timedelta, timezone
@@ -12,11 +14,25 @@ NOMINATIM_HOST = "nominatim.openstreetmap.org"
 USER_AGENT = "JyotiSangam/0.3 (Android place lookup)"
 MAX_PLACE_LENGTH = 200
 MAX_RESPONSE_BYTES = 1_000_000
+_NOMINATIM_REQUEST_LOCK = threading.Lock()
+_NOMINATIM_LAST_REQUEST = 0.0
+
+
+def _respect_nominatim_rate_limit():
+    """Serialize forward geocoder requests to at most one per second."""
+    global _NOMINATIM_LAST_REQUEST
+    with _NOMINATIM_REQUEST_LOCK:
+        wait = 1.0 - (time.monotonic() - _NOMINATIM_LAST_REQUEST)
+        if wait > 0:
+            time.sleep(wait)
+        _NOMINATIM_LAST_REQUEST = time.monotonic()
 
 
 def _online_lookup(place, timeout=8):
     """Query a fixed HTTPS endpoint and validate the bounded JSON response."""
     params = urlencode({"q": place, "format": "jsonv2", "limit": 1})
+    _respect_nominatim_rate_limit()
+    _respect_nominatim_rate_limit()
     connection = http.client.HTTPSConnection(
         NOMINATIM_HOST, timeout=timeout, context=ssl.create_default_context()
     )
@@ -383,4 +399,11 @@ def resolve_birthplace(place, selected=None):
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError("The selected birthplace coordinates are outside valid ranges.")
         return lat, lon, str(selected["display_name"])[:300]
-    return geocode(place)
+    candidates = search_birthplaces_online(place, limit=8)
+    if len(candidates) > 1:
+        raise ValueError(
+            "More than one place matches this name. Open Find and Select Birthplace Online "
+            "and choose the exact city, town or village before generating the chart."
+        )
+    candidate = candidates[0]
+    return candidate["lat"], candidate["lon"], candidate["display_name"]
