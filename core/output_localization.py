@@ -104,7 +104,7 @@ def localize_report_output(value, language="en"):
     code = language if language in ("en", "bn", "hi") else "en"
     if code == "en" or not value:
         return value
-    result = str(value)
+    result = normalize_unicode(value)
     for source, translated in _TRANSLATIONS[code].items():
         result = result.replace(source, translated)
     # Translate common machine-generated field names while leaving entered values intact.
