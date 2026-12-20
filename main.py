@@ -1527,10 +1527,46 @@ class JyotiSangamApp(App):
             self._birthplace_verified = None
 
     def _select_birthplace_from_list(self, place):
-        """Copy a Census settlement into the editable field; online verification remains available."""
+        """Resolve a user-confirmed Census settlement once and cache its coordinates."""
         self._birthplace_verified = None
         self.fields["place"].text = place
-        self.status.text = "Birthplace selected from the Census town/village directory. Verify online to confirm its exact coordinates."
+        self.status.text = "Confirming selected birthplace coordinates…"
+
+        def worker():
+            try:
+                from core.places import geocode
+                lat, lon, _resolved_label = geocode(place)
+                candidate = {
+                    "display_name": place,
+                    "lat": float(lat),
+                    "lon": float(lon),
+                    "category": "census_settlement",
+                    "type": "Indian Census town/village",
+                }
+                def accept(_dt):
+                    # Do not attach coordinates to text the user has since edited.
+                    if self.fields["place"].text.strip() != place.strip():
+                        return
+                    self._birthplace_verified = candidate
+                    self.status.text = (
+                        f"Birthplace confirmed: {place[:100]} "
+                        f"({lat:.5f}, {lon:.5f}). Cached coordinates will be used "
+                        "directly for timezone and chart calculations."
+                    )
+                Clock.schedule_once(accept, 0)
+            except Exception as exc:
+                message = str(exc)[:160]
+                def failed(_dt):
+                    if self.fields["place"].text.strip() == place.strip():
+                        self._birthplace_verified = None
+                        self.status.text = (
+                            "Could not confirm coordinates for this Census entry. "
+                            "Use Find and Select Birthplace Online to choose an exact result. "
+                            + message
+                        )
+                Clock.schedule_once(failed, 0)
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _select_verified_birthplace(self, candidate):
         """Store only the exact worldwide place candidate explicitly chosen by the user."""
