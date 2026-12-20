@@ -182,7 +182,85 @@ def chara_dasha_sequence(ascendant_longitude, positions, start_year=0,
             "year_length_days": 365.2425 if anchor is not None else None}
 
 
+JAIMINI_SIGN_LORDS = {
+    "Aries": "Mars", "Taurus": "Venus", "Gemini": "Mercury",
+    "Cancer": "Moon", "Leo": "Sun", "Virgo": "Mercury",
+    "Libra": "Venus", "Scorpio": "Mars", "Sagittarius": "Jupiter",
+    "Capricorn": "Saturn", "Aquarius": "Saturn", "Pisces": "Jupiter",
+}
+
+
+def arudha_padas(planetary_longitudes, *, sign_lords=None):
+    """Calculate A1–A12 Arudha Padas using one documented sign-lord scheme.
+
+    For each house sign, count inclusively to its lord's sign and project the
+    same count from the lord. If the projected pada is the source sign or its
+    seventh, apply the common tenth-from-projection exception. Scorpio/Mars
+    and Aquarius/Saturn are the default single-lord conventions; callers may
+    supply an explicit alternative map for a different lineage.
+    """
+    if not isinstance(planetary_longitudes, dict):
+        raise TypeError("planetary_longitudes must be a mapping.")
+    rulers = dict(JAIMINI_SIGN_LORDS if sign_lords is None else sign_lords)
+    if set(rulers) != set(SIGNS):
+        raise ValueError("sign_lords must define exactly all twelve zodiac signs.")
+    for sign_name, lord in rulers.items():
+        if not isinstance(lord, str) or not lord:
+            raise TypeError("Every sign lord must be a non-empty planet name.")
+        if lord not in planetary_longitudes:
+            raise ValueError("Missing longitude for sign lord: " + lord)
+
+    results = []
+    for house_sign, sign_name in enumerate(SIGNS):
+        lord = rulers[sign_name]
+        lord_sign = sign_index(planetary_longitudes[lord])
+        distance = (lord_sign - house_sign) % 12 + 1
+        raw_pada = (lord_sign + distance - 1) % 12
+        exception = raw_pada in (house_sign, (house_sign + 6) % 12)
+        pada = (raw_pada + 9) % 12 if exception else raw_pada
+        results.append({
+            "house": house_sign + 1,
+            "house_sign": sign_name,
+            "sign_lord": lord,
+            "lord_sign": SIGNS[lord_sign],
+            "inclusive_count": distance,
+            "raw_arudha_sign": SIGNS[raw_pada],
+            "arudha_sign": SIGNS[pada],
+            "exception_applied": exception,
+        })
+    return {
+        "padas": results,
+        "method": "Inclusive sign count from house to sign lord, projected from lord; same/seventh projection shifted to tenth.",
+        "sign_lord_convention": "Scorpio=Mars; Aquarius=Saturn unless an explicit map is supplied.",
+        "limitations": ["Jaimini Arudha conventions and dual rulership choices vary by lineage."],
+    }
+
+
 def calculate_jaimini_layer(positions, ascendant_longitude, *, dasha_start_date=None,
+                            dasha_count=12):
+    """Return core Jaimini sign-based layers with explicit method labels."""
+    karakas7 = chara_karakas(positions, include_rahu=False)
+    karakas8 = chara_karakas(positions, include_rahu=True)
+    asc_sign = sign_index(ascendant_longitude)
+    aspects = []
+    for source in range(12):
+        for target in sign_aspects(source):
+            aspects.append({"from_sign": SIGNS[source], "to_sign": SIGNS[target]})
+    return {
+        "chara_karakas_7": karakas7,
+        "chara_karakas_8": karakas8,
+        "rashi_aspects": aspects,
+        "ascendant_argala": argala_from_sign(positions, asc_sign),
+        "arudha_padas": arudha_padas(positions),
+        "chara_dasha": chara_dasha_sequence(
+            ascendant_longitude, positions, count=dasha_count,
+            start_date=dasha_start_date
+        ),
+        "method": "Jaimini rashi drishti, 7/8 Chara Karaka and one stated Chara Dasha convention.",
+        "limitations": ["Jaimini schools differ on Rahu inclusion, karaka tie handling and Chara Dasha direction/duration.",
+                        "This layer does not claim to implement every Jaimini sutra or a single universally accepted interpretation."]
+    }
+
                             dasha_count=12):
     """Return core Jaimini sign-based layers with explicit method labels."""
     karakas7 = chara_karakas(positions, include_rahu=False)
