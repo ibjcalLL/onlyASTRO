@@ -95,3 +95,32 @@ def calculate_shadbala(component_inputs):
             "Do not interpret the minimum_met flag as a scientific measurement or a prediction.",
         ],
     }
+
+
+# Classical natural-strength values in virupas. The descending sequence is
+# Sun, Moon, Venus, Jupiter, Mercury, Mars, Saturn, in sevenths of 60.
+# These are fixed traditional values, not measurements derived from a chart.
+NAISARGIKA_BALA_VIRUPAS = {
+    "Sun": 60.0,
+    "Moon": 360.0 / 7.0,
+    "Venus": 300.0 / 7.0,
+    "Jupiter": 240.0 / 7.0,
+    "Mercury": 180.0 / 7.0,
+    "Mars": 120.0 / 7.0,
+    "Saturn": 60.0 / 7.0,
+}
+
+
+def calculate_naisargika_bala():
+    """Return the classical fixed natural-strength values in virupas and rupas.
+
+    This implements only Naisargika Bala. It does not calculate the other five
+    Shadbala components or a complete six-component total.
+    """
+    return {
+        planet: {
+            "virupas": round(value, 4),
+            "rupas": round(value / 60.0, 4),
+        }
+        for planet, value in NAISARGIKA_BALA_VIRUPAS.items()
+    }
