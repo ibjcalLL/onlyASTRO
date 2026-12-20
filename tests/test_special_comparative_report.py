@@ -98,6 +98,15 @@ class SpecialComparativeReportTests(unittest.TestCase):
         self.assertIn("Current Antardasha: Mercury", report)
         self.assertNotIn("antardashas:", report)
 
+    def test_malformed_top_level_and_method_payloads_do_not_crash(self):
+        report = build_special_comparative_report(
+            None, {"Pythagorean": None}, {"left": None, "right": "bad"},
+            "not-a-remedy-list", "en"
+        )
+        self.assertIn("UNIFIED SPECIAL COMPARATIVE RESULT", report)
+        self.assertIn("Evidence coverage", report)
+        self.assertIn("No usable input", report)
+
     def test_partial_inputs_do_not_crash(self):
         report = build_special_comparative_report(
             {}, {}, {"left": {}, "right": {}}, [], "bn"
