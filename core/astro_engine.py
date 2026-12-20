@@ -45,25 +45,35 @@ def ascendant(jd, lat, lon):
 
     Greenwich mean sidereal time uses the IAU 1982 expression (UTC is used as
     the UT1 approximation). Mean obliquity uses the IAU 2006 polynomial at TT.
-    No latitude clipping is applied; the geographic poles are rejected because
-    the local horizon/meridian geometry is singular there.
+    Inputs are finite numeric values; latitude is strictly inside the poles
+    and longitude is constrained to the conventional -180..+180 degree range.
     """
+    import math
+    from core.precision_ephemeris import _validated_julian_day
+    jd = _validated_julian_day(jd)
+    for value, label in ((lat, "Latitude"), (lon, "Longitude")):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(label + " must be a real numeric value, not a boolean.")
+        if not math.isfinite(float(value)):
+            raise ValueError(label + " must be finite.")
     latitude = float(lat)
     longitude = float(lon)
     if not -90.0 < latitude < 90.0:
         raise ValueError("Latitude must be strictly between -90 and +90 degrees.")
+    if not -180.0 <= longitude <= 180.0:
+        raise ValueError("Longitude must be between -180 and +180 degrees.")
 
-    t_ut = (float(jd) - 2451545.0) / 36525.0
+    t_ut = (jd - 2451545.0) / 36525.0
     gmst = (
         280.46061837
-        + 360.98564736629 * (float(jd) - 2451545.0)
+        + 360.98564736629 * (jd - 2451545.0)
         + 0.000387933 * t_ut * t_ut
         - (t_ut ** 3) / 38710000.0
     )
     lst = radians(norm(gmst + longitude))
 
     from core.precision_ephemeris import terrestrial_julian_day
-    jd_tt = terrestrial_julian_day(float(jd))
+    jd_tt = terrestrial_julian_day(jd)
     t_tt = (jd_tt - 2451545.0) / 36525.0
     eps_arcseconds = (
         84381.406
