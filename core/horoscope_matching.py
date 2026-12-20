@@ -166,6 +166,15 @@ def validate_birth_profile(profile, role="person"):
     timezone_id = timezone_id.strip()
     if len(timezone_id) > 100 or any(ord(ch) < 33 for ch in timezone_id):
         raise ValueError(f"The {role}'s timezone identifier is invalid.")
+    try:
+        # Reuse the birthplace resolver so matching accepts only installed IANA
+        # zones, not arbitrary non-empty labels that fail during UTC conversion.
+        from core.places import resolve_timezone_id
+        timezone_id = resolve_timezone_id(coordinates[0], coordinates[1], timezone_id)
+    except ValueError as exc:
+        raise ValueError(
+            f"The {role}'s timezone must be a valid installed IANA timezone."
+        ) from exc
     name = profile.get("name", "")
     if name is None:
         name = ""

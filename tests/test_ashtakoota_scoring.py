@@ -55,6 +55,14 @@ class AshtakootaScoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "local birth time"):
             validate_birth_profile(profile(time="8:30 AM"), "groom")
 
+    def test_birth_profile_rejects_unknown_iana_timezone(self):
+        with self.assertRaisesRegex(ValueError, "valid installed IANA timezone"):
+            validate_birth_profile(profile(timezone_id="Not/A_Real_Zone"), "bride")
+
+    def test_birth_profile_accepts_valid_iana_timezone(self):
+        result = validate_birth_profile(profile(timezone_id="Asia/Kolkata"), "bride")
+        self.assertEqual(result["timezone_id"], "Asia/Kolkata")
+
     def test_all_eight_kootas_are_scored_and_total_is_bounded(self):
         result = calculate_ashtakoota(chart(10.0), chart(20.0))
         self.assertEqual(len(result["kootas"]), 8)
