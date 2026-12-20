@@ -260,13 +260,12 @@ def test_partial_sthana_bala_aggregates_only_implemented_subcomponents():
     assert result["included_subcomponents"] == [
         "uchcha_bala", "kendradi_bala", "ojhayugma_bala"
     ]
-    assert result["missing_subcomponents"] == [
-        "saptavargaja_bala", "drekkana_bala"
-    ]
+    assert result["missing_subcomponents"] == ["saptavargaja_bala"]
     for planet, row in result["planets"].items():
         assert row["uchcha_bala_virupas"] == 60.0
         assert row["partial_sthana_bala_virupas"] == (
             row["uchcha_bala_virupas"] + row["kendradi_bala_virupas"]
+            + row["ojhayugma_bala_virupas"] + row["drekkana_bala_virupas"]
         )
         assert row["complete"] is False
         assert row["missing_subcomponents"] == result["missing_subcomponents"]
@@ -350,14 +349,14 @@ def test_partial_sthana_bala_includes_ojhayugma_and_marks_remaining_gaps():
     assert result["included_subcomponents"] == [
         "uchcha_bala", "kendradi_bala", "ojhayugma_bala"
     ]
-    assert result["missing_subcomponents"] == [
-        "saptavargaja_bala", "drekkana_bala"
-    ]
+    assert result["missing_subcomponents"] == ["saptavargaja_bala"]
     for planet, row in result["planets"].items():
         expected = (
             calculate_uchcha_bala(positions)[planet]["virupas"]
             + calculate_kendra_bala(positions, 0.0)[planet]["virupas"]
             + calculate_ojhayugma_bala(positions)[planet]["virupas"]
+            + __import__("core.drekkana_bala", fromlist=["calculate_drekkana_bala"])
+              .calculate_drekkana_bala(positions)["planets"][planet]["virupas"]
         )
         assert row["partial_sthana_bala_virupas"] == round(expected, 4)
         assert row["ojhayugma_bala_virupas"] == calculate_ojhayugma_bala(positions)[planet]["virupas"]
