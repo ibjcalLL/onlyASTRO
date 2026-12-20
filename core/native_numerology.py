@@ -124,6 +124,8 @@ def numerology_specific_remedies(calculations):
         if not isinstance(result, dict):
             continue
         system = result.get("system", label)
+        if system == "Katapayadi":
+            system = "Katapayadi (Bengali)" if result.get("script") == "bengali" else "Katapayadi (Devanagari)"
         total = result.get("total", result.get("encoded_number"))
         if not isinstance(total, int):
             continue
