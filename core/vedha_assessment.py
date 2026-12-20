@@ -39,7 +39,7 @@ def assess_vedha_pair(bride_chart, groom_chart):
     groom = extract_chart_profile(groom_chart, "groom")
     bride_star, groom_star = bride["nakshatra"], groom["nakshatra"]
     vedha = _find_vedha(bride_star, groom_star)
-    present = vedha is None
+    present = vedha is not None
     return {
         "system": "Vedha Porutham",
         "convention": "B.V. Raman / Chilakamarthi twelve-pair list plus Mrigashira-Chitra-Dhanishta mutual triad",
