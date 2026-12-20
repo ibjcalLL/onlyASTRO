@@ -49,7 +49,7 @@ def assess_vedha_pair(bride_chart, groom_chart):
         "obstructing_relation": vedha,
         "interpretation": (
             "The selected traditional Vedha list identifies an obstructing star relation."
-            if not present else
+            if present else
             "No obstructing relation is identified by the selected traditional Vedha list."
         ),
         "limitations": [
