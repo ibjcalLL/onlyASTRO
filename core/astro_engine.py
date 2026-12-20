@@ -171,9 +171,9 @@ def calculate_chart(birth_utc,latitude,longitude):
  while life>9 and life not in (11,22,33): life=sum(int(c) for c in str(life))
  bn=birth_utc.day
  while bn>9: bn=sum(int(c) for c in str(bn))
- from core.shadbala_engine import calculate_naisargika_bala
+ from core.shadbala_engine import calculate_naisargika_bala, calculate_uchcha_bala
  systems={
- "Vedic (Sidereal)":{"ascendant":sign(asc_s),"moon_sign":sign(sid["Moon"]),"nakshatra":nk,"pada":pada,"positions":sid,"strengths":_scores(sid,asc_s),"naisargika_bala":calculate_naisargika_bala()},
+ "Vedic (Sidereal)":{"ascendant":sign(asc_s),"moon_sign":sign(sid["Moon"]),"nakshatra":nk,"pada":pada,"positions":sid,"strengths":_scores(sid,asc_s),"naisargika_bala":calculate_naisargika_bala(),"uchcha_bala":calculate_uchcha_bala({p: sid[p] for p in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")})},
  "Western (Tropical)":{"ascendant":sign(asc_t),"sun_sign":sign(trop["Sun"]),"moon_sign":sign(trop["Moon"]),"positions":trop,"strengths":_scores(trop,asc_t)},
  "Jaimini-inspired":__import__("core.jaimini_engine", fromlist=["calculate_jaimini_layer"]).calculate_jaimini_layer(sid, asc_s),
  "Vimshottari Dasha":{"birth_mahadasha":nlord,"balance_years":round(dasha_balance,2),"sequence":dasha_sequence,"timeline":dasha_timeline,"note":"Date-based Vimshottari Mahadasha and Antardasha timeline; 365.2425-day dasha year convention is stated in the timeline."},
