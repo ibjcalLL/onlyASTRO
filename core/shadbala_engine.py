@@ -520,3 +520,62 @@ def calculate_dig_bala_from_bhava_midpoints(planetary_longitudes, bhava_midpoint
             "method": "supplied_bhava_madhya_linear_angular_distance",
         }
     return result
+
+
+def calculate_shadbala_with_derived_naisargika(component_inputs):
+    """Calculate six-component totals while deriving fixed Naisargika Bala.
+
+    Input must provide exactly the five chart-dependent components for each
+    classical planet, in virupas. Naisargika Bala is filled from the fixed
+    classical table in this module, so callers cannot accidentally override
+    it with a chart-dependent value. The other five components remain
+    caller-supplied and are not independently calculated here.
+    """
+    if not isinstance(component_inputs, dict):
+        raise TypeError("component_inputs must be a mapping.")
+    expected_planets = set(MINIMUM_RUPAS)
+    if set(component_inputs) != expected_planets:
+        missing = sorted(expected_planets - set(component_inputs))
+        extra = sorted(set(component_inputs) - expected_planets)
+        details = []
+        if missing:
+            details.append("missing planets: " + ", ".join(missing))
+        if extra:
+            details.append("unsupported planets: " + ", ".join(extra))
+        raise ValueError("; ".join(details))
+
+    chart_dependent = set(COMPONENTS) - {"naisargika_bala"}
+    completed = {}
+    for planet, supplied in component_inputs.items():
+        if not isinstance(supplied, dict):
+            raise TypeError(f"{planet} component values must be a mapping.")
+        if set(supplied) != chart_dependent:
+            missing = sorted(chart_dependent - set(supplied))
+            extra = sorted(set(supplied) - chart_dependent)
+            details = []
+            if missing:
+                details.append("missing components: " + ", ".join(missing))
+            if extra:
+                details.append("unsupported components: " + ", ".join(extra))
+            raise ValueError(f"{planet}: " + "; ".join(details))
+        completed[planet] = dict(supplied)
+        completed[planet]["naisargika_bala"] = NAISARGIKA_BALA_VIRUPAS[planet]
+
+    result = calculate_shadbala(completed)
+    result["method_note"] = (
+        "Naisargika Bala is derived from the fixed classical seven-planet "
+        "table. Sthana, Dig, Kala, Cheshta and Drik Bala are caller-supplied; "
+        "this wrapper does not calculate those five components."
+    )
+    result["derived_components"] = {
+        "naisargika_bala": {
+            "source": "classical_fixed_natural_strength_table",
+            "unit": "virupas",
+            "values": dict(NAISARGIKA_BALA_VIRUPAS),
+        }
+    }
+    result["limitations"] = [
+        "Five chart-dependent Shadbala components remain caller-supplied.",
+        "This wrapper does not establish independent textual validation of the selected classical convention.",
+    ]
+    return result
