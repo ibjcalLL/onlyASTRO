@@ -15,20 +15,22 @@
 - Added inspectable runtime provenance: installed package version, declared ~60-arcsecond accuracy, apparent geocentric ecliptic-of-date convention, UTC≈UT1 time convention, supported planets, and an explicit `jpl_de_kernel=false` marker.
 - Added regression tests for the API contract and disclosure metadata. This hardens integration and prevents silent backend/API drift; it does not improve the upstream engine's intrinsic accuracy.
 
-## Time-scale and capture-tool upgrades
+## Time-scale, capture and validation upgrades
 
 - The JPL Horizons Mars fixture comparison converts TT reference epochs back to the adapter's UTC≈UT1 Julian-Day input convention before calculating positions.
 - The conversion is iterative using the same Delta-T model as the forward UTC-to-TT conversion.
-- Added a maintainer-only capture utility for Horizons observer quantity 31. It preserves request parameters, retrieval timestamp, parsed epochs and raw response. Live retrieval is deliberately excluded from CI.
+- Added a maintainer-only capture utility for Horizons observer quantity 31. It preserves request parameters, retrieval timestamp, parsed epochs, raw response and the versioned API signature. Live retrieval is deliberately excluded from CI.
 - Added a multi-body capture driver covering the Sun, Moon and all eight supported planets. It writes one provenance-preserving JSON fixture per selected target and allows a subset to be captured for focused reviews.
-- The multi-body driver is capture infrastructure only. No new live multi-body values are checked in by this change, and it does not claim independent numerical validation.
+- Added an offline fixture validator that checks target, centre, observer table, quantity 31, TT epochs, query metadata and API signature before comparing every fixture epoch with the current engine. It reports per-epoch angular error, maximum error, epoch count and tolerance.
+- The validator explicitly converts fixture TT epochs to the adapter's UTC≈UT1 input convention before calculation. Its default 60-arcsecond threshold reflects the adapter's documented approximate one-arcminute accuracy; it is not an arcsecond-precision claim.
+- The capture and validation tools are infrastructure. No new live multi-body values are checked in by this change, and this does not claim independent numerical validation beyond the existing Mars reference.
 - The Mars fixture remains based on the published Swiss Ephemeris reproduction, not a newly captured API response.
 
 ## Remaining acceptance gates — not yet complete
 
 1. Replace or supplement the approximately one-arcminute Astronomy Engine backend with a high-precision ephemeris whose accuracy, version, supported time span and licensing are appropriate for Android distribution. Evaluate JPL DE440/DE441 or a suitably licensed Swiss Ephemeris deployment; do not silently change engines or licensing.
-2. Obtain and archive independently reproducible JPL Horizons observer/geometric reference datasets for every supported body (Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto and lunar nodes where supported), multiple epochs and date ranges. Preserve full query parameters, time scales, centre, frame, corrections and data provenance.
-3. Establish per-body and per-epoch acceptance tolerances from the chosen engine's documented accuracy. Do not use one-arcminute tolerance to claim arcsecond precision.
+2. Run the multi-body capture campaign and archive independently reproducible JPL Horizons observer/geometric reference datasets for every supported body (Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto and lunar nodes where supported), multiple epochs and date ranges. Preserve full query parameters, time scales, centre, frame, corrections and data provenance.
+3. Execute the offline validator against those archived datasets and establish per-body/per-epoch acceptance tolerances from the chosen engine's documented accuracy.
 4. Test UTC, UT1 and TT conversion against authoritative time-scale references, including leap-second transitions, historical Delta-T uncertainty and future extrapolation limits.
 5. Validate apparent versus geometric positions, light-time, aberration, gravitational deflection, precession, nutation and ecliptic/equinox conventions against the exact Horizons query configuration.
 6. Independently validate Lahiri ayanamsa definition, epoch, true/mean convention and nutation handling against authoritative published references.
@@ -40,4 +42,4 @@
 
 This workstream must not be marked 100% until every supported body, time scale, date range and chart convention passes independently sourced numerical acceptance tests, the production backend and licence are approved, and Android runtime validation passes.
 
-**Status after the current astronomy upgrades:** the Mars fixture time-scale comparison is corrected; Astronomy Engine runtime API/provenance checks are present; and reproducible single- and multi-body capture tooling is available. The upstream package remains at 2.1.19, no comprehensive live multi-body reference campaign has been archived, and engine replacement plus full numerical and Android validation remain outstanding. This workstream is not 100% complete.
+**Status after the current astronomy upgrades:** the Mars fixture time-scale comparison is corrected; Astronomy Engine runtime API/provenance checks, reproducible single-/multi-body capture tooling and an offline multi-epoch fixture validator are present. The upstream package remains at 2.1.19, no comprehensive live multi-body reference campaign has been archived, and engine replacement plus full numerical and Android validation remain outstanding. This workstream is not 100% complete.
