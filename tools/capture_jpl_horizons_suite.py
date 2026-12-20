@@ -46,7 +46,7 @@ def capture_suite(start, stop, step, output_dir, bodies=None):
         )
         path = destination / ("jpl_horizons_" + name.lower() + ".json")
         path.write_text(
-            json.dumps(fixture, indent=2, sort_keys=True) + "\\n",
+            json.dumps(fixture, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
         outputs.append(path)
