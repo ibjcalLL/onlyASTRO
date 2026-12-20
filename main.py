@@ -696,7 +696,7 @@ class JyotiSangamApp(App):
             palm_card = self._make_card(content, color=(.10,.09,.21,1))
             palm_card.add_widget(Label(text="[b][color=F5D88B]GUIDED HAND OBSERVATIONS[/color][/b]",
                                        markup=True, size_hint_y=None, height=dp(30), halign="left"))
-            palm_card.add_widget(Label(text="REQUIRED: record at least one clearly observed feature for BOTH hands. This guided form uses manual observations; photo recognition is not active.",
+            palm_card.add_widget(Label(text="Record clearly observed features for BOTH hands. Optional photo diagnostics assess exposure, sharpness and crease-like texture; named line identification still requires your confirmation.",
                                        color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None, height=dp(48),
                                        halign="left", valign="middle"))
             for hand, heading in (("left", "LEFT HAND"), ("right", "RIGHT HAND")):
@@ -732,7 +732,7 @@ class JyotiSangamApp(App):
                     self.palm_fields[hand][feature] = field
                     hand_grid.add_widget(field)
                 palm_card.add_widget(hand_grid)
-            palm_card.height = dp(2100)
+            palm_card.height = dp(2800)
         if name == "palm_observations":
             button=Button(text="Return to Reports", size_hint_y=None, height=dp(48),
                           background_normal="", background_color=(.88,.70,.39,1),
@@ -1208,7 +1208,7 @@ class JyotiSangamApp(App):
             text="[b][color=F5D88B]OPTIONAL PALM PHOTOGRAPHS • BOTH HANDS[/color][/b]",
             markup=True, size_hint_y=None, height=dp(30), halign="center"))
         palm_description = Label(
-            text="Tick the option above to attach left and right palm photographs.\nImages are reference material only; automatic palm-line recognition is not performed.",
+            text="Tick the option above to attach left and right palm photographs.\nImages receive quality and crease-texture diagnostics in the Palmistry report; the app does not automatically label named palm lines.",
             color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
             height=dp(58), halign="center", valign="middle")
         palm_description.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w-dp(12)),None)))
