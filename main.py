@@ -644,15 +644,15 @@ class JyotiSangamApp(App):
         """Show the requested three-by-four mantra classification as a readable table."""
         panel = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(8))
         intro = Label(
-            text="Three traditional streams × four applied purposes. The groupings are comparative study headings; they are not a single universal taxonomy shared by every text or lineage.",
-            color=(.88,.90,.96,1), font_size="12sp", size_hint_y=None,
-            height=dp(58), halign="left", valign="middle")
+            text="VAIDIKA: From the Ṛg, Yajur, Sāma and Atharva Vedas; recitation may require exact chandas (meter) and svara (pitch accent), as in the Gāyatrī and Puruṣa Sūkta.\\n\\nTĀNTRIKA: Rooted in Āgamas and Tantras; may use bīja syllables, dīkṣā, and specific yantra and mudrā practices under lineage guidance.\\n\\nPAURĀṆIKA: Drawn from Purāṇas and Epics; commonly devotional name-mantras and prayers, often without Vedic pitch rules (for example, Oṃ Namo Nārāyaṇāya).\\n\\nThe 12 rows below cross these three streams with four applied purposes; this is a comparative framework, not an inventory of every mantra.",
+            color=(.88,.90,.96,1), font_size="11sp", size_hint_y=None,
+            height=dp(150), halign="left", valign="middle")
         intro.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
         panel.add_widget(intro)
 
         table_scroll = ScrollView(do_scroll_y=True, do_scroll_x=True,
                                   size_hint_y=1, bar_width=dp(4))
-        table = GridLayout(cols=3, size_hint=(None,None), width=dp(690),
+        table = GridLayout(cols=3, size_hint=(None,None), width=dp(694),
                            spacing=dp(1), padding=dp(1),
                            row_default_height=dp(92), row_force_default=False)
         table.bind(minimum_height=table.setter("height"))
