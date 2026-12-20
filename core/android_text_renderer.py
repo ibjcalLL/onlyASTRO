@@ -38,7 +38,7 @@ def _script_for_char(char):
 
 def script_font_runs(value, font_overrides=None):
     """Return (UTF-16 start, end, font filename, locale) for each script run."""
-    source = str(value or "")
+    source = unicodedata.normalize("NFC", str(value or ""))
     targets = [_script_for_char(char) for char in source]
 
     # Keep Unicode combining marks and shaping joiners inside the surrounding
@@ -105,7 +105,7 @@ def script_font_runs(value, font_overrides=None):
 
 def kivy_markup_to_html(value):
     """Convert the small Kivy markup subset used by reports into safe HTML."""
-    text = html.escape(str(value or ""), quote=False)
+    text = html.escape(unicodedata.normalize("NFC", str(value or "")), quote=False)
     # Script fonts are applied after HTML parsing with TypefaceSpan, using
     # Unicode ranges in the resulting text (HTML tags have no text offsets).
     text = re.sub(r"\[font=[^\]]+\]", "", text)
@@ -166,7 +166,7 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     width = max(160, int(width_px))
     activity = PythonActivity.mActivity
     view = TextView(activity)
-    source = str(markup_text or "")
+    source = unicodedata.normalize("NFC", str(markup_text or ""))
     parsed = Html.fromHtml(kivy_markup_to_html(source), Html.FROM_HTML_MODE_LEGACY)
     styled = SpannableStringBuilder(parsed)
 

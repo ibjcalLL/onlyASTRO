@@ -44,6 +44,16 @@ class ScriptFontTests(unittest.TestCase):
                 self.assertIn("[font=" + family + "]" + sample + "[/font]",
                               apply_script_fonts(sample))
 
+    def test_punctuation_and_spaces_stay_with_the_indic_run(self):
+        rendered = apply_script_fonts("বাংলা, हिन्दी।")
+        self.assertIn("[font=JyotiBengali]বাংলা, [/font]", rendered)
+        self.assertIn("[font=JyotiDevanagari]हिन्दी।[/font]", rendered)
+
+    def test_combining_marks_and_joiners_stay_with_their_script(self):
+        rendered = apply_script_fonts("বাংলা\u20DD क्\u200Dष")
+        self.assertIn("[font=JyotiBengali]বাংলा\u20DD[/font]", rendered)
+        self.assertIn("[font=JyotiDevanagari]क्\u200Dष[/font]", rendered)
+
     def test_english_only_is_unchanged(self):
         self.assertEqual(apply_script_fonts("JyotiSangam report"), "JyotiSangam report")
 

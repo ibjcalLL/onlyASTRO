@@ -31,7 +31,9 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - Normal in-app Text View is the required primary report; PDF export is optional
 - Detailed Numerology needs name/date only; Palmistry can run from manual observations without place lookup
 - Palm photographs are optional references; automatic palm-photo recognition is not implemented
-- Noto font assets and script-aware rendering support are bundled for the 22 Scheduled Languages (languages sharing a writing system share its font; actual translation coverage is currently English, Bengali and Hindi)
+- Bundled, coverage-verified Unicode fonts for all 22 Scheduled Languages, including script-specific Noto Sans UI/document faces, Noto Symbols 2, Hind Siliguri, Mukta, Baloo Da 2, and Tiro Devanagari Sanskrit; Bengali UI defaults to Hind Siliguri, Bengali reports use Noto Sans Bengali, and Sanskrit mantra rendering can use Tiro Devanagari Sanskrit
+- Unicode text is NFC-normalized before Android-native TextView/HarfBuzz shaping; combining marks, joiners, spaces and punctuation remain attached to the surrounding script run
+- Legacy ANSI/keyboard-layout fonts are not silently treated as Unicode; conversion support requires a verified source encoding map and separate user consent. Uploaded Devanagari legacy candidates are not used for Unicode Hindi/Sanskrit output
 - Session-only report history; reports are not persisted to local storage
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
 - Five independent dashboards: Home, Kundali, Prediction Reports, Horoscope Matching and Settings

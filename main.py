@@ -47,16 +47,19 @@ PALETTE = {
     "ivory": (.97, .95, .89, 1),
     "muted": (.76, .81, .94, 1),
 }
-FONT_BENGALI = "assets/fonts/NotoSansBengaliUI.ttf"
+FONT_BENGALI = "assets/fonts/HindSiliguri-Regular.ttf"
 FONT_DEVANAGARI = "assets/fonts/NotoSansDevanagariUI.ttf"
-FONT_SANSKRIT = "assets/fonts/NotoSerifDevanagari.ttf"
+FONT_SANSKRIT = "assets/fonts/TiroDevanagariSanskrit.ttf"
 FONT_LATIN = "assets/fonts/NotoSans.ttf"
 
 def register_ui_fonts():
     """Register script-specific Noto UI faces with document-font fallbacks."""
     fonts = {
         "JyotiArabic": ("assets/fonts/NotoSansArabicUI.ttf", "assets/fonts/NotoSansArabic.ttf"),
-        "JyotiBengali": (FONT_BENGALI, "assets/fonts/NotoSansBengali.ttf"),
+        "JyotiBengali": (FONT_BENGALI, "assets/fonts/NotoSansBengaliUI.ttf", "assets/fonts/NotoSansBengali.ttf"),
+        "JyotiBengaliDocument": ("assets/fonts/NotoSansBengali.ttf",),
+        "JyotiBengaliMukta": ("assets/fonts/Mukta-Regular.ttf",),
+        "JyotiBengaliBalooDa2": ("assets/fonts/BalooDa2.ttf",),
         "JyotiDevanagari": (FONT_DEVANAGARI, "assets/fonts/NotoSansDevanagari.ttf"),
         "JyotiGujarati": ("assets/fonts/NotoSansGujaratiUI.ttf", "assets/fonts/NotoSansGujarati.ttf"),
         "JyotiGurmukhi": ("assets/fonts/NotoSansGurmukhiUI.ttf", "assets/fonts/NotoSansGurmukhi.ttf"),
@@ -67,7 +70,9 @@ def register_ui_fonts():
         "JyotiOriya": ("assets/fonts/NotoSansOriyaUI.ttf", "assets/fonts/NotoSansOriya.ttf"),
         "JyotiTamil": ("assets/fonts/NotoSansTamilUI.ttf", "assets/fonts/NotoSansTamil.ttf"),
         "JyotiTelugu": ("assets/fonts/NotoSansTeluguUI.ttf", "assets/fonts/NotoSansTelugu.ttf"),
-        "JyotiSanskrit": (FONT_SANSKRIT,),
+        "JyotiSanskrit": (FONT_SANSKRIT, "assets/fonts/NotoSerifDevanagari.ttf"),
+        "JyotiSanskritNoto": ("assets/fonts/NotoSerifDevanagari.ttf",),
+        "JyotiSanskritTiro": ("assets/fonts/TiroDevanagariSanskrit.ttf",),
         "JyotiLatin": (FONT_LATIN,),
     }
     for family, candidates in fonts.items():
@@ -297,7 +302,7 @@ def _welcome_script_widget(app, text, filename, font_size, size_hint_y, color, s
                 text_color="#" + color,
                 script_font_overrides={
                     "Bengali": "NotoSansBengali.ttf",
-                    "Devanagari": "NotoSansDevanagariUI.ttf",
+                    "Devanagari": ("TiroDevanagariSanskrit.ttf" if script_font == "JyotiSanskrit" else "NotoSansDevanagariUI.ttf"),
                 },
             )
             return Image(source=path, size_hint_y=size_hint_y, height=height,

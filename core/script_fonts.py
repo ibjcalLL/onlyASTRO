@@ -58,16 +58,31 @@ def apply_script_fonts(value):
                 current = None
                 continue
         target = _font_for_char(char)
-        if char.isspace() and current:
-            lookahead = index + 1
-            while lookahead < len(source) and source[lookahead].isspace():
-                lookahead += 1
-            next_target = (_font_for_char(source[lookahead])
-                           if lookahead < len(source) else None)
-            if next_target == current:
-                target = current
-        elif ord(char) in (0x200C, 0x200D, 0xFE00, 0xFE01) and current:
-            target = current
+        category = unicodedata.category(char)
+
+        # Combining marks, joiners and variation selectors belong to the
+        # surrounding grapheme even when Unicode places them outside the
+        # script's main block. Keep them in the same font run.
+        if target is None and (
+            category.startswith("M")
+            or ord(char) in (0x200C, 0x200D, 0xFE00, 0xFE01, 0xFE02, 0xFE03, 0xFE0E, 0xFE0F)
+        ):
+            previous = next((_font_for_char(source[pos])
+                             for pos in range(index - 1, -1, -1)
+                             if _font_for_char(source[pos])), None)
+            following = next((_font_for_char(source[pos])
+                              for pos in range(index + 1, len(source))
+                              if _font_for_char(source[pos])), None)
+            target = previous or following
+        elif target is None and (char.isspace() or category.startswith("P")):
+            # Neutral spaces and punctuation should not split an Indic phrase.
+            previous = next((_font_for_char(source[pos])
+                             for pos in range(index - 1, -1, -1)
+                             if _font_for_char(source[pos])), None)
+            following = next((_font_for_char(source[pos])
+                              for pos in range(index + 1, len(source))
+                              if _font_for_char(source[pos])), None)
+            target = previous or following
         if target != current:
             flush()
             current = target
