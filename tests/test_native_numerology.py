@@ -37,8 +37,17 @@ class NativeNumerologyTests(unittest.TestCase):
             "Greek Isopsephy": greek_isopsephy("ΑΒΓ"),
             "Native Bengali numerology": katapayadi_value("কখগ", "bengali"),
         })
-        self.assertEqual(len(result), 2)  # Bengali is deliberately not cross-labelled as generic Katapayadi
+        self.assertEqual(len(result), 3)
         self.assertTrue(all("No gemstone" in item["caution"] for item in result))
+
+    def test_comparative_calculator_includes_native_script_methods(self):
+        from core.comparative_readings import calculate_numerology
+        result = calculate_numerology("שלום ΑΒΓ বাংলা संस्कृत", "2000-01-01")
+        self.assertIn("Hebrew Gematria", result)
+        self.assertIn("Greek Isopsephy", result)
+        self.assertIn("Native Bengali numerology", result)
+        self.assertIn("Native Devanagari/Sanskrit numerology", result)
+        self.assertIn("Numerology-specific guidance", result)
 
     def test_invalid_input_is_rejected(self):
         with self.assertRaises(ValueError):
