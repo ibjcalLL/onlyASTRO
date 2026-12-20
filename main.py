@@ -862,19 +862,33 @@ class JyotiSangamApp(App):
         )
         self.current_location_btn.bind(on_press=self.use_current_location)
         form_card.add_widget(self.current_location_btn)
-        self.birthplace_lookup_btn = Button(
-            text="Verify Birthplace Online",
-            size_hint_y=None, height=dp(44), font_size="12sp",
-            background_normal="", background_color=(.22,.30,.48,1),
-            color=(1,1,1,1),
+        self.birthplace_state = Spinner(
+            text="Select State / Union Territory", values=(),
+            size_hint_y=None, height=dp(44), background_normal="",
+            background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp",
         )
-        self.birthplace_lookup_btn.bind(on_press=self.verify_birthplace)
-        form_card.add_widget(self.birthplace_lookup_btn)
+        self.birthplace_district = Spinner(
+            text="Select District", values=(), disabled=True,
+            size_hint_y=None, height=dp(44), background_normal="",
+            background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp",
+        )
+        self.birthplace_locality = Spinner(
+            text="Select Birthplace Locality", values=(), disabled=True,
+            size_hint_y=None, height=dp(44), background_normal="",
+            background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp",
+        )
+        self.birthplace_state.bind(text=self._birthplace_state_changed)
+        self.birthplace_district.bind(text=self._birthplace_district_changed)
+        self.birthplace_locality.bind(text=self._birthplace_locality_changed)
+        form_card.add_widget(self.birthplace_state)
+        form_card.add_widget(self.birthplace_district)
+        form_card.add_widget(self.birthplace_locality)
         form_card.add_widget(Label(
-            text="Enter the town, village or city where the person was born. Verify it online to resolve its coordinates. No State or District dropdown is required.",
+            text="Select State, District and Birthplace locality. The selected place is resolved to geographic coordinates online when the report is generated.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(48),
         ))
+        Clock.schedule_once(self._load_birthplace_states, 0)
         form_card.add_widget(Label(
             text="Use this only if the person was born at the current location. "
                  "The suggested place can be edited manually.",
@@ -1163,7 +1177,7 @@ class JyotiSangamApp(App):
             Clock.schedule_once(lambda _dt: self._start_location_provider(), 0)
 
     def _start_location_provider(self):
-        """Acquire a one-shot location fix from the GPS satellite provider only."""
+        """Acquire a one-shot fix from the Android GPS satellite provider only."""
         if not getattr(self, "_location_request_active", False):
             return
         try:
@@ -1205,8 +1219,9 @@ class JyotiSangamApp(App):
                     @java_method("(Ljava/lang/String;)V")
                     def onProviderDisabled(listener, provider):
                         Clock.schedule_once(
-                            lambda _dt: app._location_failed(
-                                "GPS was disabled while acquiring the satellite fix."
+                            lambda _dt: setattr(
+                                app.status, "text",
+                                "Waiting for another location provider…",
                             ), 0,
                         )
 
@@ -1296,6 +1311,12 @@ class JyotiSangamApp(App):
                 print("JYOTISANGAM_LOCATION_STOP_WARNING: " + str(exc), flush=True)
         self._android_location_manager = None
         self._android_location_listener = None
+    def _on_gps_status(self, status_type, status):
+        if (getattr(self, "_location_request_active", False)
+                and getattr(self, "_location_stage", "") == "acquiring"):
+            message = "Location: " + str(status)[:120]
+            Clock.schedule_once(lambda _dt, value=message: setattr(self.status, "text", value), 0)
+
     def _on_gps_location(self, **kwargs):
         if (not getattr(self, "_location_request_active", False)
                 or getattr(self, "_location_stage", "") != "acquiring"):
@@ -1366,51 +1387,58 @@ class JyotiSangamApp(App):
                 "No GPS satellite fix was received within 45 seconds. Move outdoors or to a place with a clear view of the sky, enable GPS and try again. Mobile-network location is not used."
             )
 
-    def verify_birthplace(self, *_):
-        """Verify the manually entered birthplace with the online geocoder."""
-        place = self.fields["place"].text.strip()
-        if not place:
-            self.status.text = "Enter the town, village or city of birth first."
-            return
-        if getattr(self, "_birthplace_lookup_active", False):
-            return
-        self._birthplace_lookup_active = True
-        self.birthplace_lookup_btn.disabled = True
-        self.status.text = "Verifying birthplace online…"
+    def _load_birthplace_states(self, *_):
+        try:
+            from core.places import list_indian_birthplace_states
+            values = list_indian_birthplace_states()
+            self.birthplace_state.values = values
+            self.status.text = (
+                f"{len(values)} State / Union Territory entries loaded. Select the birthplace district."
+                if values else "Birthplace locality directory is unavailable."
+            )
+        except Exception as exc:
+            self.status.text = "Could not load birthplace states: " + str(exc)[:120]
 
-        def lookup():
-            try:
-                from core.places import resolve_birthplace
-                result = resolve_birthplace(place)
-                Clock.schedule_once(
-                    lambda _dt, value=place, resolved=result:
-                        self._birthplace_lookup_succeeded(value, resolved), 0
-                )
-            except Exception as exc:
-                message = str(exc)[:150]
-                Clock.schedule_once(
-                    lambda _dt, error=message:
-                        self._birthplace_lookup_failed(error), 0
-                )
-
-        threading.Thread(target=lookup, daemon=True).start()
-
-    def _birthplace_lookup_succeeded(self, original, result):
-        self._birthplace_lookup_active = False
-        self.birthplace_lookup_btn.disabled = False
-        if self.fields["place"].text.strip() != original:
-            self.status.text = "Birthplace text changed during lookup. Verify the updated place again."
+    def _birthplace_state_changed(self, spinner, value):
+        if value == "Select State / Union Territory" or not value:
             return
-        lat, lon, label = result
+        try:
+            from core.places import list_indian_birthplace_districts
+            values = list_indian_birthplace_districts(value)
+            self.birthplace_district.values = values
+            self.birthplace_district.text = "Select District"
+            self.birthplace_district.disabled = not bool(values)
+            self.birthplace_locality.values = ()
+            self.birthplace_locality.text = "Select Birthplace Locality"
+            self.birthplace_locality.disabled = True
+            self.status.text = f"{len(values)} districts found in {value}."
+        except Exception as exc:
+            self.status.text = "District list unavailable: " + str(exc)[:120]
+
+    def _birthplace_district_changed(self, spinner, value):
+        if value == "Select District" or not value:
+            return
+        try:
+            from core.places import list_indian_birthplaces
+            values = list_indian_birthplaces(self.birthplace_state.text, value)
+            self.birthplace_locality.values = values
+            self.birthplace_locality.text = "Select Birthplace Locality"
+            self.birthplace_locality.disabled = not bool(values)
+            self.status.text = (
+                f"{len(values)} birthplace localities found in {value}. "
+                "Choose the correct town or locality."
+            )
+        except Exception as exc:
+            self.status.text = "Birthplace list unavailable: " + str(exc)[:120]
+
+    def _birthplace_locality_changed(self, spinner, value):
+        if value == "Select Birthplace Locality" or not value:
+            return
+        self.fields["place"].text = value
         self.status.text = (
-            f"Birthplace verified: {label[:100]} • Coordinates {lat:.5f}, {lon:.5f}. "
-            "Your entered birthplace text is preserved and can still be edited."
+            "Birthplace selected: " + value
+            + " • Geographic coordinates will be resolved online when you generate the report."
         )
-
-    def _birthplace_lookup_failed(self, message):
-        self._birthplace_lookup_active = False
-        self.birthplace_lookup_btn.disabled = False
-        self.status.text = "Birthplace lookup failed: " + message
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
