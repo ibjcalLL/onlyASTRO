@@ -115,8 +115,6 @@ class ReportModeSelector(Button):
 
     def set_value(self, value, notify=False):
         value = str(value)
-        if self.values and value not in self.values:
-            raise ValueError("Selection is not one of the available options: " + value)
         changed = value != self.selected_value
         self.selected_value = value
         self.text = self._display_text(value)
