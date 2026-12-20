@@ -1,22 +1,9 @@
 # Birthplace input and location
 
-JyotiSangam uses one active **Place of Birth** text field on the Home dashboard.
-Enter the town, village or city where the person was born. The **Verify
-Birthplace Online** action checks the name through the online place resolver
-and displays the resolved coordinates. The original text remains editable.
+JyotiSangam provides one searchable, flat **Place of Birth** dropdown on the Home dashboard. The list is built from the Census of India 2011 town/village location-code directory. It includes the settlement, district and state in each result so users can distinguish places without selecting State or District first.
 
-There are no State, District or Census locality dropdowns. Birthplace
-coordinates are resolved online through OpenStreetMap Nominatim when verified
-or when an astrology-dependent report is generated. Internet access is
-required for coordinate resolution.
+The user can also type or edit the birthplace manually. Selecting a list item fills the editable Place of Birth field; it does not lock the value.
 
-The separate **Suggest current location as birthplace** action requests Android
-fine-location permission and uses the GPS satellite provider only. It does not
-request coarse-location permission and does not use the mobile-network or
-cell-tower location provider. The result is only a suggestion: the user must
-confirm that the current place is actually the person's birthplace.
+Online verification is optional and runs only when the user taps **Verify Birthplace Online**. It resolves coordinates through OpenStreetMap Nominatim. Current-device location suggestion is also optional and user-triggered; it uses Android GPS satellite only, never mobile-network/cell-tower location. A current location is only a suggestion and must not be assumed to be the birthplace.
 
-If GPS is unavailable, the user can still enter the birthplace manually. If
-online place lookup is unavailable, the app keeps the entered text and reports
-the lookup error; astrology-dependent calculations need a successful online
-coordinate resolution.
+The Census 2011 directory is a historical baseline, not a live administrative-boundary feed. Newer settlements or changed names may not appear. Manual text entry and optional online verification remain available when a place is missing. The Android build downloads the official workbook, validates its structure and record count, and builds a read-only SQLite database bundled in the APK.

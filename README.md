@@ -23,7 +23,7 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - Birth name, date, local time, and birthplace input
 - Selectable English, Bengali, and Hindi reports (birth-detail input remains in English)
 - Standalone Android APK; no browser is required
-- One active Place of Birth text field accepts a town, village or city; the Verify Birthplace Online action resolves and confirms its coordinates
+- One searchable flat Place of Birth dropdown lists Census 2011 towns and villages, with district/state shown for disambiguation; the text field remains editable and online verification is optional
 - Automatic current-location suggestions use the Android GPS satellite provider only; mobile-network / cell-tower location is not requested or used
 - The user must confirm that a suggested current place is the actual birthplace and can edit it manually
 - The app and non-location screens can open without an internet connection; astrology-based report generation requires successful birthplace resolution
