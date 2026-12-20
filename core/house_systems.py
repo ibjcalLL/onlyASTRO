@@ -126,14 +126,19 @@ def placidus_house_cusps(jd, latitude, longitude):
     ic = norm(mc + 180.0)
     asc = ascendant(jd, latitude, longitude)
 
-    cusp11 = _solve_cusp(1.0 / 3.0, mc - 90.0, mc, "diurnal",
-                         epsilon, phi, ramc, mc - 30.0)
-    cusp12 = _solve_cusp(2.0 / 3.0, mc - 90.0, mc, "diurnal",
-                         epsilon, phi, ramc, mc - 60.0)
-    cusp9 = _solve_cusp(1.0 / 3.0, ic, ic + 90.0, "nocturnal",
-                        epsilon, phi, ramc, ic + 30.0)
-    cusp8 = _solve_cusp(2.0 / 3.0, ic, ic + 90.0, "nocturnal",
-                        epsilon, phi, ramc, ic + 60.0)
+    # In ecliptic longitude, the upper intermediate cusps lie in the
+    # following quadrant after the MC; the lower intermediate cusps lie in
+    # the quadrant immediately before the IC. The previous implementation
+    # searched the opposite quadrants and therefore failed at ordinary
+    # mid-latitudes despite valid semi-arcs.
+    cusp11 = _solve_cusp(1.0 / 3.0, mc, mc + 90.0, "diurnal",
+                         epsilon, phi, ramc, mc + 30.0)
+    cusp12 = _solve_cusp(2.0 / 3.0, mc, mc + 90.0, "diurnal",
+                         epsilon, phi, ramc, mc + 60.0)
+    cusp9 = _solve_cusp(1.0 / 3.0, mc + 90.0, mc + 180.0, "nocturnal",
+                        epsilon, phi, ramc, mc + 150.0)
+    cusp8 = _solve_cusp(2.0 / 3.0, mc + 90.0, mc + 180.0, "nocturnal",
+                        epsilon, phi, ramc, mc + 120.0)
 
     values = {
         1: asc, 2: norm(cusp8 + 180.0), 3: norm(cusp9 + 180.0),
