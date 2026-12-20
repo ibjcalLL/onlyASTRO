@@ -28,6 +28,14 @@ HEADINGS = {
         "yantra": "Yantra", "planet": "Planetary focus", "mantra": "Mantra recitation order",
         "no_remedies": "No remedy candidate was returned by the current calculation.",
         "same_observations": "Uses the same bilateral observations; each named tradition is a separate interpretive lens, not an independent calculation.",
+        "strength_points": "Strengths identified in the combined reading",
+        "weak_points": "Weak points requiring attention",
+        "problem_points": "Potential problem areas",
+        "remedy_basis": "Why this remedy was selected",
+        "yantra_process": "Traditional Yantra practice",
+        "chanting_process": "Mantra chanting method",
+        "practice_caution": "Practice is optional and devotional; it is not a guaranteed result or a substitute for practical, medical, legal or financial help.",
+
     },
     "bn": {
         "title": "সমন্বিত বিশেষ তুলনামূলক ফলাফল ও পূর্বাভাস",
@@ -55,6 +63,14 @@ HEADINGS = {
         "yantra": "যন্ত্র", "planet": "গ্রহ-সংক্রান্ত নির্দেশ", "mantra": "মন্ত্র পাঠের ক্রম",
         "no_remedies": "বর্তমান গণনা থেকে কোনো প্রতিকারের প্রস্তাব পাওয়া যায়নি।",
         "same_observations": "একই দুই হাতের পর্যবেক্ষণ ব্যবহৃত হয়েছে; প্রতিটি ঐতিহ্য আলাদা ব্যাখ্যার দৃষ্টিভঙ্গি, স্বাধীন গণনা নয়।",
+        "strength_points": "সমন্বিত পাঠে চিহ্নিত শক্তির দিক",
+        "weak_points": "যে দুর্বল দিকগুলিতে মনোযোগ প্রয়োজন",
+        "problem_points": "সম্ভাব্য সমস্যার ক্ষেত্র",
+        "remedy_basis": "এই প্রতিকার নির্বাচনের কারণ",
+        "yantra_process": "প্রচলিত যন্ত্র ব্যবহারের পদ্ধতি",
+        "chanting_process": "মন্ত্র জপের পদ্ধতি",
+        "practice_caution": "এই অনুশীলন ঐচ্ছিক ও ভক্তিমূলক; এটি নিশ্চিত ফলের প্রতিশ্রুতি নয় এবং বাস্তব, চিকিৎসা, আইনি বা আর্থিক সহায়তার বিকল্প নয়।",
+
     },
     "hi": {
         "title": "एकीकृत विशेष तुलनात्मक परिणाम और भविष्य-दृष्टि",
@@ -82,6 +98,14 @@ HEADINGS = {
         "yantra": "यंत्र", "planet": "ग्रह-संबंधी संकेत", "mantra": "मंत्र पाठ का क्रम",
         "no_remedies": "वर्तमान गणना से कोई उपाय उम्मीदवार नहीं मिला।",
         "same_observations": "वही दोनों हाथों के अवलोकन उपयोग किए गए हैं; प्रत्येक परंपरा अलग व्याख्यात्मक दृष्टिकोण है, स्वतंत्र गणना नहीं।",
+        "strength_points": "एकीकृत पाठ में पहचाने गए मजबूत पक्ष",
+        "weak_points": "ध्यान देने योग्य कमजोर पक्ष",
+        "problem_points": "संभावित समस्या क्षेत्र",
+        "remedy_basis": "यह उपाय चुनने का आधार",
+        "yantra_process": "पारंपरिक यंत्र साधना की विधि",
+        "chanting_process": "मंत्र जप की विधि",
+        "practice_caution": "यह अभ्यास वैकल्पिक और भक्तिपरक है; यह निश्चित परिणाम की गारंटी नहीं है और व्यावहारिक, चिकित्सा, कानूनी या वित्तीय सहायता का विकल्प नहीं है।",
+
     },
 }
 
@@ -280,16 +304,53 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
     sections.extend(["", "[b]" + labels["remedy"] + "[/b]"])
     if not remedies:
         sections.append(labels["no_remedies"])
+    # Show the strengths and challenges that informed remedy selection.
+    strengths = [r for r in (chart or {}).get("strength_rows", []) if r.get("score", 0) >= 2]
+    challenges = [r for r in (chart or {}).get("strength_rows", []) if r.get("score", 0) <= -1]
+    sections.extend(["", labels["strength_points"] + ":"])
+    if strengths:
+        sections.extend("• " + f'{r.get("planet")} in {r.get("sign")} (house {r.get("house")}, model score {r.get("score")}) — build on this through constructive habits.' for r in strengths[:5])
+    else:
+        sections.append("• " + labels["no_data"])
+    sections.extend(["", labels["weak_points"] + ":"])
+    if challenges:
+        sections.extend("• " + f'{r.get("planet")} in {r.get("sign")} (house {r.get("house")}, model score {r.get("score")}) — treat as a reflection prompt, not a certain prediction.' for r in challenges[:5])
+    else:
+        sections.append("• No strongly challenging placement is flagged by the simplified chart model.")
+    sections.extend(["", labels["problem_points"] + ":"])
+    if challenges:
+        for r in challenges[:5]:
+            topic = {6: "routines, workload and manageable competition",
+                     8: "change, uncertainty and shared responsibilities",
+                     12: "rest, expenses and personal boundaries"}.get(r.get("house"), "patience and sustained effort")
+            sections.append("• " + f'{r.get("planet")}-related themes may invite extra care around {topic}.')
+    else:
+        sections.append("• No dominant problem area is flagged by this simplified model.")
     for item in (remedies or [])[:3]:
         mantra = item.get("mantra", ("", "", "", ""))
+        planet = item.get("planet")
+        matching = next((r for r in challenges if r.get("planet") == planet), None)
         sections.extend([
-            "• " + labels["planet"] + ": " + _clean(item.get("planet")),
+            "",
+            "• " + labels["planet"] + ": " + _clean(planet),
+            "• " + labels["remedy_basis"] + ": " + (
+                f'{planet} is among the lower-scoring placements in the simplified chart model (house {matching.get("house")}, score {matching.get("score")}).' if matching
+                else "This is a traditional devotional association; no matching weak placement was identified."
+            ),
             "• " + labels["yantra"] + ": " + _clean(item.get("yantra")),
+            labels["yantra_process"] + ":",
+            "1. Keep a correctly identified, respectfully sourced Yantra image or plate in a clean, quiet place; do not treat an artistic illustration as a ritually authenticated diagram.",
+            "2. Sit calmly, offer a simple prayer if that is part of your tradition, and reflect on the constructive quality associated with the planet.",
+            "3. Keep the practice simple and consistent; follow a qualified tradition-specific practitioner if you choose a formal consecration ritual.",
             labels["mantra"] + ":",
             labels["mantra_sanskrit"] + ": " + _clean(mantra[0] if len(mantra) > 0 else ""),
             labels["mantra_bengali"] + ": " + _clean(mantra[1] if len(mantra) > 1 else ""),
             labels["mantra_roman"] + ": " + _clean(mantra[2] if len(mantra) > 2 else ""),
             labels["mantra_hindi"] + ": " + _clean(mantra[3] if len(mantra) > 3 else ""),
+            labels["chanting_process"] + ":",
+            "1. Sit in a clean, quiet place and pronounce the mantra slowly and respectfully.",
+            "2. If following a traditional count, use 11, 27 or 108 repetitions according to your capacity; a mala is optional.",
+            "3. Keep attention on the meaning and the associated constructive habit; stop if the practice causes discomfort.",
         ])
-    sections.extend(["", labels["caution"]])
+    sections.extend(["", labels["practice_caution"], "", labels["caution"]])
     return "\n".join(sections)
