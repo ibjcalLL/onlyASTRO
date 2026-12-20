@@ -67,7 +67,7 @@ def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
     if os.path.getsize(path) <= 0 or os.path.getsize(path) > max_bytes:
         raise ValueError("Palm photo must be between 1 byte and 20 MB.")
     try:
-        from PIL import Image, ImageStat, ImageFilter
+        from PIL import Image, ImageStat, ImageFilter, ImageChops
         with Image.open(path) as source:
             source.verify()
         with Image.open(path) as source:
@@ -85,8 +85,8 @@ def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024):
             edge_strength = float(ImageStat.Stat(edges).mean[0])
             # High-pass response is a quality/texture cue, not line semantics.
             blurred = crop.filter(ImageFilter.GaussianBlur(radius=2))
-            difference = Image.blend(crop, blurred, 0.5)
-            detail = float(ImageStat.Stat(difference).stddev[0])
+            difference = ImageChops.difference(crop, blurred)
+            detail = float(ImageStat.Stat(difference).mean[0])
     except ValueError:
         raise
     except Exception as exc:
