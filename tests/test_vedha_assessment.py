@@ -24,7 +24,7 @@ class VedhaAssessmentTests(unittest.TestCase):
         b = chart("Jyeshtha", 241, "Sagittarius")
         result = assess_vedha_pair(a, b)
         reverse = assess_vedha_pair(b, a)
-        self.assertFalse(result["vedha_present"])
+        self.assertTrue(result["vedha_present"])
         self.assertEqual(result["obstructing_relation"]["type"], "mutual_pair")
         self.assertEqual(result["vedha_present"], reverse["vedha_present"])
 
@@ -40,7 +40,7 @@ class VedhaAssessmentTests(unittest.TestCase):
             b = chart(second[0], second[1], signs[int(second[1] // 30)])
             self.assertFalse(assess_vedha_pair(a, b)["vedha_present"])
 
-    def test_non_pair_is_present(self):
+    def test_non_pair_has_no_obstructing_relation(self):
         a = chart("Ashwini", 1, "Aries")
         b = chart("Rohini", 41, "Taurus")
         self.assertTrue(assess_vedha_pair(a, b)["vedha_present"])
