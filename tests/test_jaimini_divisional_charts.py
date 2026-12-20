@@ -38,6 +38,14 @@ class JaiminiEngineTests(unittest.TestCase):
         self.assertEqual(len(result["periods"]), 12)
         self.assertIn(result["direction"], ("forward", "reverse"))
 
+    def test_chara_dasha_counts_sign_to_lord_inclusively(self):
+        result = chara_dasha_sequence(0, {"Mars": 30.0})
+        self.assertEqual(result["periods"][0]["duration_years"], 2)
+
+    def test_chara_dasha_same_sign_lord_gets_twelve_years(self):
+        result = chara_dasha_sequence(0, {"Mars": 10.0})
+        self.assertEqual(result["periods"][0]["duration_years"], 12)
+
     def test_full_layer_exposes_seven_and_eight_karaka_options(self):
         result = calculate_jaimini_layer(self.positions, 10.0)
         self.assertEqual(len(result["chara_karakas_7"]), 7)
