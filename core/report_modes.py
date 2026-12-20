@@ -95,6 +95,12 @@ def build_numerology_report(numerology, lang="en"):
     lines = ["[b][color=F4D27A]" + headings[lang] + "[/color][/b]"]
     for method, values in numerology.items():
         lines.extend(["", "[b]" + method + "[/b]"])
+        if isinstance(values, list):
+            lines.extend("• " + str(value) for value in values)
+            continue
+        if not isinstance(values, dict):
+            lines.append("• " + str(values))
+            continue
         for key, value in values.items():
             if key == "method":
                 continue
