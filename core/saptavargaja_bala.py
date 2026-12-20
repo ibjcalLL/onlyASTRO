@@ -52,6 +52,8 @@ def calculate_saptavargaja_bala(classifications):
         scores = {}
         for varga in VARGAS:
             label = rows[varga]
+            if not isinstance(label, str):
+                raise TypeError(f"{planet} {varga} dignity label must be text.")
             if label not in DIGNITY_VIRUPAS:
                 raise ValueError(
                     f"{planet} {varga} dignity must be one of "
