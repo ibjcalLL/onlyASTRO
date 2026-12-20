@@ -1143,9 +1143,22 @@ class JyotiSangamApp(App):
         scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
         listing = BoxLayout(orientation="vertical", spacing=dp(10), size_hint_y=None)
         listing.bind(minimum_height=listing.setter("height"))
+        catalog_cards = []
+        search = TextInput(
+            hint_text="Search by name, purpose or traditional usage",
+            multiline=False, size_hint_y=None, height=dp(44), font_size="12sp",
+            background_normal="", background_active="",
+            background_color=(.16,.17,.32,1), foreground_color=(1,1,1,1),
+            cursor_color=(.98,.82,.48,1), padding=[dp(10),dp(11)],
+        )
+        panel.add_widget(search)
         for index, entry in enumerate(entries, 1):
             card = self._make_card(listing, padding=dp(12), spacing=dp(7),
                                    color=(.10,.09,.21,1))
+            searchable = " ".join(str(entry.get(key, "")) for key in
+                                  ("name", "purpose", "use", "process", "sanskrit",
+                                   "bengali", "hindi", "roman")).casefold()
+            catalog_cards.append((card, searchable))
             card.add_widget(Label(
                 text="[b][color=F5D88B]" + str(index) + ". " + entry["name"] + "[/color][/b]",
                 markup=True, size_hint_y=None, height=dp(34), font_size="14sp",
@@ -1200,6 +1213,14 @@ class JyotiSangamApp(App):
                 card.add_widget(body)
             card.bind(minimum_height=card.setter("height"))
             card.height = dp(160)
+        def filter_catalog(_field, query):
+            term = query.strip().casefold()
+            listing.clear_widgets()
+            for catalog_card, searchable in catalog_cards:
+                if not term or term in searchable:
+                    listing.add_widget(catalog_card)
+
+        search.bind(text=filter_catalog)
         scroll.add_widget(listing)
         panel.add_widget(scroll)
         if is_mantra:
