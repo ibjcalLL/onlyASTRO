@@ -13,9 +13,9 @@ from math import isfinite
 
 LINE_QUALITIES = ("clear", "moderate", "faint", "fragmented", "unclear", "not_observed")
 MOUNT_LEVELS = ("low", "balanced", "prominent", "very_prominent", "not_assessed")
-FINGERPRINT_TYPES = ("arch", "tented_arch", "ulnar_loop", "radial_loop", "plain_whorl",
-                     "central_pocket_whorl", "double_loop_whorl", "accidental_whorl",
-                     "not_assessed")
+FINGERPRINT_TYPES = ("arch", "tented_arch", "ulnar_loop", "radial_loop", "whorl",
+                     "plain_whorl", "central_pocket_whorl", "double_loop_whorl",
+                     "accidental_whorl", "not_assessed")
 
 
 def _number(value, name, minimum=0.0, maximum=10.0):
