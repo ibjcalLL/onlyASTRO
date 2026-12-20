@@ -29,6 +29,25 @@ class HoroscopeMatchingDashboardTests(unittest.TestCase):
             self.assertIn(name, summary)
         self.assertIn("Review traditional parihara.", summary)
 
+
+    def test_summary_includes_manglik_placements_when_supplied(self):
+        manglik = {
+            "system": "Manglik / Kuja placement assessment",
+            "bride": {"placements": [
+                {"reference": "Lagna", "mars_sign": "Libra", "house": 7, "flagged_house": True}
+            ], "limitations": ["Lineage rules vary."], "dignity_observations": []},
+            "groom": {"placements": [
+                {"reference": "Lagna", "mars_sign": "Gemini", "house": 3, "flagged_house": False}
+            ], "limitations": ["Lineage rules vary."], "dignity_observations": []},
+            "both_lagna_flagged": False,
+            "one_lagna_flagged": True,
+            "note": "Not a verdict.",
+        }
+        summary = format_ashtakoota_summary(self.sample(), manglik=manglik)
+        self.assertIn("MANGLIK / KUJA PLACEMENT REVIEW", summary)
+        self.assertIn("Exactly one chart shows a Lagna-based indication: Yes", summary)
+        self.assertIn("house 7", summary)
+
     def test_rejects_incomplete_koota_list(self):
         result = self.sample()
         result["kootas"] = result["kootas"][:7]
