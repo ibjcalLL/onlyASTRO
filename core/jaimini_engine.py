@@ -236,7 +236,7 @@ def arudha_padas(planetary_longitudes, *, sign_lords=None):
     }
 
 
-def calculate_jaimini_layer(positions, ascendant_longitude, *, dasha_start_date=None,
+def calculate_jaimini_layer(positions, ascendant_longitude, *, dasha_start_date=None):
     """Build the integrated Jaimini calculation layer with explicit conventions."""
     karakas = chara_karakas(positions, include_rahu=("Rahu" in positions))
     arudhas = arudha_padas(positions)
