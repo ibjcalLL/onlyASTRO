@@ -579,3 +579,79 @@ def calculate_shadbala_with_derived_naisargika(component_inputs):
         "This wrapper does not establish independent textual validation of the selected classical convention.",
     ]
     return result
+
+
+
+def calculate_shadbala_with_derived_dig_and_naisargika(
+    component_inputs, planetary_longitudes, bhava_midpoints
+):
+    """Derive Dig and Naisargika Bala before aggregating all six components.
+
+    component_inputs must contain exactly the four remaining component values
+    (Sthana, Kala, Cheshta and Drik) for each of the seven classical planets.
+    Dig Bala is calculated from caller-supplied planetary longitudes and all
+    twelve validated bhava midpoints; Naisargika Bala uses the fixed table.
+    Bhava midpoints must already have been calculated under the caller's
+    selected and documented house convention.
+    """
+    if not isinstance(component_inputs, dict):
+        raise TypeError("component_inputs must be a mapping.")
+    chart_components = {
+        component for component in COMPONENTS
+        if component not in ("dig_bala", "naisargika_bala")
+    }
+    missing_planets = sorted(set(MINIMUM_RUPAS) - set(component_inputs))
+    extra_planets = sorted(set(component_inputs) - set(MINIMUM_RUPAS))
+    if missing_planets or extra_planets:
+        details = []
+        if missing_planets:
+            details.append("missing planets: " + ", ".join(missing_planets))
+        if extra_planets:
+            details.append("unsupported planets: " + ", ".join(extra_planets))
+        raise ValueError("; ".join(details))
+
+    dig = calculate_dig_bala_from_bhava_midpoints(
+        planetary_longitudes, bhava_midpoints
+    )
+    complete = {}
+    for planet in MINIMUM_RUPAS:
+        values = component_inputs[planet]
+        if not isinstance(values, dict):
+            raise TypeError(f"{planet} component values must be a mapping.")
+        missing = sorted(chart_components - set(values))
+        extra = sorted(set(values) - chart_components)
+        if missing or extra:
+            details = []
+            if missing:
+                details.append("missing components: " + ", ".join(missing))
+            if extra:
+                details.append("unsupported components: " + ", ".join(extra))
+            raise ValueError(f"{planet}: " + "; ".join(details))
+        complete[planet] = dict(values)
+        complete[planet]["dig_bala"] = dig[planet]["virupas"]
+        complete[planet]["naisargika_bala"] = NAISARGIKA_BALA_VIRUPAS[planet]
+
+    result = calculate_shadbala(complete)
+    result["derived_components"] = {
+        "dig_bala": {
+            "source": "supplied_bhava_midpoints",
+            "method": "linear_strength_from_traditional_strongest_bhava_midpoint",
+            "details": dig,
+        },
+        "naisargika_bala": {
+            "source": "classical_fixed_natural_strength_table",
+            "values_virupas": dict(NAISARGIKA_BALA_VIRUPAS),
+        },
+    }
+    result["method_note"] = (
+        "Dig Bala is derived from caller-supplied bhava midpoints; Naisargika "
+        "Bala is derived from the fixed classical table. Sthana, Kala, "
+        "Cheshta and Drik Bala remain caller-supplied."
+    )
+    result["limitations"] = [
+        "Bhava midpoint accuracy and house convention are external inputs.",
+        "Sthana, Kala, Cheshta and Drik Bala are not calculated by this wrapper.",
+        "Traditional rules and strength conventions can vary by source.",
+        "Minimum-strength flags are traditional reference comparisons, not scientific measurements.",
+    ]
+    return result
