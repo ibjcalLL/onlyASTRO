@@ -114,18 +114,14 @@ def calculate_transit_events(
     end = _utc_datetime(end)
     if end <= start:
         raise ValueError("Transit event end must be later than start.")
-    step_days = float(step_days)
-    precision_seconds = float(precision_seconds)
+    step_days = _finite_number(step_days, "Transit event sampling interval")
+    precision_seconds = _finite_number(precision_seconds, "Transit event precision")
     if not 0.0 < step_days <= 7.0:
         raise ValueError("Transit event sampling interval must be >0 and <=7 days.")
     if precision_seconds <= 0:
         raise ValueError("Transit event precision must be positive.")
 
-    selected = tuple(dict.fromkeys(planets))
-    supported = {"Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"}
-    unknown = set(selected) - supported
-    if not selected or unknown:
-        raise ValueError("Unsupported or empty transit planet selection: " + ", ".join(sorted(unknown)))
+    selected = _selected_planets(planets)
 
     cache = {}
 
