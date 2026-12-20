@@ -34,6 +34,20 @@ class ExhaustiveMantraTypesTests(unittest.TestCase):
             if row["purpose"] == "Ṣaṭkarma Mantras" and row["category"] != "Tāntrika Mantras":
                 self.assertIn("not", row["scope"].lower())
 
+    def test_every_classification_row_includes_representative_mantra_examples(self):
+        for row in EXHAUSTIVE_MANTRA_TYPES:
+            with self.subTest(category=row["category"], purpose=row["purpose"]):
+                self.assertTrue(row["examples"].strip())
+
+    def test_tantric_initiatory_examples_do_not_expose_restricted_mantra_text(self):
+        row = next(
+            item for item in EXHAUSTIVE_MANTRA_TYPES
+            if item["category"] == "Tāntrika Mantras"
+            and item["purpose"] == "Mokṣa / Ādhyātmika Mantras"
+        )
+        self.assertIn("dīkṣā", row["examples"])
+        self.assertIn("intentionally not reproduced", row["examples"])
+
 
 if __name__ == "__main__":
     unittest.main()
