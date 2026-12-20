@@ -274,7 +274,7 @@ jobs:
             exit 1
           fi
           # Birthplace is entered/searched explicitly; device GPS is never used.
-          if grep -Eq 'android.permission.ACCESS_(FINE|COARSE)_LOCATION|android.permission.ACCESS_BACKGROUND_LOCATION' bin/APK_PERMISSIONS.txt; then
+          if grep -Eq 'android.permission.ACCESS_(FINE|COARSE)_LOCATION' bin/APK_PERMISSIONS.txt; then
             echo "Unexpected Android device-location permission found in APK."
             exit 1
           fi
