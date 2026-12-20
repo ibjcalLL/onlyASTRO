@@ -579,3 +579,64 @@ def test_shadbala_wrapper_requires_all_four_caller_supplied_components():
         calculate_shadbala_with_derived_dig_and_naisargika(
             inputs, positions, midpoints
         )
+
+
+def test_chart_strength_integration_derives_three_shadbala_components():
+    from core.shadbala_engine import (
+        MINIMUM_RUPAS, DIG_BALA_STRONGEST_HOUSE, COMPONENTS,
+        calculate_shadbala_from_chart_strength_inputs,
+    )
+    from core.saptavargaja_bala import VARGAS
+
+    ascendant = 0.0
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {
+        planet: midpoints[house]
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    classifications = {
+        planet: {varga: "own" for varga in VARGAS}
+        for planet in MINIMUM_RUPAS
+    }
+    supplied = {planet: 60.0 for planet in MINIMUM_RUPAS}
+    result = calculate_shadbala_from_chart_strength_inputs(
+        positions, ascendant, midpoints, classifications,
+        supplied, supplied, supplied
+    )
+    assert result["component_names"] == COMPONENTS
+    for planet, row in result["planets"].items():
+        assert row["components_virupas"]["dig_bala"] == 60.0
+        assert row["components_virupas"]["naisargika_bala"] > 0
+        assert row["components_virupas"]["sthana_bala"] == (
+            result["derived_components"]["sthana_bala"]["details"]
+            ["planets"][planet]["total_virupas"]
+        )
+        assert row["components_virupas"]["kala_bala"] == 60.0
+        assert row["components_virupas"]["cheshta_bala"] == 60.0
+        assert row["components_virupas"]["drik_bala"] == 60.0
+
+
+def test_chart_strength_integration_rejects_incomplete_planet_component_inputs():
+    from core.shadbala_engine import (
+        MINIMUM_RUPAS, DIG_BALA_STRONGEST_HOUSE,
+        calculate_shadbala_from_chart_strength_inputs,
+    )
+    from core.saptavargaja_bala import VARGAS
+
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {
+        planet: midpoints[house]
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    classifications = {
+        planet: {varga: "own" for varga in VARGAS}
+        for planet in MINIMUM_RUPAS
+    }
+    supplied = {planet: 20.0 for planet in MINIMUM_RUPAS}
+    del supplied["Saturn"]
+    with pytest.raises(ValueError, match="missing planets"):
+        calculate_shadbala_from_chart_strength_inputs(
+            positions, 0.0, midpoints, classifications,
+            supplied, {p: 20.0 for p in MINIMUM_RUPAS},
+            {p: 20.0 for p in MINIMUM_RUPAS}
+        )
