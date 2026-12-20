@@ -273,12 +273,12 @@ jobs:
             echo "Unexpected sensitive Android permission found in APK."
             exit 1
           fi
-          # Current-location suggestions use precise GPS satellite fixes only.
-          grep -q "android.permission.ACCESS_FINE_LOCATION" bin/APK_PERMISSIONS.txt
-          if grep -q "android.permission.ACCESS_COARSE_LOCATION" bin/APK_PERMISSIONS.txt; then
-            echo "Coarse/mobile-network location permission must not be present."
+          # Birthplace is entered/searched explicitly; device GPS is never used.
+          if grep -Eq 'android.permission.ACCESS_(FINE|COARSE)_LOCATION|android.permission.ACCESS_BACKGROUND_LOCATION' bin/APK_PERMISSIONS.txt; then
+            echo "Unexpected Android device-location permission found in APK."
             exit 1
           fi
+          echo "Verified APK contains no device-location permissions."
           # AAPT prints compiled Boolean attributes as typed resource values
           # (for example, (type 0x12)0x00000000), not XML text such as =false.
           # Parse the actual value so this check works against binary manifests.
