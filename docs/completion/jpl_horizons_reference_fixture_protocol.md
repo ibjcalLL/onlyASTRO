@@ -25,3 +25,16 @@ Horizons' apparent ecliptic-of-date convention differs from modern IAU 2000/2006
 ## Next validation work
 
 Add independent fixtures for the Moon and every supported planet, including multiple epochs, retrograde/stationary intervals, and dates near the supported time-range limits. Add separate reference suites for lunar nodes, ayanamsha, ascendant, and house cusps. Keep live Horizons retrieval out of ordinary unit tests; archive the response, complete query metadata, retrieval date, API signature, and provenance so CI remains deterministic.
+
+
+## Live fixture capture utility
+
+Use `tools/capture_jpl_horizons_fixture.py` to capture additional targets from the official API. The tool requests an Earth-geocentric observer ephemeris, TT epochs, and quantity 31 (apparent ecliptic longitude/latitude of date), and archives both parsed values and the raw Horizons response with its query parameters and retrieval timestamp. Example:
+
+```sh
+python tools/capture_jpl_horizons_fixture.py --target 499 --name Mars \
+  --start 2016-10-25 --stop 2016-10-28 --step 1d \
+  --output tests/fixtures/jpl_horizons_mars_capture.json
+```
+
+Run this only as an intentional maintainer action. Review the response and coordinate conventions before committing a fixture. Live network calls are not part of CI. The utility's parser and query construction are covered by offline unit tests. The current archived Mars fixture remains sourced from the published Swiss Ephemeris reproduction; the capture tool does not retroactively turn it into a fresh API capture.
