@@ -147,4 +147,4 @@ def build_palmistry_report(palms, lang="en", photo_paths=None):
                   "A palm photograph cannot reliably classify fingerprints; use a separate, clear fingertip image and confirm the pattern manually.",
                   "Image processing checks photo quality and crease-like texture only. It does not automatically identify the life, head, heart or fate line.",
                   "Palmistry is a cultural/reflective tradition, not a scientifically validated way to predict events or assess health, lifespan, character or criminality."])
-    return "\\n".join(lines)
+    return "\n".join(lines)
