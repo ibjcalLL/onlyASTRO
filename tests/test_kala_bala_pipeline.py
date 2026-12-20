@@ -55,7 +55,7 @@ def test_pipeline_requires_nonempty_mapping():
 
 def test_strict_provenance_mode_requires_metadata_for_each_factor():
     calculations = {factor: calculation(factor) for factor in FACTORS}
-    with pytest.raises(ValueError, match="missing required provenance"):
+    with pytest.raises(ValueError, match="source_reference must not be empty"):
         assemble_kala_bala_calculations(calculations, require_provenance=True)
 
     for factor, item in calculations.items():
