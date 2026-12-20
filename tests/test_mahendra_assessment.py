@@ -18,7 +18,7 @@ class MahendraAssessmentTests(unittest.TestCase):
 
     def test_inclusive_bride_to_groom_count(self):
         bride = chart("Ashwini", 1, "Aries")
-        groom = chart("Krittika", 35, "Aries")
+        groom = chart("Krittika", 29, "Aries")
         result = assess_mahendra_pair(bride, groom)
         self.assertEqual(result["count_bride_to_groom"], 3)
         self.assertFalse(result["favourable_count"])
@@ -38,7 +38,7 @@ class MahendraAssessmentTests(unittest.TestCase):
 
     def test_rejects_inconsistent_chart_data(self):
         bride = chart("Ashwini", 41, "Taurus")
-        groom = chart("Krittika", 35, "Aries")
+        groom = chart("Krittika", 29, "Aries")
         with self.assertRaisesRegex(ValueError, "Nakshatra label"):
             assess_mahendra_pair(bride, groom)
 
