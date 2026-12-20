@@ -99,6 +99,7 @@ def export_pdf(report_text, metadata, output_path, language="en"):
         raise ValueError("A non-empty PDF output path is required.")
     if not isinstance(language, str) or not language.strip():
         raise ValueError("A report language code is required.")
+    output_path = os.fspath(output_path)
     # Android TextView uses the platform's native HarfBuzz shaping stack.
     # Prefer it for PDFs so Bengali conjuncts and Devanagari matras/reph are
     # shaped before the page artwork is embedded.
