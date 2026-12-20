@@ -16,6 +16,12 @@ class UnifiedReadingTests(unittest.TestCase):
                        "Om Shanaishcharaya Namah", "Salutation to Shani.")
         }]
 
+    def test_malformed_top_level_inputs_render_safe_partial_report(self):
+        text = build_unified_section(None, ["bad"], {"left": None}, "not-a-list")
+        self.assertIn("COMPARATIVE COMBINED INTEGRATED ANALYSIS", text)
+        self.assertIn("no usable input", text.lower())
+        self.assertIn("No remedy candidate", text)
+
     def test_missing_palms_are_disclosed_not_invented(self):
         numerology, palms = calculate_report_inputs("Ada Lovelace", "1990-01-01")
         text = build_unified_section(self.chart, numerology, palms, self.remedies)

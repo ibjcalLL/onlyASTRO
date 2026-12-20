@@ -162,10 +162,16 @@ def build_cross_system_remedies(numerology, palm_inputs, astrology_remedies):
 
 
 def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
-    """Build a localized report using only available evidence."""
+    """Build a localized report using only available, shape-validated evidence."""
     lang = lang if lang in LABELS else "en"
     t = LABELS[lang]
-    palms = palms or {}
+    chart = chart if isinstance(chart, dict) else {}
+    numerology = numerology if isinstance(numerology, dict) else None
+    palms = palms if isinstance(palms, dict) else {}
+    remedy_list = [
+        item for item in (remedy_list if isinstance(remedy_list, (list, tuple)) else [])
+        if isinstance(item, dict)
+    ]
     left, right = palms.get("left", {}), palms.get("right", {})
     status = palm_input_status(left, right)
     strengths = [r for r in chart.get("strength_rows", []) if r.get("score", 0) >= 2]
