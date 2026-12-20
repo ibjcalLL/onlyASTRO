@@ -11,6 +11,16 @@ from tools.check_source_integrity import (
 
 
 class SourceIntegrityTests(unittest.TestCase):
+
+    def test_detects_orphaned_conflict_end_marker(self):
+        errors = conflict_marker_errors(Path("sample.py"), "valid line\\n>>>>>>> stale-branch\\n")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("orphaned merge-conflict end marker", errors[0])
+
+    def test_detects_diff3_conflict_marker_sequence(self):
+        content = "common\\n<<<<<<< ours\\nours\\n||||||| base\\nbase\\n=======\\ntheirs\\n>>>>>>> theirs\\n"
+        self.assertEqual(len(conflict_marker_errors(Path("sample.py"), content)), 1)
+
     def test_detects_complete_merge_conflict_block(self):
         content = "before\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> branch\nafter\n"
         self.assertEqual(len(conflict_marker_errors(Path("sample.py"), content)), 1)
