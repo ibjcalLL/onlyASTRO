@@ -1608,8 +1608,13 @@ class JyotiSangamApp(App):
         self.forecast_panel.opacity = 1 if forecast else 0
         self.forecast_panel.disabled = not forecast
         if remedy_only:
+            # This top-level mode is separate from the five Details Report types.
             self.reading_type.set_value("Traditional Remedies & Guidance")
         elif not detailed:
+            self.reading_type.set_value("Integrated reading")
+        elif self.reading_type.selected_value not in self.reading_type.values:
+            # Returning from the separate remedy mode must restore a valid
+            # Details Report choice instead of leaving a hidden sixth value.
             self.reading_type.set_value("Integrated reading")
         if value in ("Yearly Predictions - current year", "Advanced Forecast - Next 5 year Prediction"):
             self.forecast_period.set_value("Yearly")
@@ -1910,9 +1915,24 @@ class JyotiSangamApp(App):
         data["report_mode"] = mode
         data["forecast_scope"] = forecast_scope
         data["forecast_years"] = 5 if selected_scope == "Advanced Forecast - Next 5 year Prediction" else 1
-        self.generate_btn.disabled=True
-        self.status.text="Calculating report • Online birthplace lookup…"
-        threading.Thread(target=self._calculate,args=(data,self.selected_lang(),mode,reading_type),daemon=True).start()
+        self.generate_btn.disabled = True
+        astrology_required = (
+            mode == "Overall prediction" or forecast_scope or
+            reading_type in (
+                "Integrated reading", "Astrology",
+                "Comparative Integrated Predictions",
+                "Traditional Remedies & Guidance",
+            )
+        )
+        self.status.text = (
+            "Calculating report • Resolving birthplace and historical timezone…"
+            if astrology_required else "Calculating report…"
+        )
+        threading.Thread(
+            target=self._calculate,
+            args=(data, self.selected_lang(), mode, reading_type),
+            daemon=True,
+        ).start()
 
     def _calculate(self,data,lang,mode="Detailed report",reading_type="Integrated reading"):
         stage = "preparing report inputs"
@@ -2005,9 +2025,9 @@ class JyotiSangamApp(App):
                 }[code]
             else:
                 location_heading = {
-                    "en": "Location mode: Online place lookup; time-zone conversion may be approximate.",
-                    "bn": "অবস্থান মোড: অনলাইন স্থান অনুসন্ধান; সময়-অঞ্চলের রূপান্তর আনুমানিক হতে পারে।",
-                    "hi": "स्थान मोड: ऑनलाइन स्थान खोज; समय-क्षेत्र रूपांतरण अनुमानित हो सकता है।",
+                    "en": "Birthplace coordinates verified; historical local time converted with IANA timezone rules.",
+                    "bn": "জন্মস্থানের স্থানাঙ্ক যাচাই করা হয়েছে; ঐতিহাসিক স্থানীয় সময় IANA সময়-অঞ্চলের নিয়মে রূপান্তরিত হয়েছে।",
+                    "hi": "जन्मस्थान निर्देशांक सत्यापित; ऐतिहासिक स्थानीय समय IANA समय-क्षेत्र नियमों से बदला गया।",
                 }[code]
 
             attached = [
