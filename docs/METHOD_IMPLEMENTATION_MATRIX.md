@@ -47,8 +47,11 @@ scaling, and at least two sourced reference fixtures with two distinct
 declared independent-source identifiers. Passing that contract does not
 prove source authority, actual fixture independence, or formula correctness.
 The implementation remains blocked pending expert review and independent
-boundary/reference validation. A structurally complete eight-factor ledger is
-not equivalent to a fully validated six-component Shadbala calculation.
+boundary/reference validation. An opt-in strict provenance gate now requires
+formula ID, source reference and input provenance for every supplied factor;
+these remain caller declarations and are not authenticated by the gate. A
+structurally complete eight-factor ledger is not equivalent to a fully
+validated six-component Shadbala calculation.
 
 ## Numerology
 
