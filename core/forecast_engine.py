@@ -149,21 +149,59 @@ def _jaimini_forecast_lines(chart, lang):
                "आठ-कारक विकल्प (राहु सहित)", "चर दशा क्रमिक समय-अंतराल", "वर्ष"),
     }
     heading, scheme7, scheme8, timeline, unit = labels.get(lang, labels["en"])
+    localized = {
+        "en": {
+            "roles": {}, "planets": {}, "signs": {},
+            "forward": "forward", "reverse": "reverse", "unspecified": "unspecified",
+        },
+        "bn": {
+            "roles": {"Atmakaraka": "আত্মকারক", "Amatyakaraka": "অমাত্যকারক",
+                      "Bhratrikaraka": "ভ্রাতৃকারক", "Matrikaraka": "মাতৃকারক",
+                      "Putrakaraka": "পুত্রকারক", "Gnatikaraka": "জ্ঞাতিকারক",
+                      "Darakaraka": "দারাকারক", "PitruKaraka": "পিতৃকারক"},
+            "planets": {"Sun": "সূর্য", "Moon": "চন্দ্র", "Mars": "মঙ্গল",
+                        "Mercury": "বুধ", "Jupiter": "বৃহস্পতি", "Venus": "শুক্র",
+                        "Saturn": "শনি", "Rahu": "রাহু"},
+            "signs": dict(zip(("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra",
+                               "Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"),
+                              ("মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা",
+                               "বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"))),
+            "forward": "সামনের দিকে", "reverse": "বিপরীত দিকে", "unspecified": "অনির্দিষ্ট",
+        },
+        "hi": {
+            "roles": {"Atmakaraka": "आत्मकारक", "Amatyakaraka": "अमात्यकारक",
+                      "Bhratrikaraka": "भ्रातृकारक", "Matrikaraka": "मातृकारक",
+                      "Putrakaraka": "पुत्रकारक", "Gnatikaraka": "ज्ञातिकारक",
+                      "Darakaraka": "दारकारक", "PitruKaraka": "पितृकारक"},
+            "planets": {"Sun": "सूर्य", "Moon": "चंद्र", "Mars": "मंगल",
+                        "Mercury": "बुध", "Jupiter": "बृहस्पति", "Venus": "शुक्र",
+                        "Saturn": "शनि", "Rahu": "राहु"},
+            "signs": dict(zip(("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra",
+                               "Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"),
+                              ("मेष","वृषभ","मिथुन","कर्क","सिंह","कन्या","तुला",
+                               "वृश्चिक","धनु","मकर","कुंभ","मीन"))),
+            "forward": "आगे की दिशा", "reverse": "उल्टी दिशा", "unspecified": "अनिर्दिष्ट",
+        },
+    }.get(lang, {})
+    def display(mapping, value):
+        return mapping.get(str(value), str(value))
     lines = ["", "[b]" + heading + "[/b]"]
     for key, scheme in (("chara_karakas_7", scheme7), ("chara_karakas_8", scheme8)):
         karakas = layer.get(key) or []
         if karakas:
             lines.append("• " + scheme + ": " + "; ".join(
-                str(row.get("karaka", "")) + " — " + str(row.get("planet", ""))
+                display(localized.get("roles", {}), row.get("karaka", "")) + " — "
+                + display(localized.get("planets", {}), row.get("planet", ""))
                 for row in karakas if row.get("karaka") and row.get("planet")
             ))
     dasha = layer.get("chara_dasha") or {}
     periods = dasha.get("periods") or []
     if periods:
-        lines.append("• " + timeline + " (" + str(dasha.get("direction", "unspecified")) + "):")
+        direction = display(localized, dasha.get("direction", "unspecified"))
+        lines.append("• " + timeline + " (" + direction + "):")
         for period in periods:
             lines.append(
-                "  – " + str(period.get("sign", "—")) + ": "
+                "  – " + display(localized.get("signs", {}), period.get("sign", "—")) + ": "
                 + str(period.get("duration_years", "—")) + " " + unit
                 + " (offset " + str(period.get("period_start_year", "—"))
                 + "–" + str(period.get("period_end_year", "—")) + ")"
