@@ -25,14 +25,16 @@ def test_report_generation_does_not_create_xml_as_the_default_view():
 
 def test_optional_export_does_not_replace_the_normal_text_view():
     source = _source()
-    assert 'XML export saved. Normal Text View remains displayed:' in source
     assert 'PDF export unavailable; normal Text View remains displayed:' in source
+    assert 'export_pdf(self.report_text, self.last_report_metadata' in source
+    assert 'XML view is removed' in source
     assert 'Clipboard.copy(plain_report(self.report_text))' in source
 
 
 def test_footer_renders_script_font_markup_instead_of_showing_raw_tags():
     source = _source()
-    assert 'Label(text=apply_script_fonts(self.footer_messages[0])' in source
-    assert 'markup=True' in source
-    assert 'footer_message_native' in source
-    assert 'render_android_text_bitmap(message, path' in source
+    assert 'self.footer_message_native = False' in source
+    assert 'render_android_text_bitmap(' in source
+    assert 'self.footer_messages[0], footer_path' in source
+    assert 'Label(text=self.footer_messages[0]' in source
+    assert 'markup=False' in source
