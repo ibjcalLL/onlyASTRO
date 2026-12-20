@@ -30,20 +30,24 @@ this limitation.
 
 ### Shadbala / Kala Bala implementation boundary
 
-The repository now has a six-component Shadbala aggregation layer and an
- eight-factor Kala Bala ledger/pipeline. The pipeline validates supplied
-calculator outputs and refuses to treat missing factors as zero. Varsha and
-Masa Bala primitives score an explicitly supplied calendar lord; Vara, Hora
-and Tribhaga primitives likewise require an upstream resolved lord. Natonnata
-requires upstream local apparent solar time, and Paksha requires explicit
-planetary benefic/malefic classification. These are integration primitives,
-not proof that calendar resolution or every classical formula is complete.
-Ayana Bala remains unimplemented until a named convention, coordinate rule,
-planet-specific polarity, scaling and independent reference fixtures are
-accepted. Therefore the eight-factor ledger can be structurally complete
-without the full Shadbala calculation being independently validated or
-production-complete. Formula identifiers and source references are recorded
-when supplied, but metadata alone is not independent validation.
+The repository has a six-component Shadbala aggregation layer and an eight-factor
+Kala Bala ledger/pipeline. The pipeline validates supplied calculator outputs
+and refuses to treat missing factors as zero. Varsha and Masa Bala primitives
+score an explicitly supplied calendar lord; Vara, Hora and Tribhaga primitives
+likewise require an upstream resolved lord. Natonnata requires upstream local
+apparent solar time, and Paksha requires explicit planetary benefic/malefic
+classification. These are integration primitives, not proof that calendar
+resolution or every classical formula is complete.
+
+The Shadbala chart entry point can consume the assembled Kala Bala pipeline,
+and factor-level provenance is preserved when supplied. Ayana Bala remains
+unimplemented: a machine-checkable evidence contract now requires a named
+convention, coordinate and epoch definitions, planet-specific polarity,
+scaling, and at least two sourced reference fixtures. Passing that contract
+does not prove source authority, fixture independence, or formula correctness.
+The implementation remains blocked pending expert review and independent
+boundary/reference validation. A structurally complete eight-factor ledger is
+not equivalent to a fully validated six-component Shadbala calculation.
 
 ## Numerology
 
