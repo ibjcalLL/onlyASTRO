@@ -9,6 +9,8 @@ from math import isfinite, sin, cos, radians, degrees, atan2
 
 import astronomy
 
+from core.astronomy_engine_status import validate_engine_runtime
+
 
 PLANET_BODIES = {
     "Mercury": astronomy.Body.Mercury,
@@ -148,6 +150,7 @@ def planetary_longitudes(jd, *, node_mode="mean"):
     true option estimates the osculating node from the instantaneous lunar
     orbital plane. Rahu is the ascending node; Ketu is exactly opposite.
     """
+    validate_engine_runtime()
     jd = _validated_julian_day(jd)
     if node_mode not in ("mean", "true"):
         raise ValueError("node_mode must be either 'mean' or 'true'.")
