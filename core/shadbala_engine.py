@@ -814,3 +814,44 @@ def calculate_shadbala_with_kala_calculations(
     result["derived_components"]["kala_bala"]["pipeline"] = kala
     result["method_note"] += " Individual Kala Bala calculator outputs passed through the convention-consistent pipeline."
     return result
+
+
+def calculate_sthana_bala_with_provenance(
+    planetary_longitudes, ascendant_longitude, varga_classifications, *,
+    varga_convention, varga_source_reference, varga_classification_method
+):
+    """Calculate the five Sthana subcomponents and retain varga input provenance.
+
+    The caller remains responsible for supplying independently validated
+    seven-varga dignity classifications. This wrapper records their declared
+    source and convention alongside the resulting Sthana Bala subtotal.
+    """
+    from core.saptavargaja_provenance import (
+        calculate_saptavargaja_bala_with_provenance,
+    )
+
+    result = calculate_sthana_bala(
+        planetary_longitudes, ascendant_longitude, varga_classifications
+    )
+    saptavargaja = calculate_saptavargaja_bala_with_provenance(
+        varga_classifications,
+        convention=varga_convention,
+        source_reference=varga_source_reference,
+        classification_method=varga_classification_method,
+    )
+    result["derived_components"] = {
+        "saptavargaja_bala": {
+            "source": "caller_supplied_varga_classifications",
+            "details": saptavargaja,
+        }
+    }
+    result["provenance"] = {
+        "varga_convention": saptavargaja["provenance"]["convention"],
+        "varga_source_reference": saptavargaja["provenance"]["source_reference"],
+        "varga_classification_method": saptavargaja["provenance"]["classification_method"],
+    }
+    result["method_note"] += (
+        " Saptavargaja input provenance is retained; placements and dignity "
+        "classification are still supplied by the caller."
+    )
+    return result
