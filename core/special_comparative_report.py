@@ -382,5 +382,7 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
             "2. If following a traditional count, use 11, 27 or 108 repetitions according to your capacity; a mala is optional.",
             "3. Keep attention on the meaning and the associated constructive habit; stop if the practice causes discomfort.",
         ])
+    from core.domain_remedies import build_domain_remedy_guidance
+    sections.extend(["", build_domain_remedy_guidance(numerology, palms, code)])
     sections.extend(["", labels["practice_caution"], "", labels["caution"]])
     return "\n".join(sections)
