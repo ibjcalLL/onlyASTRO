@@ -144,6 +144,20 @@ def _load_typeface(filename, Typeface):
     return None
 
 
+def validate_bitmap_dimensions(width_px, height_px, max_dimension=12000, max_pixels=24_000_000):
+    """Reject bitmap sizes likely to exceed safe Android allocation limits."""
+    values = (width_px, height_px, max_dimension, max_pixels)
+    if any(not isinstance(value, int) or isinstance(value, bool) for value in values):
+        raise TypeError("Bitmap dimensions and limits must be integers.")
+    if width_px < 1 or height_px < 1 or max_dimension < 1 or max_pixels < 1:
+        raise ValueError("Bitmap dimensions and limits must be positive.")
+    if width_px > max_dimension or height_px > max_dimension:
+        raise ValueError("Android text bitmap exceeds the maximum dimension.")
+    if width_px * height_px > max_pixels:
+        raise ValueError("Android text bitmap exceeds the safe pixel budget.")
+    return width_px, height_px
+
+
 def render_android_text_bitmap(markup_text, output_path, width_px,
                                font_size_sp=13, text_color="#EEF0F8", script_font_overrides=None):
     """Render mixed Unicode scripts with per-run Noto fonts and native shaping."""
@@ -204,6 +218,7 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     height_spec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
     view.measure(width_spec, height_spec)
     height = max(1, int(view.getMeasuredHeight()))
+    validate_bitmap_dimensions(width, height)
     view.layout(0, 0, width, height)
 
     bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
