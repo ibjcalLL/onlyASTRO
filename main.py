@@ -683,10 +683,10 @@ class JyotiSangamApp(App):
         for entry in EXHAUSTIVE_MANTRA_TYPES:
             add_cell(entry["category"], widths[0])
             add_cell(entry["purpose"], widths[1])
-            add_cell(entry["scope"] + "\\n\\n" + entry["procedure"], widths[2])
+            add_cell(entry["scope"] + "\n\n" + entry["procedure"], widths[2])
 
-        horizontal.add_widget(table)
-        content.add_widget(horizontal)
+        table_scroll.add_widget(table)
+        panel.add_widget(table_scroll)
         note = Label(
             text="Important distinctions: Ṣaṭkarma (Śānti, Vaśīkaraṇa, Stambhana, Vidveṣaṇa, Uccāṭana and Māraṇa) is chiefly a specialised Tantric classification, not a standard Vedic or Paurāṇika grouping. Those two rows are included for comparison, not as claims of canonical practice. No coercive or destructive ritual instructions are provided. Dīkṣā, mantra selection, svara, chandas, nyāsa, mudrā and other rules vary by text and lineage; seek qualified guidance. Spiritual practices do not guarantee outcomes or replace medical, legal or financial care.",
             color=(.87,.89,.94,1), font_size="11sp", size_hint_y=None,
