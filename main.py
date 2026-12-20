@@ -38,6 +38,8 @@ from core.special_comparative_report import build_special_comparative_report
 from core.traditional_remedy_report import build_traditional_remedy_report
 from core.kundali_report import build_kundali_report
 from core.remedy_catalog import YANTRAS, MANTRAS, EXHAUSTIVE_MANTRA_TYPES
+from core.horoscope_matching import validate_matching_inputs, calculate_ashtakoota
+from core.horoscope_matching_workflow import format_ashtakoota_summary
 from core.yantra_diagrams import YANTRA_DIAGRAMS
 
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
@@ -889,6 +891,183 @@ class JyotiSangamApp(App):
         outer.add_widget(scroll)
         screen.add_widget(outer)
         self.screen_manager.add_widget(screen)
+    def _build_matching_dashboard(self):
+        """Dedicated bride/groom workflow for validated Ashtakoota scoring."""
+        screen = Screen(name="matching")
+        add_dashamahavidya_watermark(screen)
+        outer = BoxLayout(orientation="vertical", spacing=dp(8), padding=[dp(2), dp(4)])
+        self._add_brand_intro(outer)
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(3))
+        content = BoxLayout(orientation="vertical", spacing=dp(10), size_hint_y=None,
+                            padding=[dp(6), dp(8)])
+        content.bind(minimum_height=content.setter("height"))
+        intro = self._make_card(content, color=(.16,.12,.30,1))
+        intro.add_widget(Label(
+            text="[b][color=F5D88B]HOROSCOPE MATCHING • GUNA MILAN[/color][/b]",
+            markup=True, size_hint_y=None, height=dp(34), font_size="15sp"))
+        intro.add_widget(Label(
+            text="Enter both birth profiles separately. Select and verify each birthplace before calculation. The current stage calculates the eight Ashtakoota factors only.",
+            color=(.86,.90,.97,1), font_size="11sp", size_hint_y=None,
+            height=dp(62), halign="left", valign="middle"))
+        intro.height = dp(112)
+        self.matching_fields = {"bride": {}, "groom": {}}
+        self.matching_place_selections = {"bride": None, "groom": None}
+        for role, heading in (("bride", "BRIDE DETAILS"), ("groom", "GROOM DETAILS")):
+            card = self._make_card(content, color=(.10,.09,.21,1))
+            card.add_widget(Label(
+                text="[b][color=F5D88B]" + heading + "[/color][/b]",
+                markup=True, size_hint_y=None, height=dp(30), font_size="13sp",
+                halign="left"))
+            for key, hint in (("name", "Name (optional)"), ("date", "Birth date • YYYY-MM-DD"),
+                              ("time", "Local birth time • HH:MM or HH:MM:SS"),
+                              ("place", "Birthplace • City, State, Country")):
+                field = TextInput(
+                    text="", hint_text=hint, multiline=False, write_tab=False,
+                    size_hint_y=None, height=dp(44), font_size="12sp",
+                    background_normal="", background_active="",
+                    background_color=(.16,.17,.32,1),
+                    foreground_color=(1,1,1,1), cursor_color=(.98,.82,.48,1),
+                    padding=[dp(9),dp(11)])
+                self.matching_fields[role][key] = field
+                card.add_widget(field)
+            picker = BirthplaceSelector(
+                on_place_selected=lambda place, selected_role=role:
+                    self._matching_place_text_changed(selected_role, place),
+                on_verified_place_selected=lambda candidate, selected_role=role:
+                    self._matching_place_verified(selected_role, candidate))
+            self.matching_fields[role]["picker"] = picker
+            choose = Button(
+                text="Find and select exact birthplace",
+                size_hint_y=None, height=dp(42), font_size="11sp",
+                background_normal="", background_color=(.20,.31,.47,1),
+                color=(1,1,1,1))
+            choose.bind(on_press=lambda _button, selected_role=role:
+                self.matching_fields[selected_role]["picker"].open_options(
+                    initial_query=self.matching_fields[selected_role]["place"].text.strip()))
+            card.add_widget(choose)
+            card.bind(minimum_height=card.setter("height"))
+            card.height = dp(290)
+        self.matching_status = Label(
+            text="Both birthplaces must be explicitly selected and verified.",
+            color=(.88,.80,.61,1), size_hint_y=None, height=dp(48),
+            font_size="11sp", halign="left", valign="middle")
+        self.matching_status.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        content.add_widget(self.matching_status)
+        self.matching_calculate_button = Button(
+            text="Calculate Ashtakoota / Guna Milan",
+            size_hint_y=None, height=dp(50), background_normal="",
+            background_color=(.88,.70,.39,1), color=(.08,.08,.12,1),
+            bold=True, font_size="12sp")
+        self.matching_calculate_button.bind(on_press=self._calculate_matching)
+        content.add_widget(self.matching_calculate_button)
+        result_card = self._make_card(content, color=(.10,.09,.21,1))
+        result_card.add_widget(Label(
+            text="[b][color=F5D88B]MATCHING RESULT[/color][/b]",
+            markup=True, size_hint_y=None, height=dp(30), halign="left"))
+        result_scroll = ScrollView(do_scroll_x=False, size_hint_y=None, height=dp(440))
+        self.matching_output = Label(
+            text="The eight-factor score and explanations will appear here after calculation.",
+            color=(.93,.95,1,1), size_hint_y=None, halign="left", valign="top",
+            font_size="11sp", font_name="JyotiLatin", padding=(dp(8),dp(8)))
+        self.matching_output.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w-dp(16)),None)))
+        self.matching_output.bind(texture_size=lambda inst,size:setattr(inst,"height",size[1]+dp(20)))
+        result_scroll.add_widget(self.matching_output)
+        result_card.add_widget(result_scroll)
+        result_card.height = dp(490)
+        content.add_widget(result_card)
+        note = Label(
+            text="Not included yet: Manglik/Kuja, Rajju, Vedha, Mahendra, Stree Deergha and full seventh-house/Navamsa comparison. The score is traditional cultural guidance, not a scientific prediction or a marriage decision.",
+            color=(.78,.84,.94,1), size_hint_y=None, height=dp(74),
+            font_size="10sp", halign="left", valign="middle")
+        note.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+        content.add_widget(note)
+        back = Button(text="Return to Home", size_hint_y=None, height=dp(44),
+                      background_normal="", background_color=(.16,.17,.32,1))
+        back.bind(on_press=lambda *_: self._switch_screen("home"))
+        content.add_widget(back)
+        scroll.add_widget(content)
+        outer.add_widget(scroll)
+        screen.add_widget(outer)
+        self.screen_manager.add_widget(screen)
+
+    def _matching_place_text_changed(self, role, place):
+        field = self.matching_fields[role]["place"]
+        field.text = str(place or "")
+        self.matching_place_selections[role] = None
+        self.matching_status.text = role.title() + " birthplace text entered. Search again and select the exact result to verify it."
+
+    def _matching_place_verified(self, role, candidate):
+        label = str(candidate.get("display_name", "")).strip()
+        if not label:
+            self.matching_status.text = "The selected birthplace has no readable name. Search again."
+            return
+        self.matching_fields[role]["place"].text = label
+        self.matching_place_selections[role] = {
+            "display_name": label, "lat": float(candidate["lat"]),
+            "lon": float(candidate["lon"]),
+            "category": str(candidate.get("category", ""))[:80],
+            "type": str(candidate.get("type", ""))[:80],
+        }
+        self.matching_status.text = role.title() + " birthplace verified: " + label[:130]
+
+    def _calculate_matching(self, *_):
+        profiles = {}
+        for role in ("bride", "groom"):
+            fields = self.matching_fields[role]
+            place = fields["place"].text.strip()
+            selected = self.matching_place_selections.get(role)
+            if not selected or selected.get("display_name") != place:
+                self.matching_status.text = "Please verify and select the exact " + role + " birthplace before calculation."
+                return
+            profiles[role] = {
+                "name": fields["name"].text.strip(),
+                "date": fields["date"].text.strip(),
+                "time": fields["time"].text.strip(),
+                "place": place, "latitude": selected["lat"],
+                "longitude": selected["lon"], "timezone_id": "",
+            }
+        self.matching_calculate_button.disabled = True
+        self.matching_status.text = "Validating both profiles, resolving historical timezones and calculating charts…"
+
+        def worker():
+            try:
+                from core.places import resolve_timezone_id, local_to_utc
+                prepared = {}
+                for role in ("bride", "groom"):
+                    profile = dict(profiles[role])
+                    profile["timezone_id"] = resolve_timezone_id(
+                        profile["latitude"], profile["longitude"])
+                    prepared[role] = profile
+                pair = validate_matching_inputs(prepared["bride"], prepared["groom"])
+                charts = {}
+                for role in ("bride", "groom"):
+                    profile = pair[role]
+                    utc = local_to_utc(
+                        profile["date"], profile["time"], profile["latitude"],
+                        profile["longitude"], profile["place"],
+                        timezone_id=profile["timezone_id"])
+                    charts[role] = calculate_chart(
+                        utc, profile["latitude"], profile["longitude"])
+                result = calculate_ashtakoota(charts["bride"], charts["groom"])
+                summary = format_ashtakoota_summary(result)
+                Clock.schedule_once(lambda _dt, value=summary: self._matching_ready(value), 0)
+            except Exception as exc:
+                message = type(exc).__name__ + ": " + str(exc)
+                Clock.schedule_once(lambda _dt, value=message: self._matching_failed(value), 0)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _matching_ready(self, summary):
+        self.matching_calculate_button.disabled = False
+        self.matching_output.text = summary
+        self.matching_status.text = "Guna Milan calculation complete. Review all factors, exceptions and limitations below."
+        self.status.text = "Horoscope Matching result ready."
+
+    def _matching_failed(self, message):
+        self.matching_calculate_button.disabled = False
+        self.matching_status.text = "Could not calculate matching: " + message[:220]
+        self.status.text = "Horoscope Matching calculation needs corrected birth details or place selection."
+
     def _build_remedy_dashboard(self):
         """Dedicated reference dashboard for traditional Yantras and Mantras."""
         screen = Screen(name="remedy")
@@ -1471,14 +1650,7 @@ class JyotiSangamApp(App):
             [("GUIDED MANUAL OBSERVATIONS","Use the selectors below to record visible hand shape, major lines, thumb and finger features for each hand.")])
         self._build_kundali_dashboard()
         self._build_remedy_dashboard()
-        self._build_info_dashboard("matching","HOROSCOPE MATCHING",
-            "A separate bride-and-groom compatibility workspace. Matching is based on traditional astrological indicators and should be treated as cultural guidance, not a guarantee of relationship outcomes.",
-            [("BRIDE DETAILS","Enter the bride’s name, date, time and birthplace in the dedicated matching workflow."),
-             ("GROOM DETAILS","Enter the groom’s name, date, time and birthplace independently."),
-             ("ASHTAKOOTA / GUNA MILAN","A traditional score out of 36, with the individual Koota factors explained."),
-             ("ADDITIONAL COMPATIBILITY","Manglik indications, Moon sign and Nakshatra, seventh-house and Navamsa considerations."),
-             ("INTERPRETATION","A balanced summary of strengths, possible areas of adjustment and traditional considerations. No score should be treated as a guarantee.")],
-            ("Return to Home","home"))
+        self._build_matching_dashboard()
         self._build_info_dashboard("settings","SETTINGS & PRIVACY",
             "A compact control centre for language, connectivity and privacy.",
             [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
