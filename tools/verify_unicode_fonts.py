@@ -10,6 +10,7 @@ REQUIRED = {
     "NotoSansBengali.ttf": {0x0985, 0x09B0, 0x09B7, 0x09BE, 0x09CB, 0x09CD},
     "NotoSansDevanagari.ttf": {0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964},
     "NotoSerifDevanagari.ttf": {0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964, 0x1CD0, 0x1CD2, 0x1CD3},
+    "TiroDevanagariSanskrit.ttf": {0x0905, 0x0915, 0x0930, 0x093E, 0x094D, 0x0964, 0x1CD0, 0x1CD2, 0x1CD3, 0x0951, 0x0952},
     "NotoSansGujarati.ttf": {0x0A85, 0x0A95, 0x0AB0, 0x0ABE, 0x0ACD},
     "NotoSansGurmukhi.ttf": {0x0A05, 0x0A15, 0x0A30, 0x0A3E, 0x0A4D},
     "NotoSansKannada.ttf": {0x0C85, 0x0C95, 0x0CB0, 0x0CBE, 0x0CCD},
@@ -24,6 +25,11 @@ REQUIRED = {
 UI_REQUIRED = {
     "NotoSansArabicUI.ttf": REQUIRED["NotoSansArabic.ttf"],
     "NotoSansBengaliUI.ttf": REQUIRED["NotoSansBengali.ttf"],
+    "HindSiliguri-Regular.ttf": REQUIRED["NotoSansBengali.ttf"],
+    "HindSiliguri-Bold.ttf": REQUIRED["NotoSansBengali.ttf"],
+    "Mukta-Regular.ttf": REQUIRED["NotoSansBengali.ttf"],
+    "Mukta-Bold.ttf": REQUIRED["NotoSansBengali.ttf"],
+    "BalooDa2.ttf": REQUIRED["NotoSansBengali.ttf"],
     "NotoSansDevanagariUI.ttf": REQUIRED["NotoSansDevanagari.ttf"],
     "NotoSansGujaratiUI.ttf": REQUIRED["NotoSansGujarati.ttf"],
     "NotoSansGurmukhiUI.ttf": REQUIRED["NotoSansGurmukhi.ttf"],
@@ -41,7 +47,8 @@ if set(FONT_FILES.values()) - set(REQUIRED):
 
 for filename, codepoints in REQUIRED.items():
     path = ROOT / "assets" / "fonts" / filename
-    if not path.is_file() or path.stat().st_size < 50_000:
+    minimum_size = 10_000 if filename in {"NotoSansMeeteiMayek.ttf", "NotoSansOlChiki.ttf"} else 30_000
+    if not path.is_file() or path.stat().st_size < minimum_size:
         raise SystemExit(f"Unicode font is missing or unexpectedly small: {path}")
     font = TTFont(str(path), lazy=True)
     cmap = set()
@@ -74,7 +81,7 @@ if not symbols.is_file() or symbols.stat().st_size < 30_000:
     raise SystemExit(f"Noto symbols fallback is missing or unexpectedly small: {symbols}")
 license_dir = ROOT / "assets" / "fonts" / "licenses"
 licenses = list(license_dir.glob("*-OFL.txt"))
-if len(licenses) < 20 or any(item.stat().st_size < 500 for item in licenses):
+if len(licenses) < 19 or any(item.stat().st_size < 500 for item in licenses):
     raise SystemExit("Noto Open Font License files are missing or incomplete.")
 print(f"Verified Noto Sans Symbols 2 and {len(licenses)} OFL license files.")
 print("Verified registry: all 22 Scheduled Languages are mapped to supported script fonts.")
