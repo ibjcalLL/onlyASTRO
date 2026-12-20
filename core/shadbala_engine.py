@@ -240,3 +240,65 @@ def calculate_dig_bala(planetary_longitudes, ascendant_longitude):
             "method": "equal_house_ascendant_approximation",
         }
     return result
+
+
+# Sthana Bala positional-strength grouping by whole-sign house category.
+# Kendra: 1/4/7/10; Panaphara: 2/5/8/11; Apoklima: 3/6/9/12.
+KENDRA_BALA_HOUSE_POINTS = {
+    1: 60.0, 4: 60.0, 7: 60.0, 10: 60.0,
+    2: 30.0, 5: 30.0, 8: 30.0, 11: 30.0,
+    3: 15.0, 6: 15.0, 9: 15.0, 12: 15.0,
+}
+
+
+def calculate_kendra_bala(planetary_longitudes, ascendant_longitude):
+    """Calculate the Kendra/Panaphara/Apoklima Sthana Bala subcomponent.
+
+    Uses whole-sign houses: house 1 begins at the ascendant's zodiac sign.
+    Traditional grouping values are 60, 30 and 15 virupas respectively.
+    This is one Sthana Bala subcomponent only, not complete Sthana Bala.
+    """
+    if not isinstance(planetary_longitudes, dict):
+        raise TypeError("planetary_longitudes must be a mapping.")
+    missing = sorted(set(DIG_BALA_STRONGEST_HOUSE) - set(planetary_longitudes))
+    extra = sorted(set(planetary_longitudes) - set(DIG_BALA_STRONGEST_HOUSE))
+    if missing or extra:
+        parts = []
+        if missing:
+            parts.append("missing planets: " + ", ".join(missing))
+        if extra:
+            parts.append("unsupported planets: " + ", ".join(extra))
+        raise ValueError("; ".join(parts))
+    if isinstance(ascendant_longitude, bool) or not isinstance(
+        ascendant_longitude, (int, float)
+    ):
+        raise TypeError("ascendant_longitude must be numeric degrees.")
+    ascendant_longitude = float(ascendant_longitude)
+    if not isfinite(ascendant_longitude):
+        raise ValueError("ascendant_longitude must be finite.")
+
+    ascendant_sign = int((ascendant_longitude % 360.0) // 30.0)
+    result = {}
+    for planet in DIG_BALA_STRONGEST_HOUSE:
+        longitude = planetary_longitudes[planet]
+        if isinstance(longitude, bool) or not isinstance(longitude, (int, float)):
+            raise TypeError(f"{planet} longitude must be numeric degrees.")
+        longitude = float(longitude)
+        if not isfinite(longitude):
+            raise ValueError(f"{planet} longitude must be finite.")
+        planet_sign = int((longitude % 360.0) // 30.0)
+        house = (planet_sign - ascendant_sign) % 12 + 1
+        virupas = KENDRA_BALA_HOUSE_POINTS[house]
+        category = (
+            "kendra" if house in (1, 4, 7, 10)
+            else "panaphara" if house in (2, 5, 8, 11)
+            else "apoklima"
+        )
+        result[planet] = {
+            "house": house,
+            "house_category": category,
+            "virupas": virupas,
+            "rupas": round(virupas / 60.0, 4),
+            "method": "whole_sign_house_grouping",
+        }
+    return result
