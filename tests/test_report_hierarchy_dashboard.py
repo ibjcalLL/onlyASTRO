@@ -18,7 +18,7 @@ def test_comparative_integrated_predictions_is_directly_selectable():
     text = source()
     assert '"Comparative Integrated Predictions"' in text
     assert 'elif reading_type == "Comparative Integrated Predictions":' in text
-    assert 'section = special_comparison' in text
+    assert 'section = build_special_comparative_report(' in text
     assert 'reading_type in ("Integrated reading", "Astrology", "Comparative Integrated Predictions")' in text
 
 
@@ -32,22 +32,26 @@ def test_brand_intro_is_shared_without_creating_extra_top_level_dashboards():
     assert '_build_info_dashboard("insights","INTEGRATED INSIGHTS"' not in text
 
 
-def test_reading_type_dropdown_has_room_for_all_choices():
-    assert "dropdown_height=dp(220)" in source()
+def test_reading_type_selector_uses_scrollable_modal_for_all_choices():
+    text = source()
+    assert "class ReportModeSelector(Button):" in text
+    assert "def open_options(self, *_):" in text
+    assert "popup_height = min(" in text
+    assert "options.add_widget(item)" in text
 
 
 def test_report_scope_selector_uses_android_safe_visible_popup():
     text = source()
     assert "class ReportModeSelector(Button):" in text
     assert "def open_options(self, *_):" in text
-    assert 'Popup(title="Choose your report"' in text
+    assert 'title="Choose your report (" + str(len(self.values)) + " options)"' in text
     assert "ScrollView(do_scroll_x=False" in text
     assert "self.report_mode=ReportModeSelector(values=" in text
 
 
 def test_report_scope_selection_updates_the_bound_filter_value():
     text = source()
-    assert "self.text = value" in text
+    assert "self.text = self._display_text(value)" in text
     assert "self.report_mode.on_value_selected = self._update_report_mode" in text
     assert 'detailed = value == "Details Report"' in text
     assert "self.report_type_panel.disabled = not detailed" in text
@@ -63,16 +67,14 @@ def test_report_scope_selection_updates_the_bound_filter_value():
         assert option in text
 
 
-def test_current_mobile_location_button_and_callbacks_are_wired():
+def test_explicit_birthplace_search_replaces_device_location_suggestion():
     text = source()
-    assert "Suggest current location as birthplace" in text
-    assert "self.current_location_btn.bind(on_press=self.use_current_location)" in text
-    assert "Permission.ACCESS_FINE_LOCATION" in text
-    assert "Permission.ACCESS_COARSE_LOCATION" in text
-    assert "gps.configure(" in text
-    assert "gps.start(minTime=1000, minDistance=0)" in text
-    assert 'self.fields["place"].text = place' in text
-    assert "reverse_geocode(lat, lon)" in text
+    assert "Choose Birthplace from List" in text
+    assert "Search worldwide places" in text
+    assert "resolve_birthplace" in text
+    assert "The app does not request GPS or use device location." in text
+    assert "gps.configure(" not in text
+    assert "Permission.ACCESS_FINE_LOCATION" not in text
 
 
 def test_report_history_is_secondary_navigation_inside_reports():
