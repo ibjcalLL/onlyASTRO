@@ -108,4 +108,19 @@ def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahe
             "Traditional classification: " + str(mahendra["interpretation"]),
             *("- " + str(item) for item in mahendra.get("limitations", [])),
         ])
-    if stree_deergha is not None:\n        if not isinstance(stree_deergha, dict) or stree_deergha.get("system") != "Stree Deergha Porutham":\n            raise ValueError("A valid Stree Deergha Porutham assessment is required.")\n        lines.extend([\n            "",\n            "STREE DEERGHA PORUTHAM",\n            "Selected convention: " + str(stree_deergha.get("convention", "Not specified")),\n            "Bride Nakshatra: " + str(stree_deergha["bride_nakshatra"]),\n            "Groom Nakshatra: " + str(stree_deergha["groom_nakshatra"]),\n            "Inclusive bride-to-groom count: " + str(stree_deergha["count_bride_to_groom"]),\n            "Primary beyond-13 rule met: " + ("Yes" if stree_deergha["primary_rule_met"] else "No"),\n            "Reported beyond-7 variant met: " + ("Yes" if stree_deergha["reported_variant_met"] else "No"),\n            "Traditional classification: " + str(stree_deergha["interpretation"]),\n            *("- " + str(item) for item in stree_deergha.get("limitations", [])),\n        ])\n    return "\n".join(lines)
+    if stree_deergha is not None:
+        if not isinstance(stree_deergha, dict) or stree_deergha.get("system") != "Stree Deergha Porutham":
+            raise ValueError("A valid Stree Deergha Porutham assessment is required.")
+        lines.extend([
+            "",
+            "STREE DEERGHA PORUTHAM",
+            "Selected convention: " + str(stree_deergha.get("convention", "Not specified")),
+            "Bride Nakshatra: " + str(stree_deergha["bride_nakshatra"]),
+            "Groom Nakshatra: " + str(stree_deergha["groom_nakshatra"]),
+            "Inclusive bride-to-groom count: " + str(stree_deergha["count_bride_to_groom"]),
+            "Primary beyond-13 rule met: " + ("Yes" if stree_deergha["primary_rule_met"] else "No"),
+            "Reported beyond-7 variant met: " + ("Yes" if stree_deergha["reported_variant_met"] else "No"),
+            "Traditional classification: " + str(stree_deergha["interpretation"]),
+            *("- " + str(item) for item in stree_deergha.get("limitations", [])),
+        ])
+    return "\n".join(lines)
