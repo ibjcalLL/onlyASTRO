@@ -14,7 +14,7 @@ Reports begin with **Strong Points**, **Weak Points**, and **Problems to watch**
 
 ## Accuracy and scope
 
-This is an educational prototype, not a certified ephemeris or professional prediction service. Planetary positions and some derived techniques use compact analytical approximations. KP and Jaimini are explicitly simplified; the Dasha output currently focuses on the birth-starting Mahadasha balance and sequence. The Chinese zodiac calculation uses the Gregorian birth year and can be inaccurate for births near Chinese New Year. Verify important chart details against a trusted ephemeris and the relevant traditional method.
+This is an educational astrology application, not a certified professional prediction service. Geocentric planetary positions are calculated with the open-source Astronomy Engine (VSOP87/NOVAS-derived models; documented target accuracy about one arcminute). The app's Lahiri ayanamsa and ascendant routines remain separate approximations and require independent validation; Rahu/Ketu currently use mean lunar nodes, not true nodes. KP and Jaimini techniques remain simplified. KP and Jaimini are explicitly simplified; the Dasha output currently focuses on the birth-starting Mahadasha balance and sequence. The Chinese zodiac calculation uses the Gregorian birth year and can be inaccurate for births near Chinese New Year. Verify important chart details against a trusted ephemeris and the relevant traditional method.
 
 Astrology and numerology are cultural and spiritual practices, not scientifically validated predictions. Reports are for reflection and are not medical, legal, financial, or professional advice. Remedies are optional cultural practices; do not spend beyond your means or discontinue professional care.
 
@@ -76,7 +76,7 @@ Birthplace resolution is online-only and uses OpenStreetMap Nominatim over HTTPS
 
 ## Roadmap
 
-- Replace compact astronomical approximations with a validated precision ephemeris
+- Validate Astronomy Engine planetary outputs against published JPL Horizons test epochs; implement and validate Lahiri ayanamsa, true lunar nodes, and higher-precision ascendant/house methods
 - Complete time-zone resolution for all locations, including daylight-saving transitions
 - Complete KP cuspal/sub-lord calculations and Jaimini techniques
 - Chinese zodiac boundary calculation using the Lunar New Year date
