@@ -2,7 +2,6 @@
 import http.client
 import json
 import re
-import sqlite3
 from pathlib import Path
 import ssl
 from datetime import datetime, timedelta, timezone
@@ -136,55 +135,3 @@ def local_to_utc(date_text, time_text, lat, lon, place, utc_offset_hours=None):
 def resolve_birthplace(place):
     """Resolve birthplace coordinates through the required online place service."""
     return geocode(place)
-
-
-
-def _birthplace_database():
-    return Path(__file__).resolve().parent.parent / "assets" / "db" / "india_birthplaces.db"
-
-
-def list_indian_birthplace_states():
-    """Return State / UT names from the Census town-and-village directory."""
-    database = _birthplace_database()
-    if not database.is_file():
-        return ()
-    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
-        return tuple(row[0] for row in db.execute(
-            "SELECT DISTINCT state_name FROM settlements ORDER BY state_name"
-        ))
-
-
-def list_indian_birthplace_districts(state):
-    """Return Census districts for the selected State / UT."""
-    if not isinstance(state, str) or not state.strip():
-        return ()
-    database = _birthplace_database()
-    if not database.is_file():
-        return ()
-    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
-        return tuple(row[0] for row in db.execute(
-            "SELECT DISTINCT district_name FROM settlements "
-            "WHERE state_name = ? ORDER BY district_name",
-            (state.strip(),),
-        ))
-
-
-def list_indian_birthplaces(state, district):
-    """Return actual Census towns and villages, never post-office names."""
-    if (not isinstance(state, str) or not state.strip()
-            or not isinstance(district, str) or not district.strip()):
-        return ()
-    database = _birthplace_database()
-    if not database.is_file():
-        return ()
-    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
-        rows = db.execute(
-            """SELECT DISTINCT place_name, place_type FROM settlements
-               WHERE state_name = ? AND district_name = ?
-               ORDER BY place_name, place_type""",
-            (state.strip(), district.strip()),
-        ).fetchall()
-    return tuple(
-        f"{name} ({kind}), {district.strip()}, {state.strip()}, India"
-        for name, kind in rows
-    )
