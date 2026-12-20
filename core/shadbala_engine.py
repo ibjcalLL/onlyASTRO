@@ -409,3 +409,58 @@ def calculate_partial_sthana_bala(planetary_longitudes, ascendant_longitude):
             "Sthana Bala or added to a complete Shadbala total."
         ),
     }
+
+
+def calculate_sthana_bala(planetary_longitudes, ascendant_longitude,
+                          varga_classifications):
+    """Calculate the five-subcomponent Sthana Bala when dignity labels are supplied.
+
+    The seven varga placements must already be calculated and classified by a
+    separately validated divisional-chart and friendship engine. This function
+    aggregates Uchcha, Saptavargaja, Ojhayugma, Kendradi and Drekkana Bala; it
+    does not claim to calculate the other five Shadbala components.
+    """
+    from core.saptavargaja_bala import calculate_saptavargaja_bala
+
+    uchcha = calculate_uchcha_bala(planetary_longitudes)
+    kendradi = calculate_kendra_bala(planetary_longitudes, ascendant_longitude)
+    ojhayugma = calculate_ojhayugma_bala(planetary_longitudes)
+    drekkana = calculate_drekkana_bala(planetary_longitudes)
+    saptavargaja = calculate_saptavargaja_bala(varga_classifications)
+
+    planets = {}
+    for planet in EXALTATION_LONGITUDES:
+        parts = {
+            "uchcha_bala": uchcha[planet]["virupas"],
+            "saptavargaja_bala": saptavargaja["planets"][planet]["total_virupas"],
+            "ojhayugma_bala": ojhayugma[planet]["virupas"],
+            "kendradi_bala": kendradi[planet]["virupas"],
+            "drekkana_bala": drekkana["planets"][planet]["virupas"],
+        }
+        total = sum(parts.values())
+        planets[planet] = {
+            "components_virupas": parts,
+            "total_virupas": round(total, 4),
+            "total_rupas": round(total / 60.0, 4),
+            "complete": True,
+        }
+    return {
+        "system": "Sthana Bala",
+        "status": "complete_for_supplied_varga_classifications",
+        "unit": "virupa (60 virupas = 1 rupa)",
+        "included_subcomponents": [
+            "uchcha_bala", "saptavargaja_bala", "ojhayugma_bala",
+            "kendradi_bala", "drekkana_bala"
+        ],
+        "planets": planets,
+        "method_note": (
+            "All five Sthana Bala subcomponents are aggregated. Saptavargaja "
+            "dignity classifications are supplied inputs, not inferred here. "
+            "Kendradi uses the existing whole-sign convention; this result is "
+            "not a complete six-component Shadbala calculation."
+        ),
+        "limitations": [
+            "Divisional placements and friendship/dignity classifications must be independently validated.",
+            "Dig, Kala, Cheshta and Drik Bala remain outside this Sthana Bala result.",
+        ],
+    }
