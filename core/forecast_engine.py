@@ -14,7 +14,7 @@ MONTHS = {
 TEXT = {
 "en":{
 "title":"FIVE-YEAR FUTURE GUIDANCE","strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO ADDRESS",
-"annual":"ANNUAL OUTLOOK","monthly":"MONTHLY ACTION PLAN","dasha":"CURRENT VIMSHOTTARI PERIOD","transit":"Sidereal transit snapshot (15th, 12:00 UTC)","career":"Career & job","marriage":"Marriage & relationships","business":"Business & professional growth","money":"Finance","study":"Education & skills","travel":"Travel & relocation",
+"annual":"ANNUAL OUTLOOK","monthly":"MONTHLY ACTION PLAN","dasha":"CURRENT VIMSHOTTARI PERIOD","window_dasha":"DASHA PERIODS OVER THE SELECTED FORECAST YEARS","transit":"Sidereal transit snapshot (15th, 12:00 UTC)","career":"Career & job","marriage":"Marriage & relationships","business":"Business & professional growth","money":"Finance","study":"Education & skills","travel":"Travel & relocation",
 "good":"Supportive planning period","mixed":"Mixed period: prepare carefully","care":"Caution: verify details and avoid rushing",
 "apply":"Update your CV, tailor applications and submit to suitable openings; track responses and follow up professionally.",
 "interview":"Practise role-specific questions, prepare evidence of results and confirm interview logistics.",
@@ -34,7 +34,7 @@ TEXT = {
 "prosperity":"PROSPERITY & PRACTICAL ACTION PLAN","career_action":"Maintain a weekly application/networking target, strengthen one job-relevant skill and track outcomes.","finance_action":"Prepare a monthly budget, build emergency savings and review debt before major commitments.","relationship_action":"Communicate clearly, respect consent and agree on realistic shared plans.","wellbeing_action":"Protect sleep, movement, preventive care and supportive relationships.","spiritual_action":"Choose a simple, affordable and sustainable prayer/meditation routine; no costly purchase, fasting or ritual is required.","yantra_note":"Yantra placement and mantra counts vary by lineage; follow a trusted tradition if desired, and do not treat repetition counts as guaranteed outcomes.","practice":"Simple practice: keep a clean, respectful space; use the yantra as a devotional focus; chant only if comfortable and without pressure to buy ritual items.","purpose":"Purpose: a traditional reminder to cultivate the associated qualities, alongside practical action."},
 "bn":{
 "title":"পাঁচ বছরের ভবিষ্যৎ নির্দেশনা","strong":"শক্তিশালী দিক","weak":"দুর্বল দিক","problems":"সমাধানযোগ্য সমস্যা",
-"annual":"বার্ষিক পর্যালোচনা","monthly":"মাসিক কর্মপরিকল্পনা","dasha":"বর্তমান বিনশোত্তরী দশা","transit":"নিরয়ণ গোচর অবস্থান (১৫ তারিখ, ১২:০০ UTC)","career":"কর্মজীবন ও চাকরি","marriage":"বিবাহ ও সম্পর্ক","business":"ব্যবসা ও পেশাগত উন্নতি","money":"অর্থনীতি","study":"শিক্ষা ও দক্ষতা","travel":"ভ্রমণ ও স্থানান্তর",
+"annual":"বার্ষিক পর্যালোচনা","monthly":"মাসিক কর্মপরিকল্পনা","dasha":"বর্তমান বিনশোত্তরী দশা","window_dasha":"নির্বাচিত পূর্বাভাসের সময়সীমায় দশার পর্যায়","transit":"নিরয়ণ গোচর অবস্থান (১৫ তারিখ, ১২:০০ UTC)","career":"কর্মজীবন ও চাকরি","marriage":"বিবাহ ও সম্পর্ক","business":"ব্যবসা ও পেশাগত উন্নতি","money":"অর্থনীতি","study":"শিক্ষা ও দক্ষতা","travel":"ভ্রমণ ও স্থানান্তর",
 "good":"পরিকল্পনার জন্য সহায়ক সময়","mixed":"মিশ্র সময়: সতর্কভাবে প্রস্তুতি নিন","care":"সতর্কতা: তথ্য যাচাই করুন, তাড়াহুড়ো করবেন না",
 "apply":"জীবনবৃত্তান্ত হালনাগাদ করুন, পদের উপযোগী আবেদন জমা দিন, উত্তর নথিবদ্ধ করুন এবং পেশাদারভাবে যোগাযোগ রাখুন।",
 "interview":"পদভিত্তিক প্রশ্ন অনুশীলন করুন, কাজের ফলাফলের প্রমাণ প্রস্তুত রাখুন এবং সাক্ষাৎকারের ব্যবস্থা নিশ্চিত করুন।",
@@ -54,7 +54,7 @@ TEXT = {
 "prosperity":"সমৃদ্ধি ও বাস্তব কর্মপরিকল্পনা","career_action":"প্রতি সপ্তাহে চাকরির আবেদন ও যোগাযোগের লক্ষ্য রাখুন, প্রাসঙ্গিক দক্ষতা বাড়ান এবং অগ্রগতি নথিবদ্ধ করুন।","finance_action":"মাসিক বাজেট করুন, জরুরি সঞ্চয় গড়ুন এবং বড় সিদ্ধান্তের আগে ঋণ পর্যালোচনা করুন।","relationship_action":"স্পষ্টভাবে কথা বলুন, সম্মতিকে সম্মান করুন এবং বাস্তবসম্মত যৌথ পরিকল্পনা করুন।","wellbeing_action":"পর্যাপ্ত ঘুম, শরীরচর্চা, প্রতিরোধমূলক স্বাস্থ্যসেবা ও সহায়ক সম্পর্ক বজায় রাখুন।","spiritual_action":"সহজ, সাশ্রয়ী ও নিয়মিত প্রার্থনা বা ধ্যান বেছে নিন; ব্যয়বহুল কেনাকাটা, উপবাস বা আচার বাধ্যতামূলক নয়।","yantra_note":"যন্ত্র স্থাপন ও মন্ত্রজপের সংখ্যা পরম্পরাভেদে আলাদা; চাইলে বিশ্বস্ত পরম্পরা অনুসরণ করুন, তবে জপসংখ্যাকে নিশ্চিত ফল ভাববেন না।","practice":"সহজ অনুশীলন: পরিচ্ছন্ন ও শ্রদ্ধাপূর্ণ স্থান রাখুন; যন্ত্রকে ভক্তির মনোযোগ হিসেবে ব্যবহার করুন; স্বাচ্ছন্দ্য থাকলেই মন্ত্র জপ করুন, কেনাকাটার চাপ নেবেন না।","purpose":"উদ্দেশ্য: বাস্তব পদক্ষেপের পাশাপাশি সংশ্লিষ্ট গুণাবলি চর্চার ঐতিহ্যগত স্মারক।"},
 "hi":{
 "title":"पाँच-वर्षीय भविष्य मार्गदर्शन","strong":"मजबूत पक्ष","weak":"कमज़ोर पक्ष","problems":"सुधार के क्षेत्र",
-"annual":"वार्षिक दृष्टि","monthly":"मासिक कार्य योजना","dasha":"वर्तमान विंशोत्तरी दशा","transit":"निरयण गोचर स्थिति (15 तारीख, 12:00 UTC)","career":"करियर और नौकरी","marriage":"विवाह और संबंध","business":"व्यवसाय और पेशेवर विकास","money":"वित्त","study":"शिक्षा और कौशल","travel":"यात्रा और स्थानांतरण",
+"annual":"वार्षिक दृष्टि","monthly":"मासिक कार्य योजना","dasha":"वर्तमान विंशोत्तरी दशा","window_dasha":"चुनी गई पूर्वानुमान अवधि में दशा चरण","transit":"निरयण गोचर स्थिति (15 तारीख, 12:00 UTC)","career":"करियर और नौकरी","marriage":"विवाह और संबंध","business":"व्यवसाय और पेशेवर विकास","money":"वित्त","study":"शिक्षा और कौशल","travel":"यात्रा और स्थानांतरण",
 "good":"योजना बनाने के लिए सहायक अवधि","mixed":"मिश्रित अवधि: सावधानी से तैयारी करें","care":"सावधानी: विवरण जाँचें और जल्दबाज़ी न करें",
 "apply":"सीवी अपडेट करें, पद के अनुसार आवेदन भेजें, जवाबों का रिकॉर्ड रखें और पेशेवर ढंग से फॉलो-अप करें।",
 "interview":"भूमिका-विशिष्ट प्रश्नों का अभ्यास करें, उपलब्धियों के प्रमाण तैयार रखें और साक्षात्कार की व्यवस्था जाँचें।",
@@ -129,6 +129,26 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
         out.append("• Antardasha: " + active_antar["lord"] + " (" + active_antar["start_utc"][:10] + " — " + active_antar["end_utc"][:10] + ")")
     if dasha.get("limitations"):
         out.append("• " + dasha["limitations"][1])
+    out.extend(["", "[b]" + t["window_dasha"] + "[/b]"])
+    window_start = datetime(start_year, 1, 1, tzinfo=timezone.utc)
+    window_end = datetime(start_year + years, 1, 1, tzinfo=timezone.utc)
+    window_periods = 0
+    for maha in dasha.get("mahadashas", []):
+        maha_start = datetime.fromisoformat(maha["start_utc"])
+        maha_end = datetime.fromisoformat(maha["end_utc"])
+        if maha_end <= window_start or maha_start >= window_end:
+            continue
+        window_periods += 1
+        out.append("• Mahadasha " + maha["lord"] + ": " +
+                   maha["start_utc"][:10] + " — " + maha["end_utc"][:10])
+        for antar in maha.get("antardashas", []):
+            antar_start = datetime.fromisoformat(antar["start_utc"])
+            antar_end = datetime.fromisoformat(antar["end_utc"])
+            if antar_end > window_start and antar_start < window_end:
+                out.append("  – Antardasha " + antar["lord"] + ": " +
+                           antar["start_utc"][:10] + " — " + antar["end_utc"][:10])
+    if not window_periods:
+        out.append("• Dasha timeline does not cover the selected years; extend the generated timeline.")
     out.extend(["", "[b]"+t["strong"]+"[/b]"])
     out.extend("• "+r["planet"]+" — "+r["sign"]+", house "+str(r["house"])+": supportive in this simplified natal model." for r in strong)
     if not strong: out.append("• Strengths develop through consistent effort; no standout placement is flagged.")
