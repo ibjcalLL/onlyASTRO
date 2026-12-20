@@ -118,7 +118,7 @@ NUMBER_LORDS = {
 def _observed(hand):
     return {
         key: value for key, value in (hand or {}).items()
-        if value not in ("not_observed", "unclear", None, [], "")
+        if value not in ("not_observed", "not_assessed", "unclear", None, [], "")
     }
 
 
