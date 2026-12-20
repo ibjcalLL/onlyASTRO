@@ -25,6 +25,16 @@ def _longitude(value):
     return value % 360.0
 
 
+def _integer(value, name, minimum=None, maximum=None):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer.")
+    if minimum is not None and value < minimum:
+        raise ValueError(f"{name} must be at least {minimum}.")
+    if maximum is not None and value > maximum:
+        raise ValueError(f"{name} must be at most {maximum}.")
+    return value
+
+
 def sign_index(longitude):
     return int(_longitude(longitude) // 30.0)
 
@@ -45,24 +55,29 @@ def sign_aspects(source_sign):
 
 
 def chara_karakas(positions, include_rahu=True):
-    """Rank Chara Karakas by within-sign degrees; Rahu uses reverse longitude.
+    """Rank a complete seven- or eight-planet set by within-sign degrees.
 
-    Seven-karaka scheme omits Rahu; eight-karaka scheme includes it. Ketu and
-    outer planets are not included. Ties are resolved by stable classical order.
+    A complete set is mandatory: partial input cannot safely assign ordered
+    karaka roles. Rahu uses reverse within-sign longitude in the eight-karaka
+    option. Ties use stable classical order and are disclosed in each result.
     """
+    if not isinstance(include_rahu, bool):
+        raise TypeError("include_rahu must be a boolean.")
     names = list(CLASSICAL) + (["Rahu"] if include_rahu else [])
+    missing = [name for name in names if name not in positions]
+    if missing:
+        raise ValueError("Missing required Jaimini positions: " + ", ".join(missing))
+
     rows = []
     for order, name in enumerate(names):
-        if name not in positions:
-            continue
         lon = _longitude(positions[name])
         degree = lon % 30.0
         if name == "Rahu":
-            degree = 30.0 - degree
-            if degree >= 30.0:
-                degree = 0.0
-        rows.append({"planet": name, "longitude": lon, "sign": SIGNS[int(lon // 30)],
+            degree = (30.0 - degree) % 30.0
+        rows.append({"planet": name, "longitude": lon,
+                     "sign": SIGNS[int(lon // 30)],
                      "degree_in_sign": degree, "_order": order})
+
     rows.sort(key=lambda row: (-row["degree_in_sign"], row["_order"]))
     roles = (("Atmakaraka", "Amatyakaraka", "Bhratrikaraka", "Matrikaraka",
               "Putrakaraka", "Gnatikaraka", "Darakaraka", "PitruKaraka")
@@ -71,7 +86,7 @@ def chara_karakas(positions, include_rahu=True):
               "Putrakaraka", "Gnatikaraka", "Darakaraka"))
     for row, role in zip(rows, roles):
         row["karaka"] = role
-        row.pop("_order", None)
+        row["tie_break_order"] = row.pop("_order")
     return rows
 
 
@@ -100,37 +115,36 @@ def argala_from_sign(positions, target_sign):
 
 def chara_dasha_sequence(ascendant_longitude, positions, start_year=0,
                          count=12, years_per_sign=1):
-    """Generate a documented sign-period sequence and duration skeleton.
+    """Generate one documented Chara Dasha convention.
 
-    Direction is selected from the conventional odd/even sign rule; each sign's
-    duration is computed by counting from it to its lord's sign, with the
-    traditional exception adjustment. This is one common Chara Dasha convention;
-    alternative Jaimini lineages use different direction/duration rules.
+    Direction follows the stated odd/even sign rule. Durations count sign to
+    sign-lord inclusively, with same-sign lordship treated as twelve years.
+    This is one common convention; alternative Jaimini lineages differ.
     """
-    if not 1 <= int(count) <= 120:
-        raise ValueError("count must be between 1 and 120.")
-    if int(years_per_sign) != years_per_sign or years_per_sign < 1:
-        raise ValueError("years_per_sign must be a positive integer.")
+    _integer(start_year, "start_year", minimum=0)
+    _integer(count, "count", minimum=1, maximum=120)
+    _integer(years_per_sign, "years_per_sign", minimum=1)
     lords = ("Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury",
              "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter")
     asc = sign_index(ascendant_longitude)
     direction = 1 if asc % 2 == 0 else -1
     sequence = []
-    for offset in range(int(count)):
-        idx = (asc + direction * (int(start_year) + offset)) % 12
+    for offset in range(count):
+        idx = (asc + direction * (start_year + offset)) % 12
         lord = lords[idx]
         if lord not in positions:
-            duration = int(years_per_sign)
+            duration = years_per_sign
             lord_sign = None
         else:
             lord_sign = sign_index(positions[lord])
             distance = ((lord_sign - idx) * direction) % 12
-            # Count sign-to-lord inclusively; same-sign lordship is the 12-year case.
             duration = 12 if distance == 0 else distance + 1
         sequence.append({"sign": SIGNS[idx], "sign_index": idx,
-                         "sign_lord": lord, "lord_sign": SIGNS[lord_sign] if lord_sign is not None else None,
+                         "sign_lord": lord,
+                         "lord_sign": SIGNS[lord_sign] if lord_sign is not None else None,
                          "duration_years": duration})
-    return {"system": "Jaimini Chara Dasha", "direction": "forward" if direction == 1 else "reverse",
+    return {"system": "Jaimini Chara Dasha",
+            "direction": "forward" if direction == 1 else "reverse",
             "periods": sequence,
             "method_note": "One commonly used odd/even-sign Chara Dasha convention; lineage variants exist."}
 
