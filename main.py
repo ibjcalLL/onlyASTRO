@@ -1246,7 +1246,7 @@ class JyotiSangamApp(App):
         self.current_location_btn.bind(on_press=self.use_current_location)
         form_card.add_widget(self.current_location_btn)
         self.birthplace_lookup_btn = Button(
-            text="Verify Birthplace Online",
+            text="Find and Select Birthplace Online",
             size_hint_y=None, height=dp(44), font_size="12sp",
             background_normal="", background_color=(.22,.30,.48,1),
             color=(1,1,1,1),
@@ -1794,50 +1794,13 @@ class JyotiSangamApp(App):
         )
 
     def verify_birthplace(self, *_):
-        """Verify the manually entered birthplace with the online geocoder."""
+        """Open the worldwide place picker; never auto-select the first geocoder hit."""
         place = self.fields["place"].text.strip()
-        if not place:
-            self.status.text = "Enter the town, village or city of birth first."
+        if len(place) < 3:
+            self.status.text = "Enter at least 3 characters of the town, city or village name."
             return
-        if getattr(self, "_birthplace_lookup_active", False):
-            return
-        self._birthplace_lookup_active = True
-        self.birthplace_lookup_btn.disabled = True
-        self.status.text = "Verifying birthplace online…"
-
-        def lookup():
-            try:
-                from core.places import resolve_birthplace
-                result = resolve_birthplace(place)
-                Clock.schedule_once(
-                    lambda _dt, value=place, resolved=result:
-                        self._birthplace_lookup_succeeded(value, resolved), 0
-                )
-            except Exception as exc:
-                message = str(exc)[:150]
-                Clock.schedule_once(
-                    lambda _dt, error=message:
-                        self._birthplace_lookup_failed(error), 0
-                )
-
-        threading.Thread(target=lookup, daemon=True).start()
-
-    def _birthplace_lookup_succeeded(self, original, result):
-        self._birthplace_lookup_active = False
-        self.birthplace_lookup_btn.disabled = False
-        if self.fields["place"].text.strip() != original:
-            self.status.text = "Birthplace text changed during lookup. Verify the updated place again."
-            return
-        lat, lon, label = result
-        self.status.text = (
-            f"Birthplace verified: {label[:100]} • Coordinates {lat:.5f}, {lon:.5f}. "
-            "Your entered birthplace text is preserved and can still be edited."
-        )
-
-    def _birthplace_lookup_failed(self, message):
-        self._birthplace_lookup_active = False
-        self.birthplace_lookup_btn.disabled = False
-        self.status.text = "Birthplace lookup failed: " + message
+        self.status.text = "Search worldwide places and select the exact birthplace from the results."
+        self.birthplace_selector.open_options()
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
