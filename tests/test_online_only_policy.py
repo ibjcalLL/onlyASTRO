@@ -20,12 +20,15 @@ class OnlineLocationPolicyTests(unittest.TestCase):
         resolver = places.split("def resolve_birthplace(", 1)[1]
         self.assertIn("return geocode(place)", resolver)
 
-    def test_birthplace_is_single_active_input_and_location_is_gps_only(self):
+    def test_birthplace_flat_dropdown_and_optional_gps_online_lookup(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         places = (ROOT / "core" / "places.py").read_text(encoding="utf-8")
         spec = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "android.yml").read_text(encoding="utf-8")
+        self.assertIn('self.birthplace_selector = BirthplaceSelector(', app)
+        self.assertIn('list_indian_birthplaces(query=query, limit=100)', app)
         self.assertIn('self.birthplace_lookup_btn.bind(on_press=self.verify_birthplace)', app)
+        self.assertIn('self.current_location_btn.bind(on_press=self.use_current_location)', app)
         self.assertIn('providers = ("gps",) if manager.isProviderEnabled("gps") else ()', app)
         self.assertNotIn('ACCESS_COARSE_LOCATION', app + spec)
         self.assertIn('ACCESS_COARSE_LOCATION', workflow)
@@ -33,9 +36,9 @@ class OnlineLocationPolicyTests(unittest.TestCase):
         self.assertNotIn('provider in ("gps", "network")', app)
         self.assertNotIn('birthplace_state', app)
         self.assertNotIn('birthplace_district', app)
-        self.assertNotIn('list_indian_birthplace_states', places)
-        self.assertNotIn('list_indian_birthplace_districts', places)
-        self.assertNotIn('list_indian_birthplaces', places)
+        self.assertIn('def list_indian_birthplaces(query="", limit=100):', places)
+        self.assertNotIn('def list_indian_birthplace_states', places)
+        self.assertNotIn('def list_indian_birthplace_districts', places)
 
     def test_report_scope_options_are_explicit_and_wired(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
