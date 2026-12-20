@@ -464,3 +464,59 @@ def calculate_sthana_bala(planetary_longitudes, ascendant_longitude,
             "Dig, Kala, Cheshta and Drik Bala remain outside this Sthana Bala result.",
         ],
     }
+
+
+def calculate_dig_bala_from_bhava_midpoints(planetary_longitudes, bhava_midpoints):
+    """Calculate Dig Bala against supplied, validated bhava madhya longitudes.
+
+    bhava_midpoints must map all twelve integer house numbers (1..12) to
+    sidereal longitudes in degrees. Each planet is evaluated against its
+    traditional strongest house midpoint: Sun/Mars=10, Moon/Venus=4,
+    Mercury/Jupiter=1 and Saturn=7. The linear angular-distance rule yields
+    60 virupas at the strongest midpoint and 0 at its opposite. This function
+    deliberately does not calculate house cusps or choose a house system.
+    """
+    if not isinstance(planetary_longitudes, dict):
+        raise TypeError("planetary_longitudes must be a mapping.")
+    if set(planetary_longitudes) != set(DIG_BALA_STRONGEST_HOUSE):
+        missing = sorted(set(DIG_BALA_STRONGEST_HOUSE) - set(planetary_longitudes))
+        extra = sorted(set(planetary_longitudes) - set(DIG_BALA_STRONGEST_HOUSE))
+        details = []
+        if missing:
+            details.append("missing planets: " + ", ".join(missing))
+        if extra:
+            details.append("unsupported planets: " + ", ".join(extra))
+        raise ValueError("; ".join(details))
+    if not isinstance(bhava_midpoints, dict) or set(bhava_midpoints) != set(range(1, 13)):
+        raise ValueError("bhava_midpoints must contain exactly house numbers 1 through 12.")
+
+    checked_midpoints = {}
+    for house, raw in bhava_midpoints.items():
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            raise TypeError(f"bhava midpoint {house} must be numeric degrees.")
+        value = float(raw)
+        if not isfinite(value):
+            raise ValueError(f"bhava midpoint {house} must be finite.")
+        checked_midpoints[house] = value % 360.0
+
+    result = {}
+    for planet, strongest_house in DIG_BALA_STRONGEST_HOUSE.items():
+        raw = planetary_longitudes[planet]
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            raise TypeError(f"{planet} longitude must be numeric degrees.")
+        longitude = float(raw)
+        if not isfinite(longitude):
+            raise ValueError(f"{planet} longitude must be finite.")
+        midpoint = checked_midpoints[strongest_house]
+        separation = abs((longitude % 360.0 - midpoint) % 360.0)
+        distance = min(separation, 360.0 - separation)
+        virupas = 60.0 * (180.0 - distance) / 180.0
+        result[planet] = {
+            "virupas": round(virupas, 4),
+            "rupas": round(virupas / 60.0, 4),
+            "strongest_house": strongest_house,
+            "bhava_madhya_longitude": round(midpoint, 8),
+            "angular_distance_from_strongest_midpoint": round(distance, 8),
+            "method": "supplied_bhava_madhya_linear_angular_distance",
+        }
+    return result
