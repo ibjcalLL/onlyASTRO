@@ -102,6 +102,17 @@ class IntegratedComparisonTests(unittest.TestCase):
         # in one domain can never inflate the agreement count.
         self.assertEqual(result["available_domains"], 3)
 
+    def test_malformed_domain_payloads_are_ignored_without_crashing(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison(
+            {"strength_rows": [None, "bad", {"planet": "Mercury", "score": "high"}],
+             "systems": ["invalid"]},
+            {"Pythagorean": None, "Chinese Lo Shu Grid": {"grid": ["bad"]}},
+            {"left": None, "right": {"head_line": ["not", "a", "mapped", "value"]}},
+        )
+        self.assertEqual(result["available_domains"], 0)
+        self.assertEqual(result["shared_themes"], [])
+
     def test_missing_domains_are_not_treated_as_negative(self):
         from core.integrated_engine import build_integrated_comparison
         result = build_integrated_comparison({}, None, {})
