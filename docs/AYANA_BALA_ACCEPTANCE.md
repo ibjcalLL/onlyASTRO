@@ -19,9 +19,9 @@ A proposed implementation must first pass `core.ayana_bala_contract.validate_aya
 - `planet_polarity`: an explicit reviewed rule for each of the seven classical planets.
 - `scaling_definition`: the exact mapping, bounds and treatment of special cases.
 - `unit`: exactly `virupa`.
-- `reference_fixtures`: at least two independently sourced fixtures, each with a unique ID, source reference and expected values for all seven planets.
+- `reference_fixtures`: at least two fixtures, each with a unique ID, source reference, distinct declared `independent_source_id` where independence is claimed, and expected values for all seven planets.
 
-The contract validator checks completeness and numeric integrity only. It does not establish that the source is authoritative, that fixtures are genuinely independent, or that a formula is correct. Those are human review responsibilities. `compare_ayana_bala_reference_result` provides a deterministic per-planet tolerance comparison after a candidate calculator exists.
+The contract validator checks completeness, numeric integrity and the presence of at least two distinct declared `independent_source_id` values. These identifiers are declarations only: the validator does not authenticate sources or establish that fixtures are genuinely independent, authoritative, or numerically correct. Those are human review responsibilities. `compare_ayana_bala_reference_result` provides a deterministic per-planet tolerance comparison after a candidate calculator exists.
 
 ## Required inputs before implementation
 
@@ -29,7 +29,7 @@ The contract validator checks completeness and numeric integrity only. It does n
 2. The coordinate definition and epoch for declination (including apparent/geometric and true/mean choices where relevant).
 3. Planet-specific rule for which declination direction increases strength.
 4. The exact scaling, bounds and units in virupas, including handling of the Sun and Moon.
-5. Independent reference charts or tabulated examples with source provenance.
+5. At least two independently reviewed reference charts or tabulated examples, each with traceable source provenance and a distinct source identifier; reviewers must verify independence rather than trusting the identifier.
 6. Boundary tests at zero declination, extrema, sign changes, and values just inside/outside accepted ranges.
 7. End-to-end tests proving the result enters the Kala Bala pipeline only under the same convention as the other seven factors.
 
