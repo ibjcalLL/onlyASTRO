@@ -41,6 +41,7 @@ from core.remedy_catalog import YANTRAS, MANTRAS, EXHAUSTIVE_MANTRA_TYPES
 from core.horoscope_matching import validate_matching_inputs, calculate_ashtakoota
 from core.manglik_assessment import compare_manglik_charts
 from core.rajju_assessment import assess_rajju_pair
+from core.vedha_assessment import assess_vedha_pair
 from core.horoscope_matching_workflow import format_ashtakoota_summary
 from core.yantra_diagrams import YANTRA_DIAGRAMS
 
@@ -977,7 +978,7 @@ class JyotiSangamApp(App):
         result_card.add_widget(result_scroll)
         result_card.height = dp(490)
         note = Label(
-            text="Implemented in this stage: Ashtakoota, Manglik/Kuja placement review and Rajju Porutham. Still not included: Vedha, Mahendra, Stree Deergha and full seventh-house/Navamsa comparison. The score is traditional cultural guidance, not a scientific prediction or a marriage decision.",
+            text="Implemented in this stage: Ashtakoota, Manglik/Kuja placement review, Rajju and Vedha Porutham. Still not included: Mahendra, Stree Deergha and full seventh-house/Navamsa comparison. The score is traditional cultural guidance, not a scientific prediction or a marriage decision.",
             color=(.78,.84,.94,1), size_hint_y=None, height=dp(74),
             font_size="10sp", halign="left", valign="middle")
         note.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
@@ -1052,7 +1053,8 @@ class JyotiSangamApp(App):
                 result = calculate_ashtakoota(charts["bride"], charts["groom"])
                 manglik = compare_manglik_charts(charts["bride"], charts["groom"])
                 rajju = assess_rajju_pair(charts["bride"], charts["groom"])
-                summary = format_ashtakoota_summary(result, manglik=manglik, rajju=rajju)
+                vedha = assess_vedha_pair(charts["bride"], charts["groom"])
+                summary = format_ashtakoota_summary(result, manglik=manglik, rajju=rajju, vedha=vedha)
                 Clock.schedule_once(lambda _dt, value=summary: self._matching_ready(value), 0)
             except Exception as exc:
                 message = type(exc).__name__ + ": " + str(exc)
