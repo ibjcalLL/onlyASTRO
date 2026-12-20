@@ -77,7 +77,9 @@ class UnifiedReadingTests(unittest.TestCase):
         numerology, palms = calculate_report_inputs("বাংলা নাম", "2000-01-01")
         text = build_unified_section(self.chart, numerology, palms, self.remedies, "bn")
         self.assertIn("life path=4", text)
-        self.assertIn("নামে লাতিন অক্ষর", text)
+        self.assertIn("Native Bengali numerology", text)
+        self.assertIn("encoded number", text)
+        self.assertNotIn("Latin proxy only", text)
 
 
 class IntegratedComparisonTests(unittest.TestCase):

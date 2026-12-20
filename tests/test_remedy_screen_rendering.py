@@ -9,7 +9,7 @@ class RemedyScreenRenderingTests(unittest.TestCase):
     def test_mantra_catalog_uses_native_script_shaping_helper_for_all_four_forms(self):
         self.assertIn("_welcome_script_widget(", SOURCE)
         self.assertIn('"remedy_" + str(index) + "_" + key', SOURCE)
-        self.assertIn('("हिन्दी अर्थ (HINDI)", "hindi", "JyotiDevanagari")', SOURCE)
+        self.assertIn('("हिन्दी अर्थ (HINDI TRANSLATION)", "hindi", "JyotiDevanagari")', SOURCE)
         self.assertIn('("SANSKRIT (DEVANAGARI)", "sanskrit", "JyotiSanskrit")', SOURCE)
         self.assertIn('font_name=font, halign="left"', SOURCE)
 

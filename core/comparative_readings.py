@@ -196,8 +196,9 @@ def compare_palms(left, right):
     }
 
 def palm_input_status(left, right):
-    left_ok = bool(left and any(v not in ("not_observed", "unclear", None, [], "") for v in left.values()))
-    right_ok = bool(right and any(v not in ("not_observed", "unclear", None, [], "") for v in right.values()))
+    ignored = ("not_observed", "not_assessed", "unclear", None, [], "")
+    left_ok = bool(left and any(v not in ignored for v in left.values()))
+    right_ok = bool(right and any(v not in ignored for v in right.values()))
     return {"left_provided": left_ok, "right_provided": right_ok,
             "ready": left_ok and right_ok,
             "message": "Both hands have observations." if left_ok and right_ok
