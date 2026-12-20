@@ -28,7 +28,9 @@ class JPLHorizonsMarsFixtureTests(unittest.TestCase):
         # the deliberately conservative one-arcminute tolerance.
         for case in self.reference["values"]:
             with self.subTest(jd=case["julian_day_tt"]):
-                # Horizons fixture epochs are TT; convert to the adapter's UTC≈UT1 input convention.\n                utc_jd = tt_to_utc_julian_day(case["julian_day_tt"])\n                actual = planetary_longitudes(utc_jd)["Mars"]
+                # Horizons fixture epochs are TT; convert to the adapter's UTC≈UT1 input convention.
+                utc_jd = tt_to_utc_julian_day(case["julian_day_tt"])
+                actual = planetary_longitudes(utc_jd)["Mars"]
                 comparison = compare_longitude(
                     actual,
                     {
