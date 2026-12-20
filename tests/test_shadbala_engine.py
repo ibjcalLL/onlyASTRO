@@ -673,8 +673,10 @@ def test_shadbala_chart_integration_aggregates_eight_kala_factors():
     )
     for planet, row in result["planets"].items():
         assert row["components_virupas"]["kala_bala"] == 40.0
-        assert result["derived_components"]["kala_bala"]["details"]
+        assert (
+            result["derived_components"]["kala_bala"]["details"]
             ["planets"][planet]["total_virupas"] == 40.0
+        )
 
 
 def test_shadbala_chart_integration_requires_all_eight_kala_factors():
