@@ -23,7 +23,7 @@ class RajjuAssessmentTests(unittest.TestCase):
 
     def test_same_rajju_is_flagged(self):
         bride = chart("Ashwini", 2, "Aries")
-        groom = chart("Ashlesha", 122, "Leo")
+        groom = chart("Ashlesha", 122, "Cancer")
         result = assess_rajju_pair(bride, groom)
         self.assertTrue(result["same_rajju"])
         self.assertFalse(result["traditional_agreement"])
