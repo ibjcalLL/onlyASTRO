@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Palm Landmark Annotation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "image_id",
+    "coordinate_space",
+    "image_width",
+    "image_height",
+    "landmarks"
+  ],
+  "properties": {
+    "image_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coordinate_space": {
+      "const": "pixel_origin_top_left"
+    },
+    "image_width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "image_height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "annotator_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Pseudonymous annotator identifier."
+    },
+    "review_status": {
+      "enum": [
+        "draft",
+        "reviewed",
+        "adjudicated",
+        "rejected"
+      ]
+    },
+    "landmarks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "x",
+          "y",
+          "visibility"
+        ],
+        "properties": {
+          "label": {
+            "enum": [
+              "wrist_center",
+              "wrist_left",
+              "wrist_right",
+              "index_base",
+              "middle_base",
+              "ring_base",
+              "little_base",
+              "thumb_base",
+              "palm_center"
+            ]
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0
+          },
+          "visibility": {
+            "enum": [
+              "visible",
+              "partially_visible",
+              "occluded",
+              "not_applicable"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}
