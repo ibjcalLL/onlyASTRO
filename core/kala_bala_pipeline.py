@@ -33,6 +33,7 @@ def assemble_kala_bala_calculations(calculations):
         raise ValueError("at least one Kala Bala factor calculation is required.")
 
     extracted = {}
+    provenance = {}
     conventions = set()
     for factor in FACTORS:
         if factor not in calculations:
@@ -43,6 +44,11 @@ def assemble_kala_bala_calculations(calculations):
             factor_name=factor,
         )
         extracted[factor] = item["values"]
+        provenance[factor] = {
+            "formula_id": item["formula_id"],
+            "source_reference": item["source_reference"],
+            "input_provenance": item["input_provenance"],
+        }
         conventions.add(item["convention"])
 
     if len(conventions) != 1:
@@ -56,6 +62,7 @@ def assemble_kala_bala_calculations(calculations):
         "included_factors": [factor for factor in FACTORS if factor in extracted],
         "missing_factors": missing,
         "unit": "virupa",
+        "factor_provenance": provenance,
         "planets": {
             planet: {factor: extracted[factor][planet] for factor in FACTORS if factor in extracted}
             for planet in PLANETS
