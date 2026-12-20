@@ -650,12 +650,8 @@ class JyotiSangamApp(App):
         intro.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
         panel.add_widget(intro)
 
-        vertical = ScrollView(do_scroll_x=False, bar_width=dp(4))
-        content = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
-        content.bind(minimum_height=content.setter("height"))
-
-        horizontal = ScrollView(do_scroll_y=False, do_scroll_x=True,
-                                size_hint_y=None, height=dp(470), bar_width=dp(4))
+        table_scroll = ScrollView(do_scroll_y=True, do_scroll_x=True,
+                                  size_hint_y=None, height=dp(470), bar_width=dp(4))
         table = GridLayout(cols=3, size_hint=(None,None), width=dp(690),
                            spacing=dp(1), padding=dp(1),
                            row_default_height=dp(92), row_force_default=False)
@@ -696,9 +692,7 @@ class JyotiSangamApp(App):
             color=(.87,.89,.94,1), font_size="11sp", size_hint_y=None,
             height=dp(190), halign="left", valign="top")
         note.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
-        content.add_widget(note)
-        vertical.add_widget(content)
-        panel.add_widget(vertical)
+        panel.add_widget(note)
         popup = Popup(title="Exhaustive all Types of Mantras", content=panel,
                       size_hint=(.98,.92), auto_dismiss=True,
                       separator_color=(.88,.70,.39,1))
