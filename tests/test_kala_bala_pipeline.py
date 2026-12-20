@@ -1,0 +1,53 @@
+import pytest
+
+from core.kala_bala_ledger import FACTORS, PLANETS
+from core.kala_bala_pipeline import COMPONENTS, assemble_kala_bala_calculations
+
+
+def calculation(factor, value=10.0, convention="shared classical convention"):
+    component = COMPONENTS[factor]
+    return {
+        "component": component,
+        "convention": convention,
+        "planets": {planet: {"virupas": value} for planet in PLANETS},
+    }
+
+
+def test_partial_pipeline_does_not_invent_missing_factor_values():
+    result = assemble_kala_bala_calculations({
+        "paksha_bala": calculation("paksha_bala", 12.0),
+        "hora_bala": calculation("hora_bala", 20.0),
+    })
+    assert result["status"] == "partial"
+    assert result["missing_factors"] == [
+        factor for factor in FACTORS if factor not in ("paksha_bala", "hora_bala")
+    ]
+    assert result["planets"]["Sun"] == {
+        "paksha_bala": 12.0, "hora_bala": 20.0
+    }
+    assert "aggregate" not in result
+
+
+def test_complete_pipeline_aggregates_exactly_eight_factors():
+    calculations = {factor: calculation(factor, 5.0) for factor in FACTORS}
+    result = assemble_kala_bala_calculations(calculations)
+    assert result["status"] == "complete"
+    assert result["missing_factors"] == []
+    assert result["aggregate"]["planets"]["Sun"]["total_virupas"] == 40.0
+
+
+def test_pipeline_rejects_mixed_conventions_and_unknown_factors():
+    with pytest.raises(ValueError, match="same convention"):
+        assemble_kala_bala_calculations({
+            "paksha_bala": calculation("paksha_bala", convention="A"),
+            "hora_bala": calculation("hora_bala", convention="B"),
+        })
+    with pytest.raises(ValueError, match="unsupported"):
+        assemble_kala_bala_calculations({"invented_bala": {}})
+
+
+def test_pipeline_requires_nonempty_mapping():
+    with pytest.raises(ValueError, match="at least one"):
+        assemble_kala_bala_calculations({})
+    with pytest.raises(TypeError):
+        assemble_kala_bala_calculations([])
