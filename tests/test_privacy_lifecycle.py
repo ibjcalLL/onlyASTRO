@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from core.privacy_lifecycle import (\n    delete_exported_reports, delete_palm_photo_files, list_exported_reports,\n)
+from core.privacy_lifecycle import delete_exported_reports, delete_palm_photo_files, list_exported_reports
 
 
 def test_lists_only_generated_pdfs_in_private_reports_folder(tmp_path):
