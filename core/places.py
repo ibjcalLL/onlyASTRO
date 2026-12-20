@@ -68,48 +68,6 @@ def _online_lookup(place, timeout=8):
 
 
 
-def reverse_geocode(lat, lon, timeout=10):
-    """Convert a validated live device coordinate into a readable place label."""
-    lat, lon = float(lat), float(lon)
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        raise ValueError("Device returned coordinates outside valid ranges.")
-    params = urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}",
-                        "format": "jsonv2", "zoom": 14, "addressdetails": 1})
-    connection = http.client.HTTPSConnection(
-        NOMINATIM_HOST, timeout=timeout, context=ssl.create_default_context()
-    )
-    try:
-        connection.request(
-            "GET", "/reverse?" + params,
-            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-        )
-        response = connection.getresponse()
-        if response.status != 200:
-            raise ValueError(f"Reverse place service returned HTTP {response.status}.")
-        content_type = (response.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
-        if content_type != "application/json":
-            raise ValueError("Reverse place service returned an unexpected response.")
-        body = response.read(MAX_RESPONSE_BYTES + 1)
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise ValueError("Reverse place response exceeded the permitted size.")
-        result = json.loads(body.decode("utf-8"))
-    finally:
-        connection.close()
-    if not isinstance(result, dict):
-        raise ValueError("Reverse place service returned an invalid result.")
-    address = result.get("address") or {}
-    # Prefer the first populated settlement, then state and country.
-    settlement = next((address.get(k) for k in
-                       ("city", "town", "village", "municipality", "county") if address.get(k)), None)
-    label = ", ".join(str(x) for x in (settlement, address.get("state"), address.get("country")) if x)
-    label = label or str(result.get("display_name") or "").strip()
-    if not label:
-        raise ValueError("No readable place name was found for the current location.")
-    return label[:300]
-
-
-
-
 def _birthplace_database():
     """Return the bundled Census town/village database path."""
     return Path(__file__).resolve().parent.parent / "assets" / "db" / "india_birthplaces.db"
