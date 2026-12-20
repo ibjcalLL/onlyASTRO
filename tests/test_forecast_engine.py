@@ -61,6 +61,42 @@ class FutureForecastTests(unittest.TestCase):
         self.assertIn("Relative offsets, not calendar dates.", report)
         self.assertIn("lineage variants exist", report)
 
+    def test_jaimini_seven_and_eight_karaka_options_are_both_rendered(self):
+        self.chart["systems"] = {"Jaimini-inspired": {
+            "chara_karakas_7": [
+                {"karaka": "Atmakaraka", "planet": "Jupiter"},
+                {"karaka": "Darakaraka", "planet": "Moon"},
+            ],
+            "chara_karakas_8": [
+                {"karaka": "Atmakaraka", "planet": "Rahu"},
+                {"karaka": "PitruKaraka", "planet": "Jupiter"},
+            ],
+        }}
+        report = build_future_forecast(
+            self.chart, "1990-01-01", lang="en", start_year=2027, years=1
+        )
+        self.assertIn("Seven-karaka option:", report)
+        self.assertIn("Atmakaraka — Jupiter", report)
+        self.assertIn("Eight-karaka option (Rahu included):", report)
+        self.assertIn("Atmakaraka — Rahu", report)
+        self.assertIn("PitruKaraka — Jupiter", report)
+
+    def test_jaimini_karaka_option_labels_are_localized(self):
+        self.chart["systems"] = {"Jaimini-inspired": {
+            "chara_karakas_7": [{"karaka": "Atmakaraka", "planet": "Sun"}],
+            "chara_karakas_8": [{"karaka": "PitruKaraka", "planet": "Rahu"}],
+        }}
+        bn = build_future_forecast(
+            self.chart, "1990-01-01", lang="bn", start_year=2027, years=1
+        )
+        hi = build_future_forecast(
+            self.chart, "1990-01-01", lang="hi", start_year=2027, years=1
+        )
+        self.assertIn("সাত-কারক পদ্ধতি", bn)
+        self.assertIn("আট-কারক পদ্ধতি (রাহু-সহ)", bn)
+        self.assertIn("सात-कारक विकल्प", hi)
+        self.assertIn("आठ-कारक विकल्प (राहु सहित)", hi)
+
     def test_jaimini_section_is_omitted_when_layer_is_unavailable(self):
         report = build_future_forecast(
             self.chart, "1990-01-01", lang="en", start_year=2027, years=1
