@@ -47,8 +47,10 @@ class JaiminiEngineTests(unittest.TestCase):
 
 class DivisionalChartTests(unittest.TestCase):
     def test_d1_preserves_rashi(self):
+        expected = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+                    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces")
         for lon in (0, 29.9, 30, 359.9):
-            self.assertEqual(divisional_sign(lon, 1), ("Aries" if lon < 30 else "Taurus") if lon < 360 else "Pisces")
+            self.assertEqual(divisional_sign(lon, 1), expected[int(lon // 30)])
 
     def test_d9_first_segment_starts_by_modality(self):
         self.assertEqual(divisional_sign(0.0, 9), "Aries")
