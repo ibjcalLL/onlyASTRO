@@ -454,3 +454,55 @@ def test_dig_bala_from_bhava_midpoints_requires_all_twelve_houses():
     midpoints = {house: float(house * 20) for house in range(1, 12)}
     with pytest.raises(ValueError, match="exactly house numbers"):
         calculate_dig_bala_from_bhava_midpoints(positions, midpoints)
+
+
+def test_shadbala_wrapper_derives_naisargika_and_totals_six_components():
+    from core.shadbala_engine import (
+        COMPONENTS, MINIMUM_RUPAS, NAISARGIKA_BALA_VIRUPAS,
+        calculate_shadbala_with_derived_naisargika,
+    )
+
+    chart_inputs = {
+        planet: {component: 60.0 for component in COMPONENTS
+                 if component != "naisargika_bala"}
+        for planet in MINIMUM_RUPAS
+    }
+    result = calculate_shadbala_with_derived_naisargika(chart_inputs)
+    for planet, row in result["planets"].items():
+        assert row["components_virupas"]["naisargika_bala"] == (
+            NAISARGIKA_BALA_VIRUPAS[planet]
+        )
+        assert row["total_virupas"] == round(
+            300.0 + NAISARGIKA_BALA_VIRUPAS[planet], 4
+        )
+    assert result["derived_components"]["naisargika_bala"]["source"] == (
+        "classical_fixed_natural_strength_table"
+    )
+    assert "caller-supplied" in result["method_note"]
+
+
+def test_shadbala_wrapper_rejects_caller_override_of_naisargika():
+    from core.shadbala_engine import (
+        COMPONENTS, MINIMUM_RUPAS, calculate_shadbala_with_derived_naisargika,
+    )
+
+    chart_inputs = {
+        planet: {component: 60.0 for component in COMPONENTS}
+        for planet in MINIMUM_RUPAS
+    }
+    with pytest.raises(ValueError, match="unsupported components"):
+        calculate_shadbala_with_derived_naisargika(chart_inputs)
+
+
+def test_shadbala_wrapper_rejects_missing_chart_dependent_component():
+    from core.shadbala_engine import (
+        COMPONENTS, MINIMUM_RUPAS, calculate_shadbala_with_derived_naisargika,
+    )
+
+    chart_inputs = {
+        planet: {component: 60.0 for component in COMPONENTS
+                 if component not in ("naisargika_bala", "drik_bala")}
+        for planet in MINIMUM_RUPAS
+    }
+    with pytest.raises(ValueError, match="missing components"):
+        calculate_shadbala_with_derived_naisargika(chart_inputs)
