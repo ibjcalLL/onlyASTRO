@@ -83,3 +83,56 @@ def test_naisargika_bala_does_not_include_outer_planets():
 
     values = calculate_naisargika_bala()
     assert set(values) == set(MINIMUM_RUPAS)
+
+
+
+def test_uchcha_bala_is_maximum_at_exaltation_and_zero_at_debilitation():
+    from core.shadbala_engine import (
+        EXALTATION_LONGITUDES,
+        calculate_uchcha_bala,
+    )
+
+    exalted = calculate_uchcha_bala(EXALTATION_LONGITUDES)
+    for row in exalted.values():
+        assert row["virupas"] == 60.0
+        assert row["rupas"] == 1.0
+        assert row["angular_distance_from_exaltation"] == 0.0
+
+    debilitated_positions = {
+        planet: (longitude + 180.0) % 360.0
+        for planet, longitude in EXALTATION_LONGITUDES.items()
+    }
+    debilitated = calculate_uchcha_bala(debilitated_positions)
+    for row in debilitated.values():
+        assert row["virupas"] == 0.0
+        assert row["rupas"] == 0.0
+
+
+def test_uchcha_bala_uses_shortest_angular_distance():
+    from core.shadbala_engine import calculate_uchcha_bala
+
+    positions = {
+        "Sun": 350.0,
+        "Moon": 33.0,
+        "Mars": 298.0,
+        "Mercury": 165.0,
+        "Jupiter": 95.0,
+        "Venus": 357.0,
+        "Saturn": 200.0,
+    }
+    values = calculate_uchcha_bala(positions)
+    assert values["Sun"]["angular_distance_from_exaltation"] == 20.0
+    assert values["Sun"]["virupas"] == round(160.0 / 3.0, 4)
+
+
+def test_uchcha_bala_rejects_missing_or_invalid_planet_longitudes():
+    from core.shadbala_engine import calculate_uchcha_bala
+
+    with pytest.raises(ValueError, match="missing planets"):
+        calculate_uchcha_bala({"Sun": 10.0})
+    positions = {
+        "Sun": 10.0, "Moon": 33.0, "Mars": 298.0, "Mercury": 165.0,
+        "Jupiter": 95.0, "Venus": 357.0, "Saturn": float("nan"),
+    }
+    with pytest.raises(ValueError, match="finite"):
+        calculate_uchcha_bala(positions)

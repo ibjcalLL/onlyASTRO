@@ -124,3 +124,54 @@ def calculate_naisargika_bala():
         }
         for planet, value in NAISARGIKA_BALA_VIRUPAS.items()
     }
+
+
+# Sidereal exaltation longitudes (degrees), using the commonly applied
+# classical exact exaltation points. Uchcha Bala is 0..60 virupas:
+# 60 at exaltation, 0 at the opposite debilitation point.
+EXALTATION_LONGITUDES = {
+    "Sun": 10.0,
+    "Moon": 33.0,
+    "Mars": 298.0,
+    "Mercury": 165.0,
+    "Jupiter": 95.0,
+    "Venus": 357.0,
+    "Saturn": 200.0,
+}
+
+
+def calculate_uchcha_bala(planetary_longitudes):
+    """Calculate the Uchcha Bala subcomponent from sidereal longitudes.
+
+    Longitudes are degrees in the 0..360 zodiac. Returns values in virupas
+    and rupas. This is one Sthana Bala subcomponent, not full Sthana Bala.
+    """
+    if not isinstance(planetary_longitudes, dict):
+        raise TypeError("planetary_longitudes must be a mapping.")
+    missing = sorted(set(EXALTATION_LONGITUDES) - set(planetary_longitudes))
+    extra = sorted(set(planetary_longitudes) - set(EXALTATION_LONGITUDES))
+    if missing or extra:
+        parts = []
+        if missing:
+            parts.append("missing planets: " + ", ".join(missing))
+        if extra:
+            parts.append("unsupported planets: " + ", ".join(extra))
+        raise ValueError("; ".join(parts))
+
+    result = {}
+    for planet, exaltation in EXALTATION_LONGITUDES.items():
+        longitude = planetary_longitudes[planet]
+        if isinstance(longitude, bool) or not isinstance(longitude, (int, float)):
+            raise TypeError(f"{planet} longitude must be numeric degrees.")
+        longitude = float(longitude)
+        if not isfinite(longitude):
+            raise ValueError(f"{planet} longitude must be finite.")
+        separation = abs((longitude - exaltation) % 360.0)
+        distance = min(separation, 360.0 - separation)
+        virupas = (180.0 - distance) / 3.0
+        result[planet] = {
+            "virupas": round(virupas, 4),
+            "rupas": round(virupas / 60.0, 4),
+            "angular_distance_from_exaltation": round(distance, 4),
+        }
+    return result
