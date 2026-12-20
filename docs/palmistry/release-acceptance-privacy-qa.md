@@ -1,0 +1,5 @@
+# Palmistry release acceptance and privacy QA matrix
+
+Release requires evidence for: explicit photo consent; transient-by-default handling; deletion and withdrawal propagation; no image leakage to logs/analytics; EXIF normalization; image-size and malformed-input safety; quality-based abstention; annotation provenance; subject-independent evaluation splits; calibrated confidence or explicit uncalibrated status; multilingual uncertainty parity; and Android device testing.
+
+For each gate record test ID, build/version, device or environment, expected result, observed result, reviewer and pass/fail/block status. Missing dataset or absent trained model is a documented blocker for claims of automated recognition accuracy. A green contract-test suite alone does not establish real-world model performance.
