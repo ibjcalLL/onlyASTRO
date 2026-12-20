@@ -133,3 +133,8 @@ practical career, budgeting, relationship and wellbeing steps. No palm-to-planet
 remedy mapping is invented. Yantra/mantra recommendations are optional
 traditional spiritual practices; the app must not promise that they solve
 problems or guarantee prosperity.
+
+
+## Saptavargaja provenance follow-up
+
+The Saptavargaja scorer now has an opt-in provenance wrapper that records the declared convention, source reference and classification method for caller-supplied seven-varga dignity labels. The Shadbala Sthana integration can retain that provenance in its derived-component payload. This does not validate the underlying divisional placements or dignity resolver; independent reference fixtures and review remain required.
