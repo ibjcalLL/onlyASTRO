@@ -177,17 +177,51 @@ def build_integrated_comparison(chart, numerology, palms):
         for theme, sources in ranked if len(sources) == 1
     ]
     available_count = sum(1 for item in domains.values() if item["available"])
+    # Report genuine cross-domain tensions instead of silently flattening them.
+    opposite_pairs = (
+        ("discipline", "flexibility"),
+        ("relationships", "reserve"),
+        ("initiative", "caution"),
+        ("leadership", "adaptability"),
+        ("steadiness", "change_adaptation"),
+    )
+    theme_domains = {theme: sources for theme, sources in ranked}
+    tensions = []
+    for left, right in opposite_pairs:
+        if left in theme_domains and right in theme_domains:
+            tensions.append({
+                "themes": [left, right],
+                "labels": [THEME_LABELS.get(left, left), THEME_LABELS.get(right, right)],
+                "domains": {left: theme_domains[left], right: theme_domains[right]},
+                "note": "These themes can coexist in different contexts; this is a tension to explore, not a logical contradiction.",
+            })
+    shared_count = len(shared)
+    if shared_count == 0:
+        agreement_strength = "No cross-domain thematic overlap identified"
+    elif any(item["agreement_count"] == 3 for item in shared):
+        agreement_strength = "Three-domain symbolic echo present"
+    else:
+        agreement_strength = "Two-domain symbolic echo present"
     return {
         "domains": domains,
         "available_domains": available_count,
         "coverage": f"{available_count}/3 domains supplied usable evidence",
         "shared_themes": shared,
         "single_domain_themes": unique,
+        "tensions": tensions,
+        "agreement_strength": agreement_strength,
         "agreement_rule": "A theme is cross-domain only when at least two distinct domains contain it. Multiple methods inside one domain count once.",
+        "temporal_scope": {
+            "baseline": "Astrology, numerology and palmistry outputs are presented as traditional baseline/personality reflections where the relevant inputs exist.",
+            "current_period": "No current-period conclusion is made unless a dated timing calculation is explicitly supplied by the relevant engine.",
+            "future_period": "No future event or year-specific conclusion is inferred from static numerology or palm observations. A validated dated forecast engine is required.",
+            "timing_data_available": False,
+        },
         "limitations": [
             "Traditional symbolic associations are interpretive, not scientifically validated predictions.",
-            "The app's astrology placements and strength scores remain approximate until replaced by validated ephemeris and tradition-specific engines.",
+            "The app's astrology placements and strength scores remain approximate; the report must identify the calculation method and avoid presenting simplified scores as measured certainty.",
             "Palm themes use only manually selected observations; no image recognition or health/lifespan inference is performed.",
             "Agreement counts are not probabilities, certainty scores, or guarantees.",
+            "The three traditions use different inputs and interpretive rules; cross-domain agreement is thematic comparison, not independent scientific corroboration.",
         ],
     }
