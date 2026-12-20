@@ -705,20 +705,34 @@ class JyotiSangamApp(App):
                 hand_grid = GridLayout(cols=2, spacing=dp(5), size_hint_y=None,
                                        row_default_height=dp(40), row_force_default=True)
                 hand_grid.bind(minimum_height=hand_grid.setter("height"))
-                for feature in ("hand_shape", "life_line", "head_line", "heart_line",
-                                "fate_line", "thumb", "fingers"):
+                features = [key for key in PALM_FEATURES if key != "mounts"]
+                for feature in features:
                     hand_grid.add_widget(Label(text=feature.replace("_", " ").title(),
-                                               color=(.88,.91,.98,1), font_size="11sp",
+                                               color=(.88,.91,.98,1), font_size="10sp",
                                                halign="left", valign="middle"))
                     choices = PALM_FEATURES[feature]
-                    selector = Spinner(text="not_observed", values=choices, size_hint_y=None,
-                                       height=dp(40), font_size="11sp",
+                    initial = "not_assessed" if feature.startswith(("mount_", "fingerprint_")) else "not_observed"
+                    selector = Spinner(text=initial, values=choices, size_hint_y=None,
+                                       height=dp(40), font_size="10sp",
                                        background_normal="", background_color=(.16,.17,.32,1),
                                        color=(1,1,1,1))
                     self.palm_fields[hand][feature] = selector
                     hand_grid.add_widget(selector)
+                for feature in ("palm_length_width_ratio", "middle_finger_palm_ratio",
+                                "index_ring_ratio", "thumb_length_palm_ratio",
+                                "finger_spread_degrees"):
+                    hand_grid.add_widget(Label(text=feature.replace("_", " ").title() + " (optional)",
+                                               color=(.88,.91,.98,1), font_size="10sp",
+                                               halign="left", valign="middle"))
+                    field = TextInput(text="", hint_text="Measured value", multiline=False,
+                                      size_hint_y=None, height=dp(40), font_size="11sp",
+                                      background_normal="", background_active="",
+                                      background_color=(.16,.17,.32,1),
+                                      foreground_color=(1,1,1,1))
+                    self.palm_fields[hand][feature] = field
+                    hand_grid.add_widget(field)
                 palm_card.add_widget(hand_grid)
-            palm_card.height = dp(680)
+            palm_card.height = dp(2100)
         if name == "palm_observations":
             button=Button(text="Return to Reports", size_hint_y=None, height=dp(48),
                           background_normal="", background_color=(.88,.70,.39,1),
@@ -2032,6 +2046,8 @@ class JyotiSangamApp(App):
         data["right_palm"] = {
             key: widget.text for key, widget in self.palm_fields["right"].items()
         } if hasattr(self, "palm_fields") else {}
+        data["left_palm_photo"] = (getattr(self, "palm_photo_paths", {}) or {}).get("left") if self.palm_photo_enabled else None
+        data["right_palm_photo"] = (getattr(self, "palm_photo_paths", {}) or {}).get("right") if self.palm_photo_enabled else None
         data["reading_type"] = reading_type
         data["report_mode"] = mode
         data["forecast_scope"] = forecast_scope
@@ -2126,7 +2142,7 @@ class JyotiSangamApp(App):
             elif reading_type == "Numerology":
                 section = build_numerology_report(numerology, code)
             else:
-                section = build_palmistry_report(palm_inputs, code)
+                section = build_palmistry_report(palm_inputs, code, {"left": data.get("left_palm_photo"), "right": data.get("right_palm_photo")})
 
             if reading_type == "Comparative Integrated Predictions":
                 section = build_special_comparative_report(

@@ -109,25 +109,42 @@ def build_numerology_report(numerology, lang="en"):
     return "\n".join(lines)
 
 
-def build_palmistry_report(palms, lang="en"):
+def build_palmistry_report(palms, lang="en", photo_paths=None):
+    """Build a descriptive bilateral report with explicit method/provenance limits."""
     headings = {"en":"DETAILED PALMISTRY REPORT","bn":"বিস্তারিত হস্তরেখা প্রতিবেদন",
                 "hi":"विस्तृत हस्तरेखा रिपोर्ट"}
     labels = {"en":("Left hand","Right hand"),"bn":("বাম হাত","ডান হাত"),
               "hi":("बायाँ हाथ","दायाँ हाथ")}[lang]
     lines = ["[b][color=F4D27A]" + headings[lang] + "[/color][/b]"]
+    photo_paths = photo_paths or {}
+    from core.palmistry_engine import analyze_hand_observations, analyze_palm_photo, school_specific_lenses
     for hand, label in zip(("left","right"), labels):
         lines.extend(["", "[b]" + label + "[/b]"])
         observations = (palms or {}).get(hand, {})
+        clean = analyze_hand_observations(observations)
         count = 0
         for key, value in observations.items():
-            if value not in ("not_observed","unclear",None,"",[]):
+            if value not in ("not_observed","not_assessed","unclear",None,"",[]):
                 lines.append("• " + key.replace("_"," ").title() + ": " + str(value))
                 count += 1
         if not count:
             lines.append("• " + {"en":"No clear observation entered.",
                 "bn":"কোনো স্পষ্ট পর্যবেক্ষণ দেওয়া হয়নি।",
                 "hi":"कोई स्पष्ट अवलोकन दर्ज नहीं है।"}[lang])
-    lines.extend(["", {"en":"Based on manual user observations only; no automated palm-photo analysis is performed.",
-        "bn":"শুধুমাত্র ব্যবহারকারীর দেওয়া পর্যবেক্ষণের ভিত্তিতে; হাতের ছবির স্বয়ংক্রিয় বিশ্লেষণ করা হয় না।",
-        "hi":"केवल उपयोगकर्ता के मैन्युअल अवलोकनों पर आधारित; हथेली की फोटो का स्वचालित विश्लेषण नहीं होता।"}[lang]])
-    return "\n".join(lines)
+        if clean["morphology"]:
+            lines.append("Measured morphology (user-entered; use consistent units): " +
+                         "; ".join(k.replace("_"," ") + "=" + str(v) for k,v in clean["morphology"].items()))
+        photo = photo_paths.get(hand)
+        if photo:
+            quality = analyze_palm_photo(photo)
+            lines.append("Photo quality: " + quality["exposure"] + " exposure; " +
+                         quality["sharpness"] + "; " + quality["contrast"] + " contrast.")
+            lines.append("Image analysis scope: " + quality["recognition_scope"] + ".")
+    lines.extend(["", "[b]SCHOOL-SPECIFIC INTERPRETIVE LENSES[/b]"])
+    for school, details in school_specific_lenses((palms or {}).get("left", {})).items():
+        lines.append("• " + school + ": " + details["focus"] + ". " + details["limit"] + ".")
+    lines.extend(["", "Fingerprint classification is a manually selected fingertip-ridge category. " +
+                  "A palm photograph cannot reliably classify fingerprints; use a separate, clear fingertip image and confirm the pattern manually.",
+                  "Image processing checks photo quality and crease-like texture only. It does not automatically identify the life, head, heart or fate line.",
+                  "Palmistry is a cultural/reflective tradition, not a scientifically validated way to predict events or assess health, lifespan, character or criminality."])
+    return "\\n".join(lines)

@@ -48,15 +48,19 @@ Personal-cycle values record the reference date used.
 
 ## Palmistry
 
-Six descriptive/traditional lenses are currently exposed. Inputs are manually
-selected observations for each hand. The app requires at least one observed
-feature for both hands before generating the integrated report.
-
-These six lenses are not six independently validated image-analysis engines.
-The current UI does not perform palm-photo recognition. Additional line
-qualities, mount gradations, hand proportions, finger ratios, fingerprint
-classification, and school-specific interpretive rule sets remain future work.
-No medical, lifespan, criminality, or guaranteed-event inference is permitted.
+Six descriptive/traditional lenses are exposed, with expanded bilateral manual
+observations for major-line quality, eight mount gradations, hand/finger
+proportions, and five fingertip ridge-pattern categories. Optional palm-photo
+analysis checks image dimensions, exposure, contrast, sharpness and crease-like
+texture. It is an image-quality/feature-candidate aid, not a trained semantic
+recognizer: it does not assign life/head/heart/fate line identities. Users must
+confirm line labels and measurements. School-specific comparison lenses cover
+Indian Hasta Samudrika, Western/Cheiro-influenced cheiromancy, Chinese Shou
+Xiang, Benham-style descriptive analysis, and modern morphology, with their
+limits displayed. Fingerprint pattern is manually selected; palm images do not
+show sufficient fingertip ridge detail for reliable fingerprint classification.
+No medical, lifespan, criminality, personality-diagnosis or guaranteed-event
+inference is permitted.
 
 ## Comparative integration
 
