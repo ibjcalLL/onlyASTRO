@@ -6,6 +6,8 @@ must supply independently calculated component values in virupas.
 """
 from math import isfinite
 
+from core.drekkana_bala import calculate_drekkana_bala
+
 COMPONENTS = (
     "sthana_bala",
     "dig_bala",
@@ -364,42 +366,46 @@ def calculate_ojhayugma_bala(planetary_longitudes):
 def calculate_partial_sthana_bala(planetary_longitudes, ascendant_longitude):
     """Aggregate the currently implemented Sthana Bala subcomponents.
 
-    The subtotal includes Uchcha Bala, Kendradi Bala (whole-sign grouping)
-    and Ojhayugma Bala. It remains incomplete because Saptavargaja and
-    Drekkana Bala are not yet calculated.
+    The subtotal includes Uchcha Bala, Kendradi Bala (whole-sign grouping),
+    Ojhayugma Bala and the convention-labelled Drekkana Bala component. It
+    remains incomplete because Saptavargaja Bala is not yet calculated.
     """
     uchcha = calculate_uchcha_bala(planetary_longitudes)
     kendradi = calculate_kendra_bala(planetary_longitudes, ascendant_longitude)
     ojhayugma = calculate_ojhayugma_bala(planetary_longitudes)
+    drekkana = calculate_drekkana_bala(planetary_longitudes)
     planets = {}
     for planet in EXALTATION_LONGITUDES:
         uchcha_virupas = uchcha[planet]["virupas"]
         kendradi_virupas = kendradi[planet]["virupas"]
         ojhayugma_virupas = ojhayugma[planet]["virupas"]
-        subtotal = uchcha_virupas + kendradi_virupas + ojhayugma_virupas
+        drekkana_virupas = drekkana["planets"][planet]["virupas"]
+        subtotal = (
+            uchcha_virupas + kendradi_virupas
+            + ojhayugma_virupas + drekkana_virupas
+        )
         planets[planet] = {
             "uchcha_bala_virupas": uchcha_virupas,
             "kendradi_bala_virupas": kendradi_virupas,
             "ojhayugma_bala_virupas": ojhayugma_virupas,
+            "drekkana_bala_virupas": drekkana_virupas,
             "partial_sthana_bala_virupas": round(subtotal, 4),
             "partial_sthana_bala_rupas": round(subtotal / 60.0, 4),
             "complete": False,
-            "missing_subcomponents": [
-                "saptavargaja_bala", "drekkana_bala"
-            ],
+            "missing_subcomponents": ["saptavargaja_bala"],
         }
     return {
         "system": "Sthana Bala",
         "status": "partial",
         "unit": "virupa (60 virupas = 1 rupa)",
-        "included_subcomponents": ["uchcha_bala", "kendradi_bala", "ojhayugma_bala"],
-        "missing_subcomponents": [
-            "saptavargaja_bala", "drekkana_bala"
+        "included_subcomponents": [
+            "uchcha_bala", "kendradi_bala", "ojhayugma_bala", "drekkana_bala"
         ],
+        "missing_subcomponents": ["saptavargaja_bala"],
         "planets": planets,
         "method_note": (
             "This is an explicitly incomplete subtotal of Uchcha, whole-sign "
-            "Kendradi and Ojhayugma Bala. It must not be presented as complete "
+            "Kendradi, Ojhayugma and convention-labelled Drekkana Bala. It must not be presented as complete "
             "Sthana Bala or added to a complete Shadbala total."
         ),
     }
