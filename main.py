@@ -1205,9 +1205,8 @@ class JyotiSangamApp(App):
                     @java_method("(Ljava/lang/String;)V")
                     def onProviderDisabled(listener, provider):
                         Clock.schedule_once(
-                            lambda _dt: setattr(
-                                app.status, "text",
-                                "Waiting for another location provider…",
+                            lambda _dt: app._location_failed(
+                                "GPS was disabled while acquiring the satellite fix."
                             ), 0,
                         )
 
@@ -1297,12 +1296,6 @@ class JyotiSangamApp(App):
                 print("JYOTISANGAM_LOCATION_STOP_WARNING: " + str(exc), flush=True)
         self._android_location_manager = None
         self._android_location_listener = None
-    def _on_gps_status(self, status_type, status):
-        if (getattr(self, "_location_request_active", False)
-                and getattr(self, "_location_stage", "") == "acquiring"):
-            message = "Location: " + str(status)[:120]
-            Clock.schedule_once(lambda _dt, value=message: setattr(self.status, "text", value), 0)
-
     def _on_gps_location(self, **kwargs):
         if (not getattr(self, "_location_request_active", False)
                 or getattr(self, "_location_stage", "") != "acquiring"):
