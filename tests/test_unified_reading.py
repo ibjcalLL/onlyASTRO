@@ -20,7 +20,7 @@ class UnifiedReadingTests(unittest.TestCase):
         text = build_unified_section(None, ["bad"], {"left": None}, "not-a-list")
         self.assertIn("COMPARATIVE COMBINED INTEGRATED ANALYSIS", text)
         self.assertIn("no usable input", text.lower())
-        self.assertIn("No remedy candidate", text)
+        self.assertIn("No remedy was selected by the available calculation", text)
 
     def test_missing_palms_are_disclosed_not_invented(self):
         numerology, palms = calculate_report_inputs("Ada Lovelace", "1990-01-01")
