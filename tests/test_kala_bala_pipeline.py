@@ -96,3 +96,16 @@ def test_strict_factor_bounds_flag_must_be_boolean():
     calculations = {"paksha_bala": calculation("paksha_bala")}
     with pytest.raises(TypeError, match="require_factor_bounds"):
         assemble_kala_bala_calculations(calculations, require_factor_bounds="yes")
+
+
+def test_pipeline_strict_factor_bounds_reaches_final_ledger():
+    calculations = {factor: calculation(factor, 60.0) for factor in FACTORS}
+    result = assemble_kala_bala_calculations(
+        calculations, require_factor_bounds=True
+    )
+    assert result["aggregate"]["planets"]["Sun"]["total_virupas"] == 480.0
+    calculations["ayana_bala"]["planets"]["Sun"]["virupas"] = 60.1
+    with pytest.raises(ValueError, match="within 0..60"):
+        assemble_kala_bala_calculations(
+            calculations, require_factor_bounds=True
+        )
