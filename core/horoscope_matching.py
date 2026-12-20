@@ -204,9 +204,14 @@ def extract_chart_profile(chart, role="person"):
     if systems is not None and not isinstance(systems, dict):
         raise ValueError(f"The {role}'s chart systems container is invalid.")
     systems = systems or {}
-    vedic = systems.get("Vedic (Sidereal)") or chart.get("Vedic (Sidereal)")
-    if not isinstance(vedic, dict):
-        raise ValueError(f"The {role}'s chart has no valid Vedic sidereal section.")
+    if "Vedic (Sidereal)" in systems:
+        vedic = systems["Vedic (Sidereal)"]
+        if not isinstance(vedic, dict):
+            raise ValueError(f"The {role}'s chart has no valid Vedic sidereal section.")
+    else:
+        vedic = chart.get("Vedic (Sidereal)")
+        if not isinstance(vedic, dict):
+            raise ValueError(f"The {role}'s chart has no valid Vedic sidereal section.")
     required = ("ascendant", "moon_sign", "nakshatra", "pada")
     if any(not vedic.get(key) for key in required):
         raise ValueError(f"The {role}'s chart is missing required Moon or ascendant details.")
