@@ -62,13 +62,13 @@ class AshtakootaScoringTests(unittest.TestCase):
         self.assertEqual(sum(item["maximum"] for item in result["kootas"]), 36)
         self.assertGreaterEqual(result["total_points"], 0)
         self.assertLessEqual(result["total_points"], 36)
-        self.assertEqual(result["total_points"], 33.0)
+        self.assertEqual(result["total_points"], 30.0)
 
     def test_each_koota_is_reported_with_its_own_score(self):
         result = calculate_ashtakoota(chart(10.0), chart(20.0))
         points = {item["name"]: item["points"] for item in result["kootas"]}
         self.assertEqual(points, {
-            "Varna": 1, "Vashya": 2, "Tara": 3, "Yoni": 2,
+            "Varna": 1, "Vashya": 2, "Tara": 0, "Yoni": 2,
             "Graha Maitri": 5, "Gana": 5, "Bhakoot": 7, "Nadi": 8,
         })
 
@@ -95,6 +95,21 @@ class AshtakootaScoringTests(unittest.TestCase):
         invalid["Vedic (Sidereal)"]["moon_sign"] = "Pisces"
         with self.assertRaisesRegex(ValueError, "Moon-sign label"):
             calculate_ashtakoota(invalid, chart(20.0))
+
+    def test_same_nakshatra_is_janma_tara_and_scores_zero(self):
+        result = calculate_ashtakoota(chart(1.0), chart(10.0))
+        tara = next(item for item in result["kootas"] if item["name"] == "Tara")
+        self.assertEqual(tara["points"], 0)
+        self.assertFalse(tara["bride"]["favourable"])
+        self.assertFalse(tara["groom"]["favourable"])
+
+    def test_one_unfavourable_tara_direction_scores_half(self):
+        # Ashwini to Krittika is count 3 (Vipat); reverse is count 26 (Mitra).
+        result = calculate_ashtakoota(chart(1.0), chart(28.0))
+        tara = next(item for item in result["kootas"] if item["name"] == "Tara")
+        self.assertEqual(tara["points"], 1.5)
+        self.assertFalse(tara["bride"]["favourable"])
+        self.assertTrue(tara["groom"]["favourable"])
 
 
 if __name__ == "__main__":
