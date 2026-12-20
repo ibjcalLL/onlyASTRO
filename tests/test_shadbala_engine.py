@@ -169,7 +169,7 @@ def test_dig_bala_uses_shortest_angular_distance_and_labels_method():
     from core.shadbala_engine import calculate_dig_bala
 
     positions = {
-        "Sun": 345.0, "Moon": 105.0, "Mars": 285.0,
+        "Sun": 15.0, "Moon": 105.0, "Mars": 285.0,
         "Mercury": 15.0, "Jupiter": 15.0, "Venus": 105.0,
         "Saturn": 195.0,
     }
