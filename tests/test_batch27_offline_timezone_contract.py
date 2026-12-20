@@ -21,11 +21,11 @@ def test_offline_resolver_empty_result_uses_online_timezone_fallback():
         def timezone_at(self, *, lat, lng):
             return None
     module.TimezoneFinder = TimezoneFinder
-    with patch.dict(sys.modules, {"timezonefinder": module}), patch("core.places._online_timezone_lookup", return_value="Europe/Paris") as online:
+    with patch("core.places._TIMEZONE_FINDER", None), patch.dict(sys.modules, {"timezonefinder": module}), patch("core.places._online_timezone_lookup", return_value="Europe/Paris") as online:
         assert resolve_timezone_id(48.8566, 2.3522) == "Europe/Paris"
     online.assert_called_once_with(48.8566, 2.3522)
 
 def test_missing_offline_resolver_uses_online_timezone_fallback():
-    with patch.dict(sys.modules, {"timezonefinder": None}), patch("core.places._online_timezone_lookup", return_value="Asia/Tokyo") as online:
+    with patch("core.places._TIMEZONE_FINDER", None), patch.dict(sys.modules, {"timezonefinder": None}), patch("core.places._online_timezone_lookup", return_value="Asia/Tokyo") as online:
         assert resolve_timezone_id(35.6762, 139.6503) == "Asia/Tokyo"
     online.assert_called_once_with(35.6762, 139.6503)
