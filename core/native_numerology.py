@@ -135,7 +135,7 @@ def numerology_specific_remedies(calculations):
         if system == "Katapayadi":
             system = "Katapayadi (Bengali)" if result.get("script") == "bengali" else "Katapayadi (Devanagari)"
         total = result.get("total", result.get("encoded_number"))
-        if not isinstance(total, int):
+        if isinstance(total, bool) or not isinstance(total, int):
             continue
         if system not in SYSTEM_REMEDY_GUIDANCE:
             continue
@@ -161,3 +161,53 @@ def calculate_native_script_numerology(name):
         results["Native Devanagari/Sanskrit numerology"] = katapayadi_value(source, "devanagari")
         results["Native Devanagari/Sanskrit numerology"]["system"] = "Katapayadi (Devanagari)"
     return results
+
+def audit_numerology_reference_tables():
+    """Check fixed reference-table invariants without claiming textual authority.
+
+    The audit verifies implementation consistency for the documented standard
+    Hebrew, Greek and Katapayadi tables. It cannot establish that a tradition's
+    historical interpretation is universal or resolve lineage variants.
+    """
+    issues = []
+    expected_hebrew_final = {"ך": 500, "ם": 600, "ן": 700, "ף": 800, "ץ": 900}
+    if HEBREW_FINAL_GADOL != expected_hebrew_final:
+        issues.append("Hebrew Mispar Gadol final-letter values differ from the declared reference table.")
+    for letter, value in HEBREW_FINAL_GADOL.items():
+        if letter not in HEBREW_VALUES or not isinstance(value, int) or value <= HEBREW_VALUES[letter]:
+            issues.append("Hebrew final-letter value is missing or inconsistent: " + letter)
+
+    expected_greek = {"α": 1, "ι": 10, "ρ": 100, "σ": 200, "ω": 800,
+                      "ϛ": 6, "ϟ": 90, "ϡ": 900, "ς": 200}
+    for letter, expected in expected_greek.items():
+        if GREEK_VALUES.get(letter) != expected:
+            issues.append("Greek alphabetic numeral value is inconsistent: " + letter)
+
+    expected_katapayadi = {
+        "क": 1, "ख": 2, "ग": 3, "घ": 4, "ङ": 5,
+        "च": 6, "छ": 7, "ज": 8, "झ": 9, "ञ": 0,
+        "ক": 1, "খ": 2, "গ": 3, "ঘ": 4, "ঙ": 5,
+        "চ": 6, "ছ": 7, "জ": 8, "ঝ": 9, "ঞ": 0,
+    }
+    for letter, expected in expected_katapayadi.items():
+        if _KATA_VALUES.get(letter) != expected:
+            issues.append("Katapayadi consonant value is inconsistent: " + letter)
+
+    for system, guidance in SYSTEM_REMEDY_GUIDANCE.items():
+        if not isinstance(guidance, dict) or "default" not in guidance:
+            issues.append("Numerology guidance lacks a default prompt: " + system)
+        for prompt in guidance.values() if isinstance(guidance, dict) else ():
+            if not isinstance(prompt, str) or not prompt.strip():
+                issues.append("Numerology guidance contains an empty/non-text prompt: " + system)
+
+    return {
+        "systems_checked": ["Hebrew Gematria", "Greek Isopsephy",
+                            "Katapayadi (Bengali)", "Katapayadi (Devanagari)"],
+        "hebrew_entries": len(HEBREW_VALUES),
+        "greek_entries": len(GREEK_VALUES),
+        "katapayadi_entries": len(_KATA_VALUES),
+        "issue_count": len(issues),
+        "issues": issues,
+        "table_invariants_pass": not issues,
+        "historical_source_review_required": True,
+    }
