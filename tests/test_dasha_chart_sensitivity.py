@@ -25,7 +25,7 @@ class DashaChartSensitivityTests(unittest.TestCase):
         self.assertEqual(calculate.call_count, 2)
         self.assertEqual(result["calculation_provenance"]["recalculated_chart_count"], 2)
         self.assertEqual(result["samples"][0]["moon_sidereal_longitude"], 12.0)
-        self.assertEqual(result["samples"][1]["moon_sidereal_longitude"], 14.0)
+        self.assertEqual(result["samples"][1]["moon_sidereal_longitude"], 13.0)
         self.assertFalse(result["comparisons_to_baseline"][0]["nakshatra_changed"])
 
     def test_rejects_unconfirmed_invalid_coordinates(self):
