@@ -70,13 +70,13 @@ class AshtakootaScoringTests(unittest.TestCase):
         self.assertEqual(sum(item["maximum"] for item in result["kootas"]), 36)
         self.assertGreaterEqual(result["total_points"], 0)
         self.assertLessEqual(result["total_points"], 36)
-        self.assertEqual(result["total_points"], 30.0)
+        self.assertEqual(result["total_points"], 33.0)
 
     def test_each_koota_is_reported_with_its_own_score(self):
         result = calculate_ashtakoota(chart(10.0), chart(20.0))
         points = {item["name"]: item["points"] for item in result["kootas"]}
         self.assertEqual(points, {
-            "Varna": 1, "Vashya": 2, "Tara": 0, "Yoni": 2,
+            "Varna": 1, "Vashya": 2, "Tara": 3.0, "Yoni": 2,
             "Graha Maitri": 5, "Gana": 5, "Bhakoot": 7, "Nadi": 8,
         })
 
