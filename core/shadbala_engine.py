@@ -785,7 +785,7 @@ def calculate_shadbala_with_kala_factors(
 def calculate_shadbala_with_kala_calculations(
     planetary_longitudes, ascendant_longitude, bhava_midpoints,
     varga_classifications, kala_calculations, cheshta_bala_inputs,
-    drik_bala_inputs, *, kala_convention=None, require_kala_provenance=False
+    drik_bala_inputs, *, kala_convention=None, require_kala_provenance=False, require_kala_factor_bounds=False
 ):
     """Build chart-level Shadbala from individual Kala Bala calculators.
 
@@ -795,7 +795,8 @@ def calculate_shadbala_with_kala_calculations(
     from core.kala_bala_pipeline import assemble_kala_bala_calculations
 
     kala = assemble_kala_bala_calculations(
-        kala_calculations, require_provenance=require_kala_provenance
+        kala_calculations, require_provenance=require_kala_provenance,
+        require_factor_bounds=require_kala_factor_bounds,
     )
     if kala["status"] != "complete":
         raise ValueError(
