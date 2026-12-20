@@ -37,5 +37,6 @@ def retain_cheshta_bala_provenance(calculated_virupas, *, convention,
             "calculation_method": calculation_method.strip(),
             "motion_source_reference": motion_source_reference.strip(),
         },
+        "input_origin": "caller_supplied_external_calculation",
         "formula_implemented_here": False,
     }
