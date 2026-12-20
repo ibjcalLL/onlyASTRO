@@ -35,6 +35,14 @@ def _time_from_julian_day(jd):
     )
 
 
+def terrestrial_julian_day(jd):
+    """Convert UTC/UT1 Julian Day to TT using Astronomy Engine's Delta-T model."""
+    if not isinstance(jd, (int, float)):
+        raise TypeError("Julian day must be numeric.")
+    delta_t_seconds = astronomy.DeltaT_EspenakMeeus(float(jd) - 2451545.0)
+    return float(jd) + float(delta_t_seconds) / 86400.0
+
+
 def mean_lunar_node_longitude(jd):
     """Mean ascending lunar node (Rahu) in ecliptic degrees; Ketu is opposite."""
     t = (jd - 2451545.0) / 36525.0

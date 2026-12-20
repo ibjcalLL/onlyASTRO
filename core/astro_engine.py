@@ -1,5 +1,5 @@
 """Educational multi-tradition astrology engine using Astronomy Engine positions."""
-from math import cos, sin, tan, atan2
+from math import cos, sin, tan, atan2, degrees, radians
 from datetime import timezone, datetime
 SIGNS=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 NAK=["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"]
@@ -34,11 +34,45 @@ def ayanamsa(jd):
     return arcseconds / 3600.0
 
 AYANAMSA_MODEL = "Lahiri IENA mean polynomial (nutation excluded)"
-def ascendant(jd,lat,lon):
- T=(jd-2451545)/36525; gmst=280.46061837+360.98564736629*(jd-2451545)+.000387933*T*T
- lst=__import__("math").radians(norm(gmst+lon)); eps=__import__("math").radians(23.4393-.013*T)
- phi=__import__("math").radians(max(-66,min(66,lat)))
- return norm(__import__("math").degrees(atan2(-cos(lst),sin(eps)*tan(phi)+cos(eps)*sin(lst))))
+def ascendant(jd, lat, lon):
+    """Calculate the tropical ascendant from UT1, longitude and geodetic latitude.
+
+    Greenwich mean sidereal time uses the IAU 1982 expression (UTC is used as
+    the UT1 approximation). Mean obliquity uses the IAU 2006 polynomial at TT.
+    No latitude clipping is applied; the geographic poles are rejected because
+    the local horizon/meridian geometry is singular there.
+    """
+    latitude = float(lat)
+    longitude = float(lon)
+    if not -90.0 < latitude < 90.0:
+        raise ValueError("Latitude must be strictly between -90 and +90 degrees.")
+
+    t_ut = (float(jd) - 2451545.0) / 36525.0
+    gmst = (
+        280.46061837
+        + 360.98564736629 * (float(jd) - 2451545.0)
+        + 0.000387933 * t_ut * t_ut
+        - (t_ut ** 3) / 38710000.0
+    )
+    lst = radians(norm(gmst + longitude))
+
+    from core.precision_ephemeris import terrestrial_julian_day
+    jd_tt = terrestrial_julian_day(float(jd))
+    t_tt = (jd_tt - 2451545.0) / 36525.0
+    eps_arcseconds = (
+        84381.406
+        - 46.836769 * t_tt
+        - 0.0001831 * t_tt ** 2
+        + 0.00200340 * t_tt ** 3
+        - 5.76e-7 * t_tt ** 4
+        - 4.34e-8 * t_tt ** 5
+    )
+    eps = radians(eps_arcseconds / 3600.0)
+    phi = radians(latitude)
+    return norm(degrees(atan2(
+        -cos(lst),
+        sin(eps) * tan(phi) + cos(eps) * sin(lst),
+    )))
 def sign(lon): return SIGNS[int(norm(lon)//30)]
 def nak_info(lon):
  span=360/27; idx=int(norm(lon)//span); within=norm(lon)-idx*span; pada=int(within/(span/4))+1

@@ -4,6 +4,16 @@
 
 The app obtains geocentric tropical ecliptic longitudes from Astronomy Engine. The adapter identifies the output frame in its module docstring and uses the mean lunar node for Rahu, with Ketu exactly opposite. The library is not a JPL DE kernel.
 
+### Independent regression references
+
+The test suite now compares all ten planetary longitudes and the mean lunar node at two widely separated epochs against independent Swiss Ephemeris monthly tables (geocentric tropical, 0h UT): [January 2000](https://swissephemeris.com/ephemeris/2000/january) and [January 2025](https://swissephemeris.com/ephemeris/2025/january). Reference values are rounded to the nearest arcminute in the published tables; regression tolerance is 0.08° (4.8 arcminutes), wider than the source's rounding and the Astronomy Engine's approximately one-arcminute target. These checks are regression gates, not a substitute for a full JPL Horizons/Swiss Ephemeris validation sweep across all dates.
+
+The adapter's mean-node model is explicit: Rahu is the polynomial mean ascending node and Ketu is exactly 180° opposite. It is not a true/osculating lunar node.
+
+## Ascendant and local sidereal time
+
+The tropical ascendant uses the IAU 1982 Greenwich mean sidereal-time expression, including its cubic term, with UTC treated as the UT1 approximation. Mean obliquity is evaluated with the IAU 2006 fifth-order polynomial using TT; UTC-to-TT uses Astronomy Engine's Espenak–Meeus Delta-T model. Latitude is no longer silently clipped to 66 degrees; geographic poles are rejected because the local horizon geometry is singular there. For high-precision work, replace the UTC≈UT1 approximation with observed IERS UT1−UTC data.
+
 ## Lahiri mean ayanamsha
 
 The current sidereal conversion uses the published Indian Ephemeris and Nautical Almanac mean polynomial:
