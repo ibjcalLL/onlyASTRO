@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from core.astro_engine import ayanamsa
 from core.dasha_engine import calculate_vimshottari_timeline
-from core.transit_engine import calculate_transit_snapshot
+from core.transit_engine import calculate_transit_snapshot, calculate_transit_events
 from core.domain_remedies import build_domain_remedy_guidance
 
 
@@ -87,6 +87,32 @@ class DatedDashaTests(unittest.TestCase):
 
 
 class SiderealTransitTests(unittest.TestCase):
+    def test_saturn_sidereal_ingress_matches_2025_reference_window(self):
+        start = datetime(2025, 3, 28, tzinfo=timezone.utc)
+        end = datetime(2025, 3, 31, tzinfo=timezone.utc)
+        events = calculate_transit_events(start, end, planets=("Saturn",))
+        self.assertEqual(len(events), 1)
+        event = events[0]
+        self.assertEqual(event["from_sign"], "Aquarius")
+        self.assertEqual(event["to_sign"], "Pisces")
+        self.assertEqual(event["direction"], "direct")
+        reference = datetime(2025, 3, 29, 16, 15, tzinfo=timezone.utc)
+        actual = datetime.fromisoformat(event["moment_utc"])
+        self.assertLess(abs((actual - reference).total_seconds()), 18 * 3600)
+
+    def test_jupiter_retrograde_reentry_is_reported_separately(self):
+        start = datetime(2025, 12, 4, tzinfo=timezone.utc)
+        end = datetime(2025, 12, 6, tzinfo=timezone.utc)
+        events = calculate_transit_events(start, end, planets=("Jupiter",))
+        self.assertEqual(len(events), 1)
+        event = events[0]
+        self.assertEqual(event["from_sign"], "Cancer")
+        self.assertEqual(event["to_sign"], "Gemini")
+        self.assertEqual(event["direction"], "retrograde")
+        reference = datetime(2025, 12, 5, 11, 55, tzinfo=timezone.utc)
+        actual = datetime.fromisoformat(event["moment_utc"])
+        self.assertLess(abs((actual - reference).total_seconds()), 18 * 3600)
+
     def test_transit_positions_are_sidereal_and_date_stamped(self):
         moment = datetime(2027, 1, 15, 12, tzinfo=timezone.utc)
         result = calculate_transit_snapshot(moment, 100.0)
