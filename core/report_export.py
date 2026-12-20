@@ -85,9 +85,9 @@ def export_pdf(report_text, metadata, output_path, language="en"):
     title = ParagraphStyle("JyotiTitle", parent=body, fontSize=15, leading=19, spaceAfter=8)
     story = [Paragraph(script_markup("JyotiSangam • Personal Forecast Report"), title)]
     for key, value in sorted((metadata or {}).items()):
-        row = html_escape(normalize_unicode(key)) + ": " + script_markup(value)
-        story.append(Paragraph("<b>" + row.split(": ", 1)[0] + ":</b> " +
-                               row.split(": ", 1)[1], body))
+        story.append(Paragraph(
+            "<b>" + script_markup(key) + ":</b> " + script_markup(value), body
+        ))
     story.append(Spacer(1, 5 * mm))
     text = re.sub(
         r"\[/?(?:b|i|u|font)(?:=[^\]]+)?\]|\[color=[^\]]+\]",
