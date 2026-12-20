@@ -28,6 +28,17 @@ class OnlineLocationTests(unittest.TestCase):
         lookup.assert_not_called()
         self.assertEqual(result, (22.57, 88.36, "Kolkata, India"))
 
+
+    def test_selected_candidate_rejects_non_finite_coordinates(self):
+        for lat, lon in ((float("nan"), 88.36), (22.57, float("inf")),
+                         (float("-inf"), 88.36)):
+            with self.subTest(lat=lat, lon=lon):
+                with self.assertRaisesRegex(ValueError, "invalid coordinates|outside valid ranges"):
+                    resolve_birthplace(
+                        "Kolkata, India",
+                        selected={"display_name": "Kolkata, India", "lat": lat, "lon": lon},
+                    )
+
     def test_online_failure_is_reported(self):
         with patch("core.places.search_birthplaces_online", side_effect=OSError("network unavailable")):
             with self.assertRaisesRegex(OSError, "network unavailable"):
