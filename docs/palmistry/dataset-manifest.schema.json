@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Palmistry Dataset Manifest Entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "image_id",
+    "relative_path",
+    "consent_status",
+    "source_type",
+    "license_status",
+    "annotation_status"
+  ],
+  "properties": {
+    "image_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "relative_path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Relative path only; no absolute paths or traversal segments."
+    },
+    "consent_status": {
+      "enum": [
+        "documented",
+        "withdrawn",
+        "unknown"
+      ]
+    },
+    "source_type": {
+      "enum": [
+        "volunteer_capture",
+        "licensed_dataset",
+        "synthetic",
+        "other"
+      ]
+    },
+    "license_status": {
+      "enum": [
+        "approved_for_research",
+        "approved_for_training",
+        "approved_for_evaluation_only",
+        "restricted",
+        "unknown"
+      ]
+    },
+    "annotation_status": {
+      "enum": [
+        "not_started",
+        "in_progress",
+        "reviewed",
+        "rejected"
+      ]
+    },
+    "subject_group_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pseudonymous split-group key; never a direct identity."
+    },
+    "capture_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orientation": {
+          "enum": [
+            "portrait",
+            "landscape",
+            "unknown"
+          ]
+        },
+        "lighting": {
+          "enum": [
+            "diffuse",
+            "direct",
+            "low",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "camera_type": {
+          "type": "string"
+        },
+        "hand_side": {
+          "enum": [
+            "left",
+            "right",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "withdrawal_recorded_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}
