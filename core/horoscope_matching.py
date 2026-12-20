@@ -254,7 +254,7 @@ def calculate_ashtakoota(bride_chart, groom_chart):
 
     tara_forward = ((gi - bi) % 27) + 1
     tara_reverse = ((bi - gi) % 27) + 1
-    tara_favourable = lambda count: (count - 1) % 9 + 1 not in (3, 5, 7)
+    tara_favourable = lambda count: (count - 1) % 9 + 1 not in (1, 3, 5, 7)
     tara = 1.5 * (int(tara_favourable(tara_forward)) + int(tara_favourable(tara_reverse)))
 
     bride_yoni, groom_yoni = YONI_BY_NAK[bn], YONI_BY_NAK[gn]
@@ -282,7 +282,7 @@ def calculate_ashtakoota(bride_chart, groom_chart):
                "Four-class Muhurta Chintamani sign table; sign-only Sagittarius/Capricorn convention."),
         _koota("Tara", {"forward_count":tara_forward,"favourable":tara_favourable(tara_forward)},
                {"reverse_count":tara_reverse,"favourable":tara_favourable(tara_reverse)}, tara, 3,
-               "Mutual birth-star count; remainders 3, 5 and 7 are unfavourable."),
+               "Mutual birth-star count; Janma, Vipat, Pratyari and Vadha (1, 3, 5 and 7) are unfavourable."),
         _koota("Yoni", bride_yoni, groom_yoni, yoni, 4,
                "Fourteen-animal Muhurta Chintamani matrix; table variants exist."),
         _koota("Graha Maitri", bride_lord, groom_lord, maitri, 5,
