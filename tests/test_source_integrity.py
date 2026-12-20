@@ -1,0 +1,43 @@
+"""Tests for the repository source-integrity audit."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.check_source_integrity import (
+    DuplicateDefinitionVisitor,
+    DuplicateLiteralKeyVisitor,
+    conflict_marker_errors,
+)
+
+
+class SourceIntegrityTests(unittest.TestCase):
+    def test_detects_complete_merge_conflict_block(self):
+        content = "before\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> branch\nafter\n"
+        self.assertEqual(len(conflict_marker_errors(Path("sample.py"), content)), 1)
+
+    def test_ignores_unrelated_horizontal_rule(self):
+        self.assertEqual(
+            conflict_marker_errors(Path("sample.md"), "heading\n=======\ntext\n"),
+            [],
+        )
+
+    def test_detects_duplicate_module_and_class_definitions(self):
+        import ast
+        tree = ast.parse(
+            "def build(): pass\ndef build(): pass\n"
+            "class A:\n def run(self): pass\n def run(self): pass\n"
+        )
+        visitor = DuplicateDefinitionVisitor(Path("sample.py"))
+        visitor.visit(tree)
+        self.assertEqual(len(visitor.errors), 2)
+
+    def test_detects_duplicate_literal_dictionary_keys(self):
+        import ast
+        tree = ast.parse("CONFIG = {'label': 'one', 'label': 'two'}")
+        visitor = DuplicateLiteralKeyVisitor(Path("sample.py"))
+        visitor.visit(tree)
+        self.assertEqual(len(visitor.errors), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
