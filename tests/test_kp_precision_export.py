@@ -45,6 +45,24 @@ class PrecisionAndKPTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "finite numbers"):
             calculate_ruling_planets(float("nan"), 5.0, 20.0)
 
+    def test_second_boundary_comparison_tracks_ruling_planet_roles(self):
+        from core.kp_engine import compare_second_boundaries
+        result = compare_second_boundaries(
+            {"Sun": 10.0, "Moon": 20.0},
+            5.0,
+            2451544.5,
+            22.5726,
+            88.3639,
+        )
+        self.assertTrue(result["boundary_sensitive"])
+        weekday_changes = [
+            change
+            for offset in result["changes"]
+            for change in offset["changes"]
+            if change["item"] == "Ruling planet: weekday_lord"
+        ]
+        self.assertTrue(weekday_changes)
+
     def test_kp_layer_deterministic_and_has_significators(self):
         kp = calculate_kp_layer({"Sun": 10.0, "Moon": 20.0}, 5.0, 2451545.0)
         self.assertEqual(len(kp["cusp_lords"]), 12)
