@@ -7,9 +7,9 @@ from math import isfinite
 
 PLANETS = ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")
 SPECIAL_ASPECTS = {
-    "Mars": (90.0, 180.0, 270.0),
-    "Jupiter": (120.0, 180.0, 240.0),
-    "Saturn": (60.0, 180.0, 300.0),
+    "Mars": (90.0, 270.0),
+    "Jupiter": (120.0, 240.0),
+    "Saturn": (60.0, 300.0),
 }
 
 
