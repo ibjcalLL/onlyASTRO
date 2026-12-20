@@ -121,6 +121,8 @@ def search_birthplaces_online(query, timeout=8, limit=8):
     """
     if not isinstance(query, str):
         raise ValueError("Enter a place name to search.")
+    if any(ord(char) < 32 for char in query):
+        raise ValueError("Place names must not contain control characters.")
     query = " ".join(query.strip().split())
     if len(query) < 3:
         raise ValueError("Type at least 3 characters to search for a birthplace.")

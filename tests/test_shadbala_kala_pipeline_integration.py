@@ -5,11 +5,11 @@ from core.kala_bala_ledger import FACTORS, PLANETS
 from core.kala_bala_pipeline import COMPONENTS
 
 
-def calculation(factor):
+def calculation(factor, value=5.0):
     return {
         "component": COMPONENTS[factor],
         "convention": "integration test convention",
-        "planets": {planet: {"virupas": 5.0} for planet in PLANETS},
+        "planets": {planet: {"virupas": value} for planet in PLANETS},
     }
 
 
@@ -17,7 +17,7 @@ def test_shadbala_pipeline_rejects_partial_kala_calculations():
     calculations = {factor: calculation(factor) for factor in FACTORS if factor != "ayana_bala"}
     with pytest.raises(ValueError, match="ayana_bala"):
         engine.calculate_shadbala_with_kala_calculations(
-            None, None, None, None, calculations, None, None, None
+            None, None, None, None, calculations, None, None
         )
 
 
@@ -33,7 +33,7 @@ def test_shadbala_pipeline_passes_complete_factor_values_and_provenance(monkeypa
     calculations = {factor: calculation(factor) for factor in FACTORS}
     result = engine.calculate_shadbala_with_kala_calculations(
         "positions", "asc", "midpoints", "vargas", calculations,
-        "cheshta", "drik", kala_convention="convention",
+        "cheshta", "drik", kala_convention="integration test convention",
     )
     assert captured["args"][0:4] == ("positions", "asc", "midpoints", "vargas")
     factor_values = captured["args"][4]

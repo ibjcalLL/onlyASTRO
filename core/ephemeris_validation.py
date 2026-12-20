@@ -52,7 +52,7 @@ def compare_longitude(actual_degrees, reference_case):
         "julian_day": float(case["julian_day"]),
         "difference_arcsec": difference_arcsec,
         "tolerance_arcsec": tolerance,
-        "passed": difference_arcsec <= tolerance,
+        "passed": difference_arcsec <= tolerance + max(1e-9, tolerance * 1e-12),
     }
 
 

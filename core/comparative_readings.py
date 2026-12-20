@@ -106,7 +106,7 @@ def calculate_numerology(name, birth_date, reference_date=None):
             "soul_urge_compound_total": vowels if letters else None,
             "personality": _reduce(consonants) if letters else None,
             "personality_compound_total": consonants if letters else None,
-            "birthday_number": _reduce(birth_date.day, False),
+            "birthday_number": _reduce(birth_date.day),
             "attitude_number": _reduce(birth_date.month + birth_date.day),
             "maturity_number": _reduce(_reduce(life_total) + (_reduce(pyth_name) if pyth_name is not None else 0)),
             "pinnacles": [pinnacle_1, pinnacle_2, pinnacle_3, pinnacle_4],
