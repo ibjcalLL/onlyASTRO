@@ -1409,10 +1409,9 @@ class JyotiSangamApp(App):
             self.status.text = "Birthplace text changed during lookup. Verify the updated place again."
             return
         lat, lon, label = result
-        self.fields["place"].text = label
         self.status.text = (
             f"Birthplace verified: {label[:100]} • Coordinates {lat:.5f}, {lon:.5f}. "
-            "You can edit the place if needed."
+            "Your entered birthplace text is preserved and can still be edited."
         )
 
     def _birthplace_lookup_failed(self, message):
