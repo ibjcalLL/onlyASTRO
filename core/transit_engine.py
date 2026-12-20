@@ -32,6 +32,8 @@ def calculate_transit_snapshot(moment, natal_ascendant_sidereal):
     }
     aspects = []
     for planet, longitude in sidereal.items():
+        if planet in ("Rahu", "Ketu"):
+            continue  # Node aspects vary by lineage; do not silently choose one.
         source_sign = int(longitude // 30)
         offsets = SPECIAL_ASPECTS.get(planet, (7,))
         for offset in offsets:
