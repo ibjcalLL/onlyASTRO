@@ -42,7 +42,25 @@ class PalmistryUpgradeTests(unittest.TestCase):
             Image.new("RGB", (400, 500), (180, 140, 120)).save(path)
             result = analyze_palm_photo(str(path))
             self.assertEqual(result["image_size"], [400, 500])
-            self.assertIn("named palm-line recognition is not claimed", result["recognition_scope"])
+            self.assertIn("candidate crease-like regions only", result["recognition_scope"])
+            self.assertEqual(result["candidate_count"], len(result["crease_candidate_regions"]))
+            self.assertLessEqual(result["candidate_count"], 12)
+
+    def test_elongated_synthetic_crease_produces_review_candidate(self):
+        try:
+            from PIL import Image, ImageDraw
+        except ImportError:
+            self.skipTest("Pillow unavailable")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "palm_line.png"
+            image = Image.new("RGB", (400, 500), (180, 140, 120))
+            draw = ImageDraw.Draw(image)
+            draw.line((80, 240, 320, 255), fill=(25, 20, 18), width=5)
+            image.save(path)
+            result = analyze_palm_photo(str(path))
+            self.assertGreater(result["candidate_count"], 0)
+            self.assertTrue(all(row["review_status"] == "candidate_only"
+                                for row in result["crease_candidate_regions"]))
 
     def test_bilateral_result_keeps_missing_photo_optional(self):
         result = build_palmistry_analysis({"life_line_quality": "clear"}, {})
