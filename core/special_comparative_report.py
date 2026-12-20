@@ -97,12 +97,39 @@ def _clean(value):
 
 
 def _table(rows, labels, lang):
-    lines = [
-        f"{labels['method']} | {labels['result']} | {labels['note']}",
-        "--- | --- | ---",
-    ]
-    for method, result, note in rows:
-        lines.append(f"{_clean(method)} | {_clean(result)} | {_clean(note)}")
+    """Render comparison rows as readable, narrow-screen table cards.
+
+    The report is displayed by Kivy's text renderer rather than a Markdown
+    engine, so pipe-delimited Markdown tables appeared as raw text. Each
+    record is now a bordered, labelled table row that also wraps on phones.
+    """
+    import textwrap
+
+    def cell_lines(label, value):
+        prefix = str(label) + ": "
+        available = 46 - len(prefix)
+        wrapped = textwrap.wrap(
+            _clean(value), width=max(16, available),
+            break_long_words=True, break_on_hyphens=False,
+        ) or ["—"]
+        output = []
+        for index, part in enumerate(wrapped):
+            line = (prefix if index == 0 else " " * len(prefix)) + part
+            output.append("│ " + line.ljust(50)[:50] + " │")
+        return output
+
+    if not rows:
+        rows = [(labels["no_data"], "—", labels["no_data"])]
+    lines = []
+    for index, (method, result, note) in enumerate(rows, 1):
+        if lines:
+            lines.append("")
+        lines.append("┌" + "─" * 52 + "┐")
+        lines.append("│ " + ("COMPARISON " + str(index)).ljust(50) + " │")
+        lines.extend(cell_lines(labels["method"], method))
+        lines.extend(cell_lines(labels["result"], result))
+        lines.extend(cell_lines(labels["note"], note))
+        lines.append("└" + "─" * 52 + "┘")
     return "\n".join(lines)
 
 
