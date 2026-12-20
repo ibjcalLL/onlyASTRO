@@ -209,15 +209,25 @@ def download_census_directory():
     with tempfile.NamedTemporaryFile(suffix=".7z") as handle:
         handle.write(archive)
         handle.flush()
-        try:
-            result = subprocess.run(
-                ["7z", "x", "-so", handle.name],
-                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                timeout=120,
-            )
-        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-            raise SystemExit(f"Unable to extract the Census 7z directory: {exc}") from exc
-    raw = result.stdout
+        with tempfile.TemporaryDirectory(prefix="jyotisangam-census-") as extract_dir:
+            try:
+                subprocess.run(
+                    ["7z", "e", handle.name, f"-o{extract_dir}", "-y"],
+                    check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    timeout=120,
+                )
+            except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                raise SystemExit(f"Unable to extract the Census 7z directory: {exc}") from exc
+            csv_files = sorted(Path(extract_dir).rglob("*.csv"))
+            if not csv_files:
+                csv_files = sorted(Path(extract_dir).rglob("*.CSV"))
+            if not csv_files:
+                raise SystemExit("Census 7z archive did not contain a CSV directory file.")
+            if len(csv_files) > 1:
+                preferred = [path for path in csv_files if "PC11_TV_DIR" in path.name.upper()]
+                if preferred:
+                    csv_files = preferred
+            raw = csv_files[0].read_bytes()
     if not raw or len(raw) > MAX_DATA_BYTES:
         raise SystemExit("Extracted Census directory is empty or exceeds the permitted size.")
     print(f"Downloaded and checksum-verified Census 2011 directory mirror ({len(archive):,} bytes).")

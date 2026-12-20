@@ -80,13 +80,25 @@ ALTERNATE_FONT_FILES = {
     "Bengali": {
         "Hind Siliguri": "HindSiliguri-Regular.ttf",
         "Noto Sans Bengali": "NotoSansBengali.ttf",
-        "Mukta": "Mukta-Regular.ttf",
         "Baloo Da 2": "BalooDa2.ttf",
     },
     "Devanagari": {
         "Noto Sans Devanagari": "NotoSansDevanagari.ttf",
         "Tiro Devanagari Sanskrit": "TiroDevanagariSanskrit.ttf",
         "Noto Serif Devanagari": "NotoSerifDevanagari.ttf",
+        "Mukta": "Mukta-Regular.ttf",
+    },
+    "Gujarati": {
+        "Noto Sans Gujarati": "NotoSansGujarati.ttf",
+        "Mukta Vaani": "MuktaVaani-Regular.ttf",
+    },
+    "Gurmukhi": {
+        "Noto Sans Gurmukhi": "NotoSansGurmukhi.ttf",
+        "Mukta Mahee": "MuktaMahee-Regular.ttf",
+    },
+    "Tamil": {
+        "Noto Sans Tamil": "NotoSansTamil.ttf",
+        "Mukta Malar": "MuktaMalar-Regular.ttf",
     },
 }
 
