@@ -1,7 +1,7 @@
 """Presentation helpers for the Horoscope Matching dashboard."""
 
 
-def format_ashtakoota_summary(result, manglik=None):
+def format_ashtakoota_summary(result, manglik=None, rajju=None):
     """Format validated Ashtakoota output for the on-device matching view."""
     if not isinstance(result, dict) or result.get("system") != "Ashtakoota / Guna Milan":
         raise ValueError("A valid Ashtakoota result is required.")
@@ -66,4 +66,17 @@ def format_ashtakoota_summary(result, manglik=None):
         lines.append(manglik.get("note", "Review lineage-specific rules."))
         lines.append("No cancellation or marriage outcome is inferred from this checklist.")
         lines.extend("- " + str(item) for item in manglik["bride"]["limitations"])
+    if rajju is not None:
+        if not isinstance(rajju, dict) or rajju.get("system") != "Rajju Porutham":
+            raise ValueError("A valid Rajju Porutham assessment is required.")
+        lines.extend([
+            "",
+            "RAJJU PORUTHAM",
+            "Selected convention: " + str(rajju.get("convention", "Not specified")),
+            "Bride: " + str(rajju["bride"]["nakshatra"]) + " — " + str(rajju["bride"]["rajju"]) + " (" + str(rajju["bride"]["body_part"]) + ")",
+            "Groom: " + str(rajju["groom"]["nakshatra"]) + " — " + str(rajju["groom"]["rajju"]) + " (" + str(rajju["groom"]["body_part"]) + ")",
+            "Same Rajju group: " + ("Yes" if rajju["same_rajju"] else "No"),
+            "Traditional classification: " + str(rajju["interpretation"]),
+            *("- " + str(item) for item in rajju.get("limitations", [])),
+        ])
     return "\n".join(lines)

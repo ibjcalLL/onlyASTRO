@@ -84,6 +84,12 @@ class AshtakootaScoringTests(unittest.TestCase):
         nadi = next(item for item in result["kootas"] if item["name"] == "Nadi")
         self.assertEqual(nadi["points"], 0)
 
+    def test_accepts_calculate_chart_systems_wrapper(self):
+        bride = {"systems": chart(10.0)}
+        groom = {"systems": chart(20.0)}
+        result = calculate_ashtakoota(bride, groom)
+        self.assertEqual(result["maximum_points"], 36)
+
     def test_rejects_moon_sign_or_nakshatra_label_mismatch(self):
         invalid = chart(10.0)
         invalid["Vedic (Sidereal)"]["moon_sign"] = "Pisces"

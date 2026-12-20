@@ -191,7 +191,8 @@ def extract_chart_profile(chart, role="person"):
     """Extract validated sidereal Moon, Nakshatra, pada and ascendant facts."""
     if not isinstance(chart, dict):
         raise ValueError(f"The {role}'s calculated chart is missing or invalid.")
-    vedic = chart.get("Vedic (Sidereal)")
+    systems = chart.get("systems") or {}
+    vedic = systems.get("Vedic (Sidereal)") or chart.get("Vedic (Sidereal)")
     if not isinstance(vedic, dict):
         raise ValueError(f"The {role}'s chart has no Vedic sidereal section.")
     required = ("ascendant", "moon_sign", "nakshatra", "pada")
