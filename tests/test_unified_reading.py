@@ -113,6 +113,18 @@ class IntegratedComparisonTests(unittest.TestCase):
         self.assertEqual(result["available_domains"], 0)
         self.assertEqual(result["shared_themes"], [])
 
+    def test_domain_coverage_exposes_evidence_and_theme_counts(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison(
+            {"strength_rows": [{"planet": "Mercury", "score": 2}]},
+            {"Pythagorean": {"life_path": 5}},
+            {"left": {"head_line": "straight"}, "right": {}},
+        )
+        self.assertEqual(result["domain_coverage"]["Astrology"]["status"], "available")
+        self.assertGreater(result["domain_coverage"]["Astrology"]["evidence_count"], 0)
+        self.assertGreater(result["domain_coverage"]["Numerology"]["theme_count"], 0)
+        self.assertEqual(result["domain_coverage"]["Palmistry"]["available"], True)
+
     def test_missing_domains_are_not_treated_as_negative(self):
         from core.integrated_engine import build_integrated_comparison
         result = build_integrated_comparison({}, None, {})
