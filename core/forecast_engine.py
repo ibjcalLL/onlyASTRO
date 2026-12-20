@@ -104,8 +104,39 @@ def _palm_summary(palms, lang):
               if v not in ("not_observed","unclear",None,[], "")]
         if vals: observed.append(hand.title()+": "+", ".join(vals))
     return TEXT[lang]["palm"] + ((" • "+"; ".join(observed)) if observed else "")
+def _dasha_context_for_year(dasha, year):
+    year_start = datetime(year, 1, 1, tzinfo=timezone.utc)
+    year_end = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+    parts = []
+    for maha in dasha.get("mahadashas", []):
+        maha_start = datetime.fromisoformat(maha["start_utc"])
+        maha_end = datetime.fromisoformat(maha["end_utc"])
+        if maha_end <= year_start or maha_start >= year_end:
+            continue
+        antars = []
+        for antar in maha.get("antardashas", []):
+            antar_start = datetime.fromisoformat(antar["start_utc"])
+            antar_end = datetime.fromisoformat(antar["end_utc"])
+            if antar_end > year_start and antar_start < year_end:
+                antars.append(antar["lord"])
+        parts.append(
+            maha["lord"] + ("/" + ",".join(dict.fromkeys(antars)) if antars else "")
+        )
+    return "; ".join(parts) if parts else "No generated Dasha coverage"
+
+
+def _format_transit_event(event, lang):
+    moment = datetime.fromisoformat(event["moment_utc"]).astimezone(timezone.utc)
+    t = TEXT[lang]
+    return (
+        event["planet"] + ": " + event["from_sign"] + " → " + event["to_sign"]
+        + " (" + t[event["direction"]] + ") — "
+        + moment.strftime("%d %b %Y %H:%M UTC")
+    )
+
+
 def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedies=None, lang="en", start_year=None, years=5, forecast_kind="both"):
-    """Return 4 annual + 48 monthly action plans in en/bn/hi."""
+    """Return up to ten annual summaries and 12 monthly plans per year."""
     from datetime import date
     lang=lang if lang in TEXT else "en"
     start_year = int(start_year if start_year is not None else date.today().year + 1)
@@ -149,6 +180,20 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
                            antar["start_utc"][:10] + " — " + antar["end_utc"][:10])
     if not window_periods:
         out.append("• Dasha timeline does not cover the selected years; extend the generated timeline.")
+
+    transit_events = calculate_transit_events(window_start, window_end)
+    events_by_year = {}
+    events_by_month = {}
+    for event in transit_events:
+        event_moment = datetime.fromisoformat(event["moment_utc"])
+        events_by_year.setdefault(event_moment.year, []).append(event)
+        events_by_month.setdefault((event_moment.year, event_moment.month), []).append(event)
+    out.extend(["", "[b]" + t["events_title"] + "[/b]", t["events_note"]])
+    if transit_events:
+        out.extend("• " + _format_transit_event(event, lang) for event in transit_events)
+    else:
+        out.append("• No Jupiter, Saturn or Mars sign ingress in the selected window.")
+
     out.extend(["", "[b]"+t["strong"]+"[/b]"])
     out.extend("• "+r["planet"]+" — "+r["sign"]+", house "+str(r["house"])+": supportive in this simplified natal model." for r in strong)
     if not strong: out.append("• Strengths develop through consistent effort; no standout placement is flagged.")
@@ -183,9 +228,25 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
         top=sorted(avg.items(),key=lambda x:x[1],reverse=True)
         labels={"career":t["career_label"],"marriage":t["marriage_label"],"business":t["business_label"],"money":t["money_label"],"study":t["study_label"],"travel":t["travel_label"]}
         if forecast_kind in ("both", "yearly"):
+            action_map = {
+                "career": t["career_action"],
+                "marriage": t["relationship_action"],
+                "business": t["business_action"],
+                "money": t["finance_action"],
+                "study": t["study_action"],
+                "travel": t["travel_action"],
+            }
+            year_events = events_by_year.get(year, [])
+            event_summary = "; ".join(
+                event["planet"] + " " + event["from_sign"] + "→" + event["to_sign"]
+                + " (" + event["direction"] + ")"
+                for event in year_events
+            ) or "No Jupiter/Saturn/Mars sign ingress"
             out.extend(["","[b]"+t["year"]+" "+str(year)+"[/b]","• "+t["personal"]+": "+str(py),
               "• "+t["focus"]+": "+", ".join(labels[k] for k,v in top[:3]),
-              "• "+t["actions"]+": "+t["apply"]+" "+t["study"],
+              "• "+t["dasha_context"]+": "+_dasha_context_for_year(dasha, year),
+              "• Major transits: "+event_summary,
+              "• "+t["actions"]+": "+" ".join(action_map[k] for k,v in top[:2]),
               "• "+t["limits"]])
     if forecast_kind in ("both", "monthly"):
         out.extend(["","[b]"+t["monthly"]+"[/b]"])
@@ -204,15 +265,21 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
                     "; Saturn house " + str(hs.get("Saturn", "—")) +
                     "; Mars house " + str(hs.get("Mars", "—")) + "."
                 )
+                month_events = events_by_month.get((year, month), [])
+                event_lines = [
+                    "• " + t["event_prefix"] + ": " + _format_transit_event(event, lang)
+                    for event in month_events
+                ]
                 out.extend(["","[b]"+MONTHS[lang][month-1]+" "+str(year)+"[/b]  •  "+status,
                   transit_line,
+                  *event_lines,
                   "• "+t["monthnum"]+": "+str(pm),
-                  "• "+t["career"]+": "+(t["apply"]+" "+t["interview"] if scores["career"]>=1 else t["interview"]+" "+t["apply"]),
-                  "• "+t["marriage"]+": "+t["marriage"]+" "+("Review compatibility and consent; no guaranteed date is implied." if lang=="en" else "সামঞ্জস্য ও সম্মতি যাচাই করুন; নিশ্চিত তারিখ বোঝায় না।" if lang=="bn" else "अनुकूलता और सहमति जाँचें; कोई निश्चित तिथि नहीं।"),
-                  "• "+t["business"]+": "+t["business"],
-                  "• "+t["money"]+": "+t["money"],
-                  "• "+t["study"]+": "+t["study"],
-                  "• "+t["travel"]+": "+t["travel"],
+                  "• "+t["career_label"]+": "+(t["apply"]+" "+t["interview"] if scores["career"]>=1 else t["interview"]+" "+t["apply"]),
+                  "• "+t["marriage_label"]+": "+t["marriage_action"]+" "+("Review compatibility and consent; no guaranteed date is implied." if lang=="en" else "সামঞ্জস্য ও সম্মতি যাচাই করুন; নিশ্চিত তারিখ বোঝায় না।" if lang=="bn" else "अनुकूलता और सहमति जाँचें; कोई निश्चित तिथि नहीं।"),
+                  "• "+t["business_label"]+": "+t["business_action"],
+                  "• "+t["money_label"]+": "+t["money_action"],
+                  "• "+t["study_label"]+": "+t["study_action"],
+                  "• "+t["travel_label"]+": "+t["travel_action"],
                   "• "+t["avoid"]])
     out.extend(["","[b]"+t["remedies"]+"[/b]",t["remedy_note"]])
     for item in (remedies or [])[:3]:
