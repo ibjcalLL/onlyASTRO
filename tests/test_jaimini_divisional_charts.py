@@ -1,0 +1,74 @@
+import unittest
+
+from core.jaimini_engine import (
+    argala_from_sign, calculate_jaimini_layer, chara_dasha_sequence,
+    chara_karakas, sign_aspects,
+)
+from core.divisional_charts import calculate_divisional_charts, divisional_sign
+
+
+class JaiminiEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.positions = {
+            "Sun": 12.0, "Moon": 48.0, "Mars": 93.0, "Mercury": 121.0,
+            "Jupiter": 166.0, "Venus": 207.0, "Saturn": 251.0, "Rahu": 318.0,
+        }
+
+    def test_chara_karaka_schemes_have_seven_and_eight_roles(self):
+        self.assertEqual(len(chara_karakas(self.positions, False)), 7)
+        eight = chara_karakas(self.positions, True)
+        self.assertEqual(len(eight), 8)
+        self.assertEqual(eight[0]["karaka"], "Atmakaraka")
+        self.assertEqual(eight[-1]["karaka"], "PitruKaraka")
+
+    def test_rahu_uses_reverse_degree(self):
+        row = next(x for x in chara_karakas(self.positions, True) if x["planet"] == "Rahu")
+        self.assertAlmostEqual(row["degree_in_sign"], 12.0)
+
+    def test_jaimini_sign_aspects(self):
+        self.assertEqual(set(sign_aspects(0)), {4, 7, 10})
+        self.assertEqual(set(sign_aspects(1)), {3, 6, 9})
+        self.assertEqual(set(sign_aspects(2)), {5, 8, 11})
+
+    def test_argala_has_four_intervention_pairs(self):
+        self.assertEqual(len(argala_from_sign(self.positions, 0)), 4)
+
+    def test_chara_dasha_is_twelve_periods(self):
+        result = chara_dasha_sequence(0, self.positions)
+        self.assertEqual(len(result["periods"]), 12)
+        self.assertIn(result["direction"], ("forward", "reverse"))
+
+    def test_full_layer_exposes_seven_and_eight_karaka_options(self):
+        result = calculate_jaimini_layer(self.positions, 10.0)
+        self.assertEqual(len(result["chara_karakas_7"]), 7)
+        self.assertEqual(len(result["chara_karakas_8"]), 8)
+        self.assertTrue(result["rashi_aspects"])
+
+
+class DivisionalChartTests(unittest.TestCase):
+    def test_d1_preserves_rashi(self):
+        for lon in (0, 29.9, 30, 359.9):
+            self.assertEqual(divisional_sign(lon, 1), ("Aries" if lon < 30 else "Taurus") if lon < 360 else "Pisces")
+
+    def test_d9_first_segment_starts_by_modality(self):
+        self.assertEqual(divisional_sign(0.0, 9), "Aries")
+        self.assertEqual(divisional_sign(30.0, 9), "Capricorn")
+        self.assertEqual(divisional_sign(60.0, 9), "Leo")
+
+    def test_d30_uses_unequal_segments(self):
+        self.assertEqual(divisional_sign(4.9, 30), "Aries")
+        self.assertEqual(divisional_sign(5.1, 30), "Aquarius")
+        self.assertEqual(divisional_sign(30.1, 30), "Taurus")
+
+    def test_all_supported_vargas_are_returned(self):
+        result = calculate_divisional_charts({"Sun": 12.0, "Moon": 45.0})
+        self.assertEqual(len(result["charts"]), 16)
+        self.assertEqual(result["charts"]["D9"]["Sun"], divisional_sign(12.0, 9))
+
+    def test_invalid_division_rejected(self):
+        with self.assertRaises(ValueError):
+            divisional_sign(12.0, 8)
+
+
+if __name__ == "__main__":
+    unittest.main()
