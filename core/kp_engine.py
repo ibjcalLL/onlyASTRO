@@ -95,10 +95,13 @@ def calculate_kp_layer(positions, ascendant_longitude, julian_day=None):
             "star_lord": planetary[planet]["nakshatra_lord"],
             "sub_lord": planetary[planet]["sub_lord"],
         }
+    from core.kp_significators import build_significator_evidence
+    evidence = build_significator_evidence(planetary, significators, cusps)
     return {
         "planetary_lords": planetary,
         "cusp_lords": cusps,
         "significators": significators,
+        "significator_evidence": evidence,
         "method": "KP-inspired Vimshottari star/sub/sub-sub divisions; equal-house cusps.",
         "limitations": (
             "Approximate planetary longitudes; mean node; equal-house cusps rather than "
