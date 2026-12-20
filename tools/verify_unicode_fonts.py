@@ -48,6 +48,21 @@ UI_REQUIRED = {
 
 if len(LANGUAGES) != 22:
     raise SystemExit(f"Expected exactly 22 Scheduled Languages; found {len(LANGUAGES)}")
+
+# Every scheduled language must resolve through a declared primary script,
+# and every listed alternate script must have a bundled document font.
+for code, language in LANGUAGES.items():
+    if language.code != code or language.primary_script not in language.scripts:
+        raise SystemExit(f"Invalid language/script declaration: {code}")
+    missing_scripts = set(language.scripts) - set(FONT_FILES)
+    if missing_scripts:
+        raise SystemExit(
+            f"{code} ({language.english_name}) has no font mapping for: "
+            + ", ".join(sorted(missing_scripts))
+        )
+    if language.primary_script not in FONT_FILES:
+        raise SystemExit(f"{code} has no primary-script font mapping.")
+
 if set(FONT_FILES.values()) - set(REQUIRED):
     raise SystemExit("Every registered font must have a glyph-coverage verification set.")
 
