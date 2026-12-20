@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Palm Recognition Evaluation Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dataset_version",
+    "split_manifest_hash",
+    "model_or_method",
+    "evaluation_status",
+    "metrics",
+    "limitations"
+  ],
+  "properties": {
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split_manifest_hash": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_or_method": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evaluation_status": {
+      "enum": [
+        "not_run",
+        "baseline_only",
+        "evaluated",
+        "failed",
+        "insufficient_data"
+      ]
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "iou": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "precision": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recall": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "f1": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "calibration_error": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "abstention_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "subgroup_metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "group",
+          "sample_count"
+        ],
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "sample_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "metrics": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "thresholds_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}
