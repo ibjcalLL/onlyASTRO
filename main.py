@@ -211,7 +211,7 @@ class BirthplaceSelector(Button):
         super().__init__(**kwargs)
         self.bind(on_release=self.open_options)
 
-    def open_options(self, *_):
+    def open_options(self, *_, initial_query=""):
         if self._popup is not None:
             return
         panel = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
@@ -333,8 +333,9 @@ class BirthplaceSelector(Button):
             threading.Thread(target=worker, daemon=True).start()
 
         online_button.bind(on_release=search_online)
+        search.text = str(initial_query or "")
         search.bind(text=lambda _field, value: populate(value))
-        populate("")
+        populate(search.text)
         popup.bind(on_dismiss=lambda *_: setattr(self, "_popup", None))
         popup.open()
 
@@ -1800,7 +1801,7 @@ class JyotiSangamApp(App):
             self.status.text = "Enter at least 3 characters of the town, city or village name."
             return
         self.status.text = "Search worldwide places and select the exact birthplace from the results."
-        self.birthplace_selector.open_options()
+        self.birthplace_selector.open_options(initial_query=place)
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
