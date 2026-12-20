@@ -30,6 +30,21 @@ class PrecisionAndKPTests(unittest.TestCase):
         self.assertIn("boundary_sensitive", kp["second_sensitivity"])
         self.assertEqual(kp["second_sensitivity"]["checked_offsets_seconds"], [-1, 0, 1])
 
+    def test_kp_layer_includes_five_role_ruling_planets(self):
+        kp = calculate_kp_layer({"Sun": 10.0, "Moon": 20.0}, 5.0, 2451545.0)
+        ruling = kp["ruling_planets"]
+        self.assertEqual(ruling["roles"]["weekday_lord"], "Saturn")
+        self.assertEqual(ruling["roles"]["ascendant_sign_lord"], "Mars")
+        self.assertEqual(ruling["roles"]["ascendant_star_lord"], "Ketu")
+        self.assertEqual(ruling["roles"]["moon_star_lord"], "Ketu")
+        self.assertEqual(len(ruling["unique_planets"]), len(set(ruling["unique_planets"])))
+        self.assertIn("limitations", ruling)
+
+    def test_ruling_planets_reject_non_finite_inputs(self):
+        from core.kp_engine import calculate_ruling_planets
+        with self.assertRaisesRegex(ValueError, "finite numbers"):
+            calculate_ruling_planets(float("nan"), 5.0, 20.0)
+
     def test_kp_layer_deterministic_and_has_significators(self):
         kp = calculate_kp_layer({"Sun": 10.0, "Moon": 20.0}, 5.0, 2451545.0)
         self.assertEqual(len(kp["cusp_lords"]), 12)

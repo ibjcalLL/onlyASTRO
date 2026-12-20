@@ -18,6 +18,56 @@ NAKSHATRAS = (
 NAK_SPAN = 360.0 / 27.0
 DASHA_TOTAL = float(sum(YEARS))
 
+SIGN_RULERS = {
+    "Aries": "Mars", "Taurus": "Venus", "Gemini": "Mercury",
+    "Cancer": "Moon", "Leo": "Sun", "Virgo": "Mercury",
+    "Libra": "Venus", "Scorpio": "Mars", "Sagittarius": "Jupiter",
+    "Capricorn": "Saturn", "Aquarius": "Saturn", "Pisces": "Jupiter",
+}
+WEEKDAY_LORDS = ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")
+
+
+def calculate_ruling_planets(julian_day, ascendant_longitude, moon_longitude):
+    """Return the conventional five KP ruling-planet roles for a supplied moment.
+
+    The roles are weekday lord, ascendant sign lord, ascendant star lord,
+    Moon sign lord and Moon star lord. This is a transparent convention-based
+    list; it does not claim that every KP lineage uses identical tie-breaks.
+    """
+    values = (julian_day, ascendant_longitude, moon_longitude)
+    try:
+        jd, asc, moon = (float(value) for value in values)
+    except (TypeError, ValueError):
+        raise ValueError("Julian day and both longitudes must be finite numbers.")
+    import math
+    if not all(math.isfinite(value) for value in (jd, asc, moon)):
+        raise ValueError("Julian day and both longitudes must be finite numbers.")
+
+    # JD 2451545.0 is Saturday; this maps the civil weekday at the JD's
+    # represented instant using the standard Julian-day weekday relation.
+    weekday_index = int(math.floor(jd + 1.5)) % 7
+    weekday_lord = WEEKDAY_LORDS[weekday_index]
+    asc_details = _division_lords(asc, depth=1)
+    moon_details = _division_lords(moon, depth=1)
+    roles = {
+        "weekday_lord": weekday_lord,
+        "ascendant_sign_lord": SIGN_RULERS[sign(asc)],
+        "ascendant_star_lord": asc_details["nakshatra_lord"],
+        "moon_sign_lord": SIGN_RULERS[sign(moon)],
+        "moon_star_lord": moon_details["nakshatra_lord"],
+    }
+    unique = list(dict.fromkeys(roles.values()))
+    return {
+        "roles": roles,
+        "unique_planets": unique,
+        "method": "Five-role KP ruling-planet convention: weekday, Ascendant sign/star, Moon sign/star.",
+        "limitations": [
+            "The result depends on the supplied Julian day and sidereal longitudes.",
+            "Some KP traditions apply additional tie-breaks or different query-time conventions.",
+            "This remains KP-inspired while the chart uses approximate longitudes and equal-house cusps.",
+        ],
+    }
+
 
 def _division_lords(longitude, depth=3):
     """Return nakshatra lord and recursively nested Vimshottari sub-lords."""
@@ -79,16 +129,10 @@ def calculate_kp_layer(positions, ascendant_longitude, julian_day=None):
 
     # KP-style planet significators: occupancy first, then ownership.
     # Equal-house cusp signs are used as transparent approximate house rulers.
-    sign_rulers = {
-        "Aries": "Mars", "Taurus": "Venus", "Gemini": "Mercury",
-        "Cancer": "Moon", "Leo": "Sun", "Virgo": "Mercury",
-        "Libra": "Venus", "Scorpio": "Mars", "Sagittarius": "Jupiter",
-        "Capricorn": "Saturn", "Aquarius": "Saturn", "Pisces": "Jupiter",
-    }
     significators = {}
     for planet, longitude in planets.items():
         occupied = min(12, int(norm(longitude - ascendant_longitude) // 30) + 1)
-        owned = [c["house"] for c in cusps if sign_rulers[c["sign"]] == planet]
+        owned = [c["house"] for c in cusps if SIGN_RULERS[c["sign"]] == planet]
         significators[planet] = {
             "occupied_house": occupied,
             "owned_houses": owned,
@@ -102,6 +146,7 @@ def calculate_kp_layer(positions, ascendant_longitude, julian_day=None):
         "cusp_lords": cusps,
         "significators": significators,
         "significator_evidence": evidence,
+        "ruling_planets": calculate_ruling_planets(2451545.0 if julian_day is None else julian_day, ascendant_longitude, planets.get("Moon")),
         "method": "KP-inspired Vimshottari star/sub/sub-sub divisions; equal-house cusps.",
         "limitations": (
             "Approximate planetary longitudes; mean node; equal-house cusps rather than "
