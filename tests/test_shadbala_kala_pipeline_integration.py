@@ -74,3 +74,17 @@ def test_shadbala_integration_strict_provenance_rejects_missing_metadata(monkeyp
             "positions", "asc", "midpoints", "vargas", calculations,
             "cheshta", "drik", require_kala_provenance=True,
         )
+
+
+def test_shadbala_integration_strict_factor_bounds_rejects_invalid_values(monkeypatch):
+    monkeypatch.setattr(
+        engine, "calculate_shadbala_with_kala_factors",
+        lambda *args, **kwargs: {"derived_components": {}, "method_note": "test", "limitations": []},
+    )
+    calculations = {factor: calculation(factor, 5.0) for factor in FACTORS}
+    calculations["hora_bala"]["planets"]["Jupiter"]["virupas"] = 60.1
+    with pytest.raises(ValueError, match="within 0..60"):
+        engine.calculate_shadbala_with_kala_calculations(
+            "positions", "asc", "midpoints", "vargas", calculations,
+            "cheshta", "drik", require_kala_factor_bounds=True,
+        )
