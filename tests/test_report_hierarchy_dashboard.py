@@ -19,7 +19,9 @@ def test_comparative_integrated_predictions_is_directly_selectable():
     assert '"Comparative Integrated Predictions"' in text
     assert 'elif reading_type == "Comparative Integrated Predictions":' in text
     assert 'section = build_special_comparative_report(' in text
-    assert 'reading_type in ("Integrated reading", "Astrology", "Comparative Integrated Predictions")' in text
+    assert "astrology_required = (" in text
+    assert '"Comparative Integrated Predictions"' in text
+    assert '"Traditional Remedies & Guidance"' in text
 
 
 def test_brand_intro_is_shared_without_creating_extra_top_level_dashboards():

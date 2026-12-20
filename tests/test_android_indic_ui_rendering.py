@@ -9,8 +9,8 @@ def test_android_renderer_uses_platform_indic_shaping_and_locale_fallback():
     source = (ROOT / "core" / "android_text_renderer.py").read_text(encoding="utf-8")
     assert "view.setTextLocale(Locale.forLanguageTag(_script_locale(plain_text)))" in source
     assert "LocaleSpan(Locale.forLanguageTag(locale_tag))" in source
-    assert 'return "bn-IN"' in source
-    assert 'return "hi-IN"' in source
+    assert '"Bengali": "bn-IN"' in source
+    assert '"Devanagari": "hi-IN"' in source
     assert 'Typeface.create("sans-serif", Typeface.NORMAL)' in source
     assert "Typeface.createFromFile" not in source
 

@@ -18,7 +18,7 @@ def test_comparative_table_uses_bordered_rows_instead_of_raw_markdown():
     assert "│ Method: Vedic Astrology" in rendered
     assert "Calculated result / evidence" in rendered
     assert "Moon: Taurus" in rendered
-    assert "│ Note: Sidereal chart indicators" in rendered
+    assert "Interpretive note: Sidereal chart indicators" in rendered
     assert "COMPARISON 2" in rendered
     assert "--- | --- | ---" not in rendered
 
