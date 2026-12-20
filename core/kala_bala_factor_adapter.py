@@ -50,7 +50,9 @@ def extract_factor_virupas(result, *, expected_component, factor_name):
             value = result[key]
             if not isinstance(value, str):
                 raise TypeError(f"{key} must be a string when supplied.")
-            metadata[key] = value.strip() or None
+            if not value.strip():
+                raise ValueError(f"{key} must not be empty when supplied.")
+            metadata[key] = value.strip()
     return {
         "factor_name": factor_name,
         "component": expected_component,
