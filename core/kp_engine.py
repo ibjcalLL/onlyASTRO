@@ -207,6 +207,18 @@ def compare_second_boundaries(positions, ascendant_longitude, julian_day, latitu
                 changed.append({"item": "Cusp " + str(original["house"]),
                                 "from": original["sub_lord"] + "/" + original["sub_sub_lord"],
                                 "to": other["sub_lord"] + "/" + other["sub_sub_lord"]})
+        # Include all five ruling-planet roles in the same boundary audit.
+        # This catches civil-weekday transitions as well as sign/star-lord changes.
+        original_roles = base["ruling_planets"]["roles"]
+        shifted_roles = shifted["ruling_planets"]["roles"]
+        for role, original_lord in original_roles.items():
+            shifted_lord = shifted_roles.get(role)
+            if original_lord != shifted_lord:
+                changed.append({
+                    "item": "Ruling planet: " + role,
+                    "from": original_lord,
+                    "to": shifted_lord,
+                })
         if changed:
             changes.append({"offset_seconds": offset, "changes": changed})
     return {
