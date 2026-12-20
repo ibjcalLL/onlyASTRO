@@ -35,6 +35,38 @@ class FutureForecastTests(unittest.TestCase):
         report=build_future_forecast(self.chart,"1990-01-01",None,{},[])
         self.assertIn("no reliable",report.lower())
         self.assertIn("no remedy has been invented",report.lower())
+    def test_jaimini_karaka_and_chara_dasha_context_is_included(self):
+        self.chart["systems"] = {"Jaimini-inspired": {
+            "chara_karakas_7": [
+                {"karaka": "Atmakaraka", "planet": "Jupiter"},
+                {"karaka": "Amatyakaraka", "planet": "Saturn"},
+            ],
+            "chara_dasha": {
+                "direction": "forward",
+                "periods": [{
+                    "sign": "Aries", "duration_years": 7,
+                    "period_start_year": 0, "period_end_year": 7,
+                }],
+                "timeline_note": "Relative offsets, not calendar dates.",
+                "method_note": "One documented convention; lineage variants exist.",
+            },
+            "limitations": ["Interpretation varies by lineage."],
+        }}
+        report = build_future_forecast(
+            self.chart, "1990-01-01", lang="en", start_year=2027, years=1
+        )
+        self.assertIn("JAIMINI KARAKA & CHARA DASHA CONTEXT", report)
+        self.assertIn("Atmakaraka — Jupiter", report)
+        self.assertIn("Aries: 7 years (offset 0–7)", report)
+        self.assertIn("Relative offsets, not calendar dates.", report)
+        self.assertIn("lineage variants exist", report)
+
+    def test_jaimini_section_is_omitted_when_layer_is_unavailable(self):
+        report = build_future_forecast(
+            self.chart, "1990-01-01", lang="en", start_year=2027, years=1
+        )
+        self.assertNotIn("JAIMINI KARAKA & CHARA DASHA CONTEXT", report)
+
     def test_personal_year_is_stable(self):
         self.assertEqual(_personal_year(date(1990,1,1),2027),_personal_year(date(1990,1,1),2027))
 
