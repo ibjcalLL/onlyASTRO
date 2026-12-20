@@ -310,3 +310,28 @@ def build_cross_system_remedies(numerology, palm_inputs, astrology_remedies):
 
 # Complete the Indian Ank Jyotish nine-number correspondence used by the remedy annotator.
 NUMBER_LORDS = {1: 'Sun', 2: 'Moon', 3: 'Jupiter', 4: 'Rahu', 5: 'Mercury', 6: 'Venus', 7: 'Ketu', 8: 'Saturn', 9: 'Mars'}
+
+# Final policy override: only the Indian Ank Jyotish birth-number layer may
+# produce a number–graha remedy association. Other numerology traditions remain
+# separate and are not silently mapped onto Vedic planetary remedies.
+def build_cross_system_remedies(numerology, palm_inputs, astrology_remedies):
+    from core.native_numerology import numerology_remedy_guidance
+    guidance = numerology_remedy_guidance(numerology)
+    associated = {item["planet"] for item in guidance["indian_ank_jyotish"]}
+    output = []
+    for item in astrology_remedies or []:
+        row = dict(item)
+        planet = row.get("planet")
+        row["numerology_association"] = planet in associated
+        row["numerology_remedy_basis"] = [
+            detail for detail in guidance["indian_ank_jyotish"]
+            if detail["planet"] == planet
+        ]
+        row["basis"] = (
+            "Indian Ank Jyotish Moolank/Bhagyank association; optional traditional context."
+            if planet in associated else
+            "Astrology candidate only; no supported Indian Ank Jyotish number association."
+        )
+        output.append(row)
+    output.sort(key=lambda item: (not item["numerology_association"], item.get("planet", "")))
+    return output[:3]
