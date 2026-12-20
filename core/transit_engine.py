@@ -54,7 +54,8 @@ def calculate_transit_snapshot(moment, natal_ascendant_sidereal):
     ay = ayanamsa(jd)
     tropical = planetary_longitudes(jd)
     sidereal = {planet: norm(value - ay) for planet, value in tropical.items()}
-    ascendant = _finite_number(natal_ascendant_sidereal, "Natal sidereal ascendant")\n    asc_sign = int(norm(ascendant) // 30)
+    ascendant = _finite_number(natal_ascendant_sidereal, "Natal sidereal ascendant")
+    asc_sign = int(norm(ascendant) // 30)
     houses = {
         planet: (int(longitude // 30) - asc_sign) % 12 + 1
         for planet, longitude in sidereal.items()
