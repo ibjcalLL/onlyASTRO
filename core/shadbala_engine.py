@@ -302,3 +302,44 @@ def calculate_kendra_bala(planetary_longitudes, ascendant_longitude):
             "method": "whole_sign_house_grouping",
         }
     return result
+
+
+def calculate_partial_sthana_bala(planetary_longitudes, ascendant_longitude):
+    """Aggregate the currently implemented Sthana Bala subcomponents.
+
+    The subtotal includes Uchcha Bala and Kendradi Bala (the whole-sign
+    Kendra/Panaphara/Apoklima grouping). It is deliberately marked incomplete:
+    Saptavargaja, Ojhayugma and Drekkana Bala are not yet calculated.
+    """
+    uchcha = calculate_uchcha_bala(planetary_longitudes)
+    kendradi = calculate_kendra_bala(planetary_longitudes, ascendant_longitude)
+    planets = {}
+    for planet in EXALTATION_LONGITUDES:
+        uchcha_virupas = uchcha[planet]["virupas"]
+        kendradi_virupas = kendradi[planet]["virupas"]
+        subtotal = uchcha_virupas + kendradi_virupas
+        planets[planet] = {
+            "uchcha_bala_virupas": uchcha_virupas,
+            "kendradi_bala_virupas": kendradi_virupas,
+            "partial_sthana_bala_virupas": round(subtotal, 4),
+            "partial_sthana_bala_rupas": round(subtotal / 60.0, 4),
+            "complete": False,
+            "missing_subcomponents": [
+                "saptavargaja_bala", "ojhayugma_bala", "drekkana_bala"
+            ],
+        }
+    return {
+        "system": "Sthana Bala",
+        "status": "partial",
+        "unit": "virupa (60 virupas = 1 rupa)",
+        "included_subcomponents": ["uchcha_bala", "kendradi_bala"],
+        "missing_subcomponents": [
+            "saptavargaja_bala", "ojhayugma_bala", "drekkana_bala"
+        ],
+        "planets": planets,
+        "method_note": (
+            "This is an explicitly incomplete subtotal of Uchcha Bala and "
+            "whole-sign Kendradi Bala. It must not be presented as complete "
+            "Sthana Bala or added to a complete Shadbala total."
+        ),
+    }
