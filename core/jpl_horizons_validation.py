@@ -142,3 +142,59 @@ def compare_horizons_fixture(fixture, *, calculator=None, tolerance_arcsec=60.0)
         "tolerance_arcsec": float(tolerance_arcsec),
         "results": results,
     }
+
+
+def validate_horizons_coverage(reports, *, required_bodies=None, minimum_epochs_per_body=3):
+    """Require an explicit multi-body, multi-epoch validation coverage matrix.
+
+    Reports are the per-fixture dictionaries returned by
+    compare_horizons_fixture. This prevents a successful one-body or one-epoch
+    run from being mistaken for a completed multi-body campaign.
+    """
+    if not isinstance(reports, (list, tuple)):
+        raise TypeError("reports must be a list or tuple of fixture reports.")
+    if isinstance(minimum_epochs_per_body, bool) or not isinstance(minimum_epochs_per_body, int):
+        raise TypeError("minimum_epochs_per_body must be an integer.")
+    if minimum_epochs_per_body < 1:
+        raise ValueError("minimum_epochs_per_body must be at least one.")
+    required = tuple(SUPPORTED_BODIES if required_bodies is None else required_bodies)
+    if not required or len(set(required)) != len(required):
+        raise ValueError("required_bodies must be a non-empty sequence without duplicates.")
+    unsupported = sorted(set(required) - SUPPORTED_BODIES)
+    if unsupported:
+        raise ValueError("Unsupported required body names: " + ", ".join(unsupported))
+
+    by_body = {}
+    for report in reports:
+        if not isinstance(report, dict):
+            raise TypeError("Each fixture report must be a mapping.")
+        body = report.get("body")
+        if body not in SUPPORTED_BODIES:
+            raise ValueError("Fixture report has an unsupported or missing body.")
+        if body in by_body:
+            raise ValueError("Duplicate fixture report for body: " + body)
+        epochs = report.get("epochs_checked")
+        if isinstance(epochs, bool) or not isinstance(epochs, int) or epochs < 0:
+            raise ValueError("epochs_checked must be a non-negative integer.")
+        by_body[body] = report
+
+    missing = sorted(set(required) - set(by_body))
+    insufficient = {
+        body: by_body[body]["epochs_checked"]
+        for body in required
+        if body in by_body and by_body[body]["epochs_checked"] < minimum_epochs_per_body
+    }
+    failed = sorted(
+        body for body in required
+        if body in by_body and by_body[body].get("passed") is not True
+    )
+    covered = sorted(set(required) - set(missing) - set(insufficient) - set(failed))
+    return {
+        "required_bodies": list(required),
+        "minimum_epochs_per_body": minimum_epochs_per_body,
+        "covered_bodies": covered,
+        "missing_bodies": missing,
+        "insufficient_epoch_counts": insufficient,
+        "failed_bodies": failed,
+        "passed": not missing and not insufficient and not failed,
+    }
