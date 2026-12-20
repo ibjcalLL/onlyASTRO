@@ -111,6 +111,18 @@ class AshtakootaScoringTests(unittest.TestCase):
         self.assertFalse(tara["bride"]["favourable"])
         self.assertTrue(tara["groom"]["favourable"])
 
+    def test_rejects_pada_that_disagrees_with_moon_longitude(self):
+        invalid = chart(10.0)
+        invalid["Vedic (Sidereal)"]["pada"] = 4
+        with self.assertRaisesRegex(ValueError, "Nakshatra pada"):
+            calculate_ashtakoota(invalid, chart(20.0))
+
+    def test_rejects_unknown_ascendant_sign(self):
+        invalid = chart(10.0)
+        invalid["Vedic (Sidereal)"]["ascendant"] = "Unknown"
+        with self.assertRaisesRegex(ValueError, "ascendant sign"):
+            calculate_ashtakoota(invalid, chart(20.0))
+
 
 if __name__ == "__main__":
     unittest.main()
