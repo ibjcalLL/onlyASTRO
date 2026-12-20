@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from core.privacy_lifecycle import delete_exported_reports, list_exported_reports
+from core.privacy_lifecycle import (\n    delete_exported_reports, delete_palm_photo_files, list_exported_reports,\n)
 
 
 def test_lists_only_generated_pdfs_in_private_reports_folder(tmp_path):
@@ -73,3 +73,43 @@ def test_birth_details_are_session_scoped_and_only_language_preference_is_persis
     assert "def _delete_exported_reports(self):" in app
     assert "folder = os.path.join(self.user_data_dir, \"reports\")" in app
     assert "self.last_report_metadata" in app
+
+
+
+def test_disabling_palm_photos_deletes_only_app_copied_originals_and_previews(tmp_path):
+    folder = tmp_path / "palm_photos"
+    folder.mkdir()
+    left = folder / "left_palm.jpg"
+    preview = folder / "left_palm.jpg.preview.jpg"
+    right = folder / "right_palm.png"
+    unrelated = folder / "notes.txt"
+    for path in (left, preview, right, unrelated):
+        path.write_bytes(b"data")
+
+    assert delete_palm_photo_files(tmp_path, "left") == 2
+    assert not left.exists()
+    assert not preview.exists()
+    assert right.is_file()
+    assert unrelated.is_file()
+    assert delete_palm_photo_files(tmp_path) == 1
+    assert not right.exists()
+    assert unrelated.is_file()
+
+
+def test_palm_photo_deletion_rejects_symlinked_private_directory(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "left_palm.jpg").write_bytes(b"keep")
+    (tmp_path / "palm_photos").symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(ValueError, match="symbolic link"):
+        delete_palm_photo_files(tmp_path)
+    assert (outside / "left_palm.jpg").is_file()
+
+
+def test_disabling_optional_photo_attachment_invokes_private_file_deletion():
+    root = Path(__file__).resolve().parents[1]
+    app = (root / "main.py").read_text(encoding="utf-8")
+    toggle = app.split("def _toggle_palm_photos", 1)[1].split("def select_palm_photo", 1)[0]
+    assert "delete_palm_photo_files(self.user_data_dir)" in toggle
+    assert "if not active:" in toggle
