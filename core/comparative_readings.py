@@ -148,11 +148,11 @@ PALM_FEATURES = {
     "mount_luna": ("low","balanced","prominent","very_prominent","not_assessed"),
     "mount_upper_mars": ("low","balanced","prominent","very_prominent","not_assessed"),
     "mount_lower_mars": ("low","balanced","prominent","very_prominent","not_assessed"),
-    "fingerprint_thumb": ("arch","tented_arch","ulnar_loop","radial_loop","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
-    "fingerprint_index": ("arch","tented_arch","ulnar_loop","radial_loop","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
-    "fingerprint_middle": ("arch","tented_arch","ulnar_loop","radial_loop","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
-    "fingerprint_ring": ("arch","tented_arch","ulnar_loop","radial_loop","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
-    "fingerprint_little": ("arch","tented_arch","ulnar_loop","radial_loop","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
+    "fingerprint_thumb": ("arch","tented_arch","ulnar_loop","radial_loop","whorl","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
+    "fingerprint_index": ("arch","tented_arch","ulnar_loop","radial_loop","whorl","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
+    "fingerprint_middle": ("arch","tented_arch","ulnar_loop","radial_loop","whorl","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
+    "fingerprint_ring": ("arch","tented_arch","ulnar_loop","radial_loop","whorl","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
+    "fingerprint_little": ("arch","tented_arch","ulnar_loop","radial_loop","whorl","plain_whorl","central_pocket_whorl","double_loop_whorl","accidental_whorl","not_assessed"),
     "mounts": ("Jupiter","Saturn","Apollo","Mercury","Venus","Luna","Mars","not_assessed"),
 }
 
