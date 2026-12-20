@@ -87,6 +87,44 @@ class DatedDashaTests(unittest.TestCase):
 
 
 class SiderealTransitTests(unittest.TestCase):
+    def test_snapshot_rejects_non_finite_or_non_numeric_natal_ascendant(self):
+        moment = datetime(2027, 1, 15, 12, tzinfo=timezone.utc)
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    calculate_transit_snapshot(moment, value)
+        for value in (True, "90", None):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    calculate_transit_snapshot(moment, value)
+
+    def test_event_search_rejects_invalid_numeric_controls(self):
+        start = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        end = datetime(2025, 1, 10, tzinfo=timezone.utc)
+        for value in (float("nan"), float("inf"), float("-inf"), True):
+            with self.subTest(step_days=value):
+                with self.assertRaises((TypeError, ValueError)):
+                    calculate_transit_events(start, end, step_days=value)
+            with self.subTest(precision_seconds=value):
+                with self.assertRaises((TypeError, ValueError)):
+                    calculate_transit_events(start, end, precision_seconds=value)
+
+    def test_event_search_requires_a_collection_of_supported_planet_names(self):
+        start = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        end = datetime(2025, 1, 10, tzinfo=timezone.utc)
+        for value in ("Saturn", None, [1], ["Saturn", None]):
+            with self.subTest(planets=value):
+                with self.assertRaises((TypeError, ValueError)):
+                    calculate_transit_events(start, end, planets=value)
+
+    def test_event_search_deduplicates_planets_and_accepts_generators(self):
+        start = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        end = datetime(2025, 1, 10, tzinfo=timezone.utc)
+        result = calculate_transit_events(
+            start, end, planets=(planet for planet in ("Saturn", "Saturn"))
+        )
+        self.assertIsInstance(result, list)
+
     def test_saturn_sidereal_ingress_matches_2025_reference_window(self):
         start = datetime(2025, 3, 28, tzinfo=timezone.utc)
         end = datetime(2025, 3, 31, tzinfo=timezone.utc)
