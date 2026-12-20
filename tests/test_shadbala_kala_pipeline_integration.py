@@ -33,7 +33,7 @@ def test_shadbala_pipeline_passes_complete_factor_values_and_provenance(monkeypa
     calculations = {factor: calculation(factor) for factor in FACTORS}
     result = engine.calculate_shadbala_with_kala_calculations(
         "positions", "asc", "midpoints", "vargas", calculations,
-        "cheshta", "drik", "convention",
+        "cheshta", "drik", kala_convention="convention",
     )
     assert captured["args"][0:4] == ("positions", "asc", "midpoints", "vargas")
     factor_values = captured["args"][4]
