@@ -25,6 +25,24 @@ class JaiminiEngineTests(unittest.TestCase):
         row = next(x for x in chara_karakas(self.positions, True) if x["planet"] == "Rahu")
         self.assertAlmostEqual(row["degree_in_sign"], 12.0)
 
+    def test_partial_karaka_inputs_are_rejected_instead_of_shifting_roles(self):
+        partial = dict(self.positions)
+        del partial["Mars"]
+        with self.assertRaisesRegex(ValueError, "Mars"):
+            chara_karakas(partial, include_rahu=False)
+
+    def test_invalid_karaka_scheme_flag_is_rejected(self):
+        with self.assertRaises(TypeError):
+            chara_karakas(self.positions, include_rahu=1)
+
+    def test_karaka_tie_break_order_is_exposed(self):
+        tied = dict(self.positions)
+        tied["Sun"] = 10.0
+        tied["Moon"] = 40.0
+        rows = chara_karakas(tied, include_rahu=False)
+        self.assertEqual(rows[0]["planet"], "Sun")
+        self.assertEqual(rows[0]["tie_break_order"], 0)
+
     def test_jaimini_sign_aspects(self):
         self.assertEqual(set(sign_aspects(0)), {4, 7, 10})
         self.assertEqual(set(sign_aspects(1)), {3, 6, 9})
@@ -45,6 +63,12 @@ class JaiminiEngineTests(unittest.TestCase):
     def test_chara_dasha_same_sign_lord_gets_twelve_years(self):
         result = chara_dasha_sequence(0, {"Mars": 10.0})
         self.assertEqual(result["periods"][0]["duration_years"], 12)
+
+    def test_chara_dasha_rejects_fractional_period_parameters(self):
+        with self.assertRaises(TypeError):
+            chara_dasha_sequence(0, self.positions, count=2.5)
+        with self.assertRaises(TypeError):
+            chara_dasha_sequence(0, self.positions, start_year=1.5)
 
     def test_full_layer_exposes_seven_and_eight_karaka_options(self):
         result = calculate_jaimini_layer(self.positions, 10.0)
