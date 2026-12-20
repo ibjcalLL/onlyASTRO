@@ -55,11 +55,45 @@ def _time_from_julian_day(jd):
     )
 
 
+def delta_t_seconds(utc_jd):
+    """Estimate TT−UT1 in seconds for a UTC Julian Day used as a UT1 proxy.
+
+    Astronomy Engine's Espenak–Meeus model accepts days from J2000.0 and
+    returns Delta-T in seconds. UTC is used as an approximation to UT1 here;
+    this does not model the sub-second DUT1 (UT1−UTC) correction.
+    """
+    utc_jd = _validated_julian_day(utc_jd)
+    value = astronomy.DeltaT_EspenakMeeus(utc_jd - 2451545.0)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ArithmeticError("Delta-T model returned a non-numeric value.")
+    value = float(value)
+    if not isfinite(value):
+        raise ArithmeticError("Delta-T model returned a non-finite value.")
+    return value
+
+
+def utc_to_tt_julian_day(utc_jd):
+    """Convert UTC JD to approximate TT JD using ΔT = TT−UT1 and UTC≈UT1."""
+    utc_jd = _validated_julian_day(utc_jd)
+    return utc_jd + delta_t_seconds(utc_jd) / 86400.0
+
+
+def tt_to_utc_julian_day(tt_jd, *, iterations=5):
+    """Invert the approximate UTC→TT conversion by fixed-point iteration."""
+    tt_jd = _validated_julian_day(tt_jd)
+    if isinstance(iterations, bool) or not isinstance(iterations, int):
+        raise TypeError("iterations must be an integer.")
+    if not 1 <= iterations <= 20:
+        raise ValueError("iterations must be between 1 and 20.")
+    utc_jd = tt_jd
+    for _ in range(iterations):
+        utc_jd = tt_jd - delta_t_seconds(utc_jd) / 86400.0
+    return utc_jd
+
+
 def terrestrial_julian_day(jd):
-    """Convert UTC/UT1 Julian Day to TT using Astronomy Engine's Delta-T model."""
-    jd = _validated_julian_day(jd)
-    delta_t_seconds = astronomy.DeltaT_EspenakMeeus(jd - 2451545.0)
-    return jd + float(delta_t_seconds) / 86400.0
+    """Backward-compatible alias for the UTC/UT1-proxy to TT conversion."""
+    return utc_to_tt_julian_day(jd)
 
 
 def mean_lunar_node_longitude(jd):
