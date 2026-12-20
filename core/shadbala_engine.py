@@ -814,9 +814,13 @@ def calculate_shadbala_with_kala_calculations(
         varga_classifications, factor_values, cheshta_bala_inputs,
         drik_bala_inputs, kala_convention=kala["convention"],
     )
-    result["derived_components"]["kala_bala"]["source"] = "calculator_pipeline"
-    result["derived_components"]["kala_bala"]["status"] = kala["status"]
-    result["derived_components"]["kala_bala"]["pipeline"] = kala
+    derived = result.setdefault("derived_components", {})
+    kala_component = derived.setdefault("kala_bala", {})
+    kala_component.update({
+        "source": "calculator_pipeline",
+        "status": kala["status"],
+        "pipeline": kala,
+    })
     result["method_note"] += " Individual Kala Bala calculator outputs passed through the convention-consistent pipeline."
     return result
 
@@ -835,6 +839,13 @@ def calculate_sthana_bala_with_provenance(
         calculate_saptavargaja_bala_with_provenance,
     )
 
+    for field, value in (
+        ("varga_convention", varga_convention),
+        ("varga_source_reference", varga_source_reference),
+        ("varga_classification_method", varga_classification_method),
+    ):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{field} must be a non-empty string.")
     result = calculate_sthana_bala(
         planetary_longitudes, ascendant_longitude, varga_classifications
     )
