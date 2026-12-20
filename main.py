@@ -1057,7 +1057,8 @@ class JyotiSangamApp(App):
                 rajju = assess_rajju_pair(charts["bride"], charts["groom"])
                 vedha = assess_vedha_pair(charts["bride"], charts["groom"])
                 mahendra = assess_mahendra_pair(charts["bride"], charts["groom"])
-                seventh_navamsa = assess_seventh_house_navamsa_pair(charts["bride"], charts["groom"])\n                summary = format_ashtakoota_summary(result, manglik=manglik, rajju=rajju, vedha=vedha, mahendra=mahendra, stree_deergha=stree_deergha, seventh_navamsa=seventh_navamsa)
+                seventh_navamsa = assess_seventh_house_navamsa_pair(charts["bride"], charts["groom"])
+                summary = format_ashtakoota_summary(result, manglik=manglik, rajju=rajju, vedha=vedha, mahendra=mahendra, stree_deergha=stree_deergha, seventh_navamsa=seventh_navamsa)
                 Clock.schedule_once(lambda _dt, value=summary: self._matching_ready(value), 0)
             except Exception as exc:
                 message = type(exc).__name__ + ": " + str(exc)
