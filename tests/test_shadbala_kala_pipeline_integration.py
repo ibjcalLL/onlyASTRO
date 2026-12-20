@@ -42,3 +42,35 @@ def test_shadbala_pipeline_passes_complete_factor_values_and_provenance(monkeypa
     assert captured["kwargs"]["kala_convention"] == "integration test convention"
     assert result["derived_components"]["kala_bala"]["source"] == "calculator_pipeline"
     assert result["derived_components"]["kala_bala"]["status"] == "complete"
+
+
+def test_shadbala_integration_can_require_kala_factor_provenance(monkeypatch):
+    def fake_chart(*args, **kwargs):
+        return {"derived_components": {}, "method_note": "test", "limitations": []}
+
+    monkeypatch.setattr(engine, "calculate_shadbala_with_kala_factors", fake_chart)
+    calculations = {factor: calculation(factor) for factor in FACTORS}
+    for factor, item in calculations.items():
+        item.update(
+            formula_id=f"formula-{factor}-v1",
+            source_reference=f"reviewed-source-{factor}",
+            input_provenance=f"inputs-{factor}",
+        )
+    result = engine.calculate_shadbala_with_kala_calculations(
+        "positions", "asc", "midpoints", "vargas", calculations,
+        "cheshta", "drik", require_kala_provenance=True,
+    )
+    assert result["derived_components"]["kala_bala"]["status"] == "complete"
+
+
+def test_shadbala_integration_strict_provenance_rejects_missing_metadata(monkeypatch):
+    monkeypatch.setattr(
+        engine, "calculate_shadbala_with_kala_factors",
+        lambda *args, **kwargs: {"derived_components": {}, "method_note": "test", "limitations": []},
+    )
+    calculations = {factor: calculation(factor) for factor in FACTORS}
+    with pytest.raises(ValueError, match="missing required provenance"):
+        engine.calculate_shadbala_with_kala_calculations(
+            "positions", "asc", "midpoints", "vargas", calculations,
+            "cheshta", "drik", require_kala_provenance=True,
+        )
