@@ -307,3 +307,6 @@ def build_cross_system_remedies(numerology, palm_inputs, astrology_remedies):
         ]
     return rows
 
+
+# Complete the Indian Ank Jyotish nine-number correspondence used by the remedy annotator.
+NUMBER_LORDS = {1: 'Sun', 2: 'Moon', 3: 'Jupiter', 4: 'Rahu', 5: 'Mercury', 6: 'Venus', 7: 'Ketu', 8: 'Saturn', 9: 'Mars'}
