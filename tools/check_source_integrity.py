@@ -49,6 +49,8 @@ def conflict_marker_errors(path: Path, text: str) -> list[str]:
             state, start_line = 1, number
         elif state == 0 and stripped.startswith(">>>>>>> "):
             errors.append(f"{path}:{number}: orphaned merge-conflict end marker")
+        elif state == 0 and stripped == "=======" and path.suffix.lower() != ".md":
+            errors.append(f"{path}:{number}: orphaned merge-conflict separator")
         elif state == 1 and stripped.startswith("||||||| "):
             # Optional diff3 ancestor section; the separator still follows.
             continue
