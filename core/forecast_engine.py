@@ -142,20 +142,21 @@ def _jaimini_forecast_lines(chart, lang):
         return []
     labels = {
         "en": ("JAIMINI KARAKA & CHARA DASHA CONTEXT", "Seven-karaka option",
-               "Chara Dasha sequence offsets", "years"),
+               "Eight-karaka option (Rahu included)", "Chara Dasha sequence offsets", "years"),
         "bn": ("জৈমিনি কারক ও চর দশার প্রেক্ষাপট", "সাত-কারক পদ্ধতি",
-               "চর দশার ক্রমগত সময়-অফসেট", "বছর"),
+               "আট-কারক পদ্ধতি (রাহু-সহ)", "চর দশার ক্রমগত সময়-অফসেট", "বছর"),
         "hi": ("जैमिनि कारक और चर दशा संदर्भ", "सात-कारक विकल्प",
-               "चर दशा क्रमिक समय-अंतराल", "वर्ष"),
+               "आठ-कारक विकल्प (राहु सहित)", "चर दशा क्रमिक समय-अंतराल", "वर्ष"),
     }
-    heading, scheme, timeline, unit = labels.get(lang, labels["en"])
+    heading, scheme7, scheme8, timeline, unit = labels.get(lang, labels["en"])
     lines = ["", "[b]" + heading + "[/b]"]
-    karakas = layer.get("chara_karakas_7") or []
-    if karakas:
-        lines.append("• " + scheme + ": " + "; ".join(
-            str(row.get("karaka", "")) + " — " + str(row.get("planet", ""))
-            for row in karakas if row.get("karaka") and row.get("planet")
-        ))
+    for key, scheme in (("chara_karakas_7", scheme7), ("chara_karakas_8", scheme8)):
+        karakas = layer.get(key) or []
+        if karakas:
+            lines.append("• " + scheme + ": " + "; ".join(
+                str(row.get("karaka", "")) + " — " + str(row.get("planet", ""))
+                for row in karakas if row.get("karaka") and row.get("planet")
+            ))
     dasha = layer.get("chara_dasha") or {}
     periods = dasha.get("periods") or []
     if periods:
