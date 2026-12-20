@@ -1,5 +1,6 @@
 """Tests for Indic-aware PDF export routing."""
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from core.report_export import export_pdf, plain_report
