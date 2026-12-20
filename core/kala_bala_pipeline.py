@@ -18,7 +18,7 @@ COMPONENTS = {
 }
 
 
-def assemble_kala_bala_calculations(calculations):
+def assemble_kala_bala_calculations(calculations, *, require_provenance=False):
     """Validate a subset of factor calculator outputs and report completeness.
 
     calculations maps factor names to calculator result dictionaries. This
@@ -26,6 +26,8 @@ def assemble_kala_bala_calculations(calculations):
     """
     if not isinstance(calculations, dict):
         raise TypeError("calculations must be a mapping.")
+    if not isinstance(require_provenance, bool):
+        raise TypeError("require_provenance must be a boolean.")
     extra = set(calculations) - set(FACTORS)
     if extra:
         raise ValueError("unsupported Kala Bala factors: " + ", ".join(sorted(extra)))
@@ -43,6 +45,10 @@ def assemble_kala_bala_calculations(calculations):
             expected_component=COMPONENTS[factor],
             factor_name=factor,
         )
+        if require_provenance:
+            missing_metadata = [key for key in ("formula_id", "source_reference", "input_provenance") if not item[key]]
+            if missing_metadata:
+                raise ValueError(f"{factor} is missing required provenance: " + ", ".join(missing_metadata))
         extracted[factor] = item["values"]
         provenance[factor] = {
             "formula_id": item["formula_id"],
