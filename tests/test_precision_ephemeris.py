@@ -4,6 +4,7 @@ import unittest
 from core.precision_ephemeris import (
     mean_lunar_node_longitude,
     planetary_longitudes,
+    terrestrial_julian_day,
 )
 
 
@@ -113,9 +114,28 @@ class PrecisionEphemerisTests(unittest.TestCase):
                 (positions["Ketu"] - rahu) % 360.0, 180.0, places=9
             )
 
-    def test_invalid_julian_day_is_rejected(self):
-        with self.assertRaises(ValueError):
-            planetary_longitudes(1.0)
+    def test_invalid_julian_day_is_rejected_consistently_by_all_public_helpers(self):
+        helpers = (
+            planetary_longitudes,
+            mean_lunar_node_longitude,
+            terrestrial_julian_day,
+        )
+        for helper in helpers:
+            for value in (float("nan"), float("inf"), float("-inf"), 1.0, 4_000_001.0):
+                with self.subTest(helper=helper.__name__, value=value):
+                    with self.assertRaises(ValueError):
+                        helper(value)
+            for value in (True, False, "2451545.0", None):
+                with self.subTest(helper=helper.__name__, value=value):
+                    with self.assertRaises(TypeError):
+                        helper(value)
+
+    def test_terrestrial_julian_day_is_finite_and_after_utc_at_j2000(self):
+        utc_jd = 2451545.0
+        tt_jd = terrestrial_julian_day(utc_jd)
+        self.assertTrue(math.isfinite(tt_jd))
+        self.assertGreater(tt_jd, utc_jd)
+        self.assertLess(tt_jd - utc_jd, 1.0)
 
 
 if __name__ == "__main__":
