@@ -28,7 +28,7 @@ LABELS = {
         "no_problem": "No specific problem area is established by the available simplified indicators.",
         "same_number": "Pythagorean life-path and Indian bhagyank share the same birth-date digit-sum input; they are not independent confirmation.",
         "different_number": "Birth-date methods return different core values. This is a method difference, not a factual contradiction.",
-        "name_unavailable": "Name-based numerology is unavailable because this name has no Latin letters; birth-date calculations are still shown. Reviewed Bengali/Devanagari transliteration is not implemented.",
+        "name_unavailable": "Native-script name calculations require the corresponding Hebrew, Greek, Bengali or Devanagari characters; birth-date calculations remain available.",
         "palm_pending": "Palmistry is incomplete: provide observations for both hands or explicitly skip a hand. No palm feature has been inferred.",
         "palm_ready": "Both hands contain user-entered observations. These are descriptions, not automated image findings or predictions.",
         "no_shared_scale": "The three domains use different kinds of evidence and have no validated common scoring scale. No combined probability or certainty score is calculated.",
