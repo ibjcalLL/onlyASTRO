@@ -72,6 +72,19 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
             source,
         )
 
+    def test_native_footer_uses_rendered_height_for_initial_and_rotating_messages(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+        build = source.split("footer_height = render_android_text_bitmap(", 1)[1].split(
+            "self.footer_message_native = True", 1
+        )[0]
+        rotate = source.split("def _rotate_footer_message", 1)[1]
+        self.assertIn("height=max(dp(58), footer_height + dp(4))", build)
+        self.assertIn("self.footer_message.height = max(dp(58), footer_height + dp(4))", rotate)
+        self.assertIn('"Bengali": "NotoSansBengaliUI.ttf"', build)
+        self.assertIn('"Devanagari": "NotoSansDevanagariUI.ttf"', build)
+
     def test_footer_bengali_script_override_keeps_full_message_in_one_run(self):
         footer = "সব একসাথে: জ্যোতিষ, সংখ্যাতত্ত্ব, হস্তরেখা"
         runs = script_font_runs(
