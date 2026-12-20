@@ -65,6 +65,12 @@ def _export_android_shaped_pdf(report_text, metadata, output_path, language="en"
     output_parent = os.path.dirname(os.path.abspath(output_path))
     os.makedirs(output_parent, exist_ok=True)
     pdf = canvas.Canvas(output_path, pagesize=A4, pageCompression=1)
+    # Preserve searchable document identity in Android-rendered PDFs too.
+    pdf.setTitle(str((metadata or {}).get("title") or "JyotiSangam Personal Forecast Report"))
+    pdf.setAuthor("JyotiSangam")
+    pdf.setSubject(str((metadata or {}).get("subject") or "Astrology, numerology and palmistry report"))
+    pdf.setCreator("JyotiSangam report exporter")
+    pdf.setKeywords("JyotiSangam, personal report, " + str(language))
     with tempfile.TemporaryDirectory(prefix="jyotisangam-shaped-pdf-") as temp_dir:
         for index, page_markup in enumerate(pages):
             image_path = os.path.join(temp_dir, "shaped-page-" + str(index + 1) + ".png")
@@ -176,7 +182,14 @@ def export_pdf(report_text, metadata, output_path, language="en"):
         output_path, pagesize=A4, rightMargin=17 * mm, leftMargin=17 * mm,
         topMargin=16 * mm, bottomMargin=16 * mm,
     )
-    doc.build(story)
+    def set_pdf_metadata(canvas_obj, _document):
+        canvas_obj.setTitle(str((metadata or {}).get("title") or "JyotiSangam Personal Forecast Report"))
+        canvas_obj.setAuthor("JyotiSangam")
+        canvas_obj.setSubject(str((metadata or {}).get("subject") or "Astrology, numerology and palmistry report"))
+        canvas_obj.setCreator("JyotiSangam report exporter")
+        canvas_obj.setKeywords("JyotiSangam, personal report, " + str(language))
+
+    doc.build(story, onFirstPage=set_pdf_metadata, onLaterPages=set_pdf_metadata)
     return output_path
 
 def validate_pdf_artifact(output_path):
