@@ -3,6 +3,7 @@ import http.client
 import json
 import re
 from pathlib import Path
+import sqlite3
 import ssl
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
@@ -92,6 +93,50 @@ def reverse_geocode(lat, lon, timeout=10):
     return label[:300]
 
 
+
+
+def _birthplace_database():
+    return Path(__file__).resolve().parent.parent / "assets" / "db" / "india_birthplaces.db"
+
+
+def list_indian_birthplaces(query="", limit=100):
+    """Return a bounded, alphabetically sorted flat list of Census towns/villages.
+
+    Search is prefix-based so the indexed place-name lookup remains responsive
+    on Android. No State or District selection is required.
+    """
+    if not isinstance(query, str):
+        return ()
+    query = " ".join(query.strip().split())[:100]
+    try:
+        limit = max(1, min(100, int(limit)))
+    except (TypeError, ValueError):
+        limit = 100
+    database = _birthplace_database()
+    if not database.is_file():
+        return ()
+    with sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=2) as db:
+        if query:
+            rows = db.execute(
+                """SELECT DISTINCT place_name, place_type, district_name, state_name
+                   FROM settlements
+                   WHERE place_name LIKE ? COLLATE NOCASE
+                   ORDER BY place_name COLLATE NOCASE, district_name, state_name
+                   LIMIT ?""",
+                (query + "%", limit),
+            ).fetchall()
+        else:
+            rows = db.execute(
+                """SELECT DISTINCT place_name, place_type, district_name, state_name
+                   FROM settlements
+                   ORDER BY place_name COLLATE NOCASE, district_name, state_name
+                   LIMIT ?""",
+                (limit,),
+            ).fetchall()
+    return tuple(
+        f"{name} ({kind}), {district}, {state}, India"
+        for name, kind, district, state in rows
+    )
 
 def geocode(place):
     """Resolve a named birthplace through the live place service."""
