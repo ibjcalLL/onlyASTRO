@@ -640,3 +640,69 @@ def test_chart_strength_integration_rejects_incomplete_planet_component_inputs()
             supplied, {p: 20.0 for p in MINIMUM_RUPAS},
             {p: 20.0 for p in MINIMUM_RUPAS}
         )
+
+
+def test_shadbala_chart_integration_aggregates_eight_kala_factors():
+    from core.shadbala_engine import (
+        MINIMUM_RUPAS, DIG_BALA_STRONGEST_HOUSE,
+        calculate_shadbala_with_kala_factors,
+    )
+    from core.saptavargaja_bala import VARGAS
+    from core.kala_bala_ledger import FACTORS
+
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {
+        planet: midpoints[house]
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    classifications = {
+        planet: {varga: "own" for varga in VARGAS}
+        for planet in MINIMUM_RUPAS
+    }
+    kala_factors = {
+        planet: {factor: 5.0 for factor in FACTORS}
+        for planet in MINIMUM_RUPAS
+    }
+    supplied = {planet: 12.0 for planet in MINIMUM_RUPAS}
+    result = calculate_shadbala_with_kala_factors(
+        positions, 0.0, midpoints, classifications, kala_factors,
+        supplied, supplied, kala_convention="test-classical-convention"
+    )
+    assert result["derived_components"]["kala_bala"]["source"] == (
+        "eight_factor_kala_bala_ledger"
+    )
+    for planet, row in result["planets"].items():
+        assert row["components_virupas"]["kala_bala"] == 40.0
+        assert (
+            result["derived_components"]["kala_bala"]["details"]
+            ["planets"][planet]["total_virupas"] == 40.0
+        )
+
+
+def test_shadbala_chart_integration_requires_all_eight_kala_factors():
+    from core.shadbala_engine import (
+        MINIMUM_RUPAS, DIG_BALA_STRONGEST_HOUSE,
+        calculate_shadbala_with_kala_factors,
+    )
+    from core.saptavargaja_bala import VARGAS
+    from core.kala_bala_ledger import FACTORS
+
+    midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+    positions = {
+        planet: midpoints[house]
+        for planet, house in DIG_BALA_STRONGEST_HOUSE.items()
+    }
+    classifications = {
+        planet: {varga: "own" for varga in VARGAS}
+        for planet in MINIMUM_RUPAS
+    }
+    kala_factors = {
+        planet: {factor: 5.0 for factor in FACTORS if factor != "hora_bala"}
+        for planet in MINIMUM_RUPAS
+    }
+    supplied = {planet: 12.0 for planet in MINIMUM_RUPAS}
+    with pytest.raises(ValueError, match="eight Kala Bala factors"):
+        calculate_shadbala_with_kala_factors(
+            positions, 0.0, midpoints, classifications, kala_factors,
+            supplied, supplied, kala_convention="test"
+        )
