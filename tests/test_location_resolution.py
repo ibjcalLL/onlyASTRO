@@ -44,6 +44,13 @@ class OnlineLocationTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "network unavailable"):
                 resolve_birthplace("Burdwan, India")
 
+    def test_selected_birthplace_rejects_nan_and_infinite_coordinates(self):
+        from core.places import resolve_birthplace
+        for lat, lon in ((float("nan"), 10), (10, float("inf")), (float("-inf"), 10)):
+            with self.subTest(lat=lat, lon=lon):
+                with self.assertRaisesRegex(ValueError, "outside valid ranges"):
+                    resolve_birthplace("Selected Place", {"display_name": "Selected Place", "lat": lat, "lon": lon})
+
 
 if __name__ == "__main__":
     unittest.main()
