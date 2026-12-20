@@ -99,8 +99,11 @@ def katapayadi_value(text, script):
     other_range = (0x0900, 0x097F) if script == "bengali" else (0x0980, 0x09FF)
     if any(other_range[0] <= ord(ch) <= other_range[1] for ch in source):
         raise ValueError("Input contains consonants from a different Indic script.")
-    rows = [{"letter":ch, "digit":_KATA_VALUES[ch]} for ch in source
-            if ch in _KATA_VALUES and allowed_range[0] <= ord(ch) <= allowed_range[1]]
+    script_source = "".join(
+        ch for ch in source if allowed_range[0] <= ord(ch) <= allowed_range[1]
+    )
+    rows = [{"letter":ch, "digit":_KATA_VALUES[ch]} for ch in script_source
+            if ch in _KATA_VALUES]
     if not rows:
         raise ValueError("Enter at least one supported Bengali/Devanagari consonant.")
     digits = [row["digit"] for row in rows]
@@ -159,11 +162,13 @@ def calculate_native_script_numerology(name):
         results["Hebrew Gematria"] = hebrew_gematria(source)
     if any(ch.lower() in GREEK_VALUES for ch in source):
         results["Greek Isopsephy"] = greek_isopsephy(source)
-    if any(ch in _KATA_VALUES and "\u0980" <= ch <= "\u09ff" for ch in source):
-        results["Native Bengali numerology"] = katapayadi_value(source, "bengali")
+    bengali_source = "".join(ch for ch in source if "\u0980" <= ch <= "\u09ff")
+    if any(ch in _KATA_VALUES for ch in bengali_source):
+        results["Native Bengali numerology"] = katapayadi_value(bengali_source, "bengali")
         results["Native Bengali numerology"]["system"] = "Katapayadi (Bengali)"
-    if any(ch in _KATA_VALUES and "\u0900" <= ch <= "\u097f" for ch in source):
-        results["Native Devanagari/Sanskrit numerology"] = katapayadi_value(source, "devanagari")
+    devanagari_source = "".join(ch for ch in source if "\u0900" <= ch <= "\u097f")
+    if any(ch in _KATA_VALUES for ch in devanagari_source):
+        results["Native Devanagari/Sanskrit numerology"] = katapayadi_value(devanagari_source, "devanagari")
         results["Native Devanagari/Sanskrit numerology"]["system"] = "Katapayadi (Devanagari)"
     return results
 
