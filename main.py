@@ -981,7 +981,7 @@ class JyotiSangamApp(App):
         result_card.add_widget(result_scroll)
         result_card.height = dp(490)
         note = Label(
-            text="Implemented in this stage: Ashtakoota, Manglik/Kuja placement review, Rajju, Vedha and Mahendra Porutham. Still not included: full seventh-house/Navamsa comparison. The score is traditional cultural guidance, not a scientific prediction or a marriage decision.",
+            text="Implemented in this stage: Ashtakoota, Manglik/Kuja placement review, Rajju, Vedha, Mahendra and Stree Deergha Porutham, plus descriptive D1/D9 seventh-house comparison. Advanced aspect-based synthesis and eighth-house analysis remain outside this stage. The score is traditional cultural guidance, not a scientific prediction or a marriage decision.",
             color=(.78,.84,.94,1), size_hint_y=None, height=dp(74),
             font_size="10sp", halign="left", valign="middle")
         note.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
