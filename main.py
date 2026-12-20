@@ -197,8 +197,9 @@ class YantraDiagram(Widget):
 
 class BirthplaceSelector(Button):
     """Searchable single-level dropdown over Census towns and villages."""
-    def __init__(self, on_place_selected=None, **kwargs):
+    def __init__(self, on_place_selected=None, on_verified_place_selected=None, **kwargs):
         self.on_place_selected = on_place_selected
+        self.on_verified_place_selected = on_verified_place_selected
         self._popup = None
         kwargs.setdefault("text", "Choose Birthplace from List    ▾")
         kwargs.setdefault("size_hint_y", None)
@@ -223,6 +224,13 @@ class BirthplaceSelector(Button):
             padding=[dp(10), dp(12)], font_size="13sp",
         )
         panel.add_widget(search)
+        online_button = Button(
+            text="Search worldwide places (enter at least 3 characters)",
+            size_hint_y=None, height=dp(44), font_size="11sp",
+            background_normal="", background_color=(.22, .30, .48, 1),
+            color=(1, 1, 1, 1),
+        )
+        panel.add_widget(online_button)
         results = BoxLayout(orientation="vertical", spacing=dp(5), size_hint_y=None)
         results.bind(minimum_height=results.setter("height"))
         scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
@@ -271,6 +279,60 @@ class BirthplaceSelector(Button):
                 self.on_place_selected(place)
             popup.dismiss()
 
+        def choose_verified(candidate):
+            if callable(self.on_verified_place_selected):
+                self.on_verified_place_selected(candidate)
+            popup.dismiss()
+
+        def show_online_results(matches, error=""):
+            online_button.disabled = False
+            results.clear_widgets()
+            if error or not matches:
+                results.add_widget(Label(
+                    text=error or "No matching online places. Try a nearby town or add the district/country.",
+                    color=(.90, .78, .62, 1), size_hint_y=None, height=dp(60),
+                    halign="center", valign="middle",
+                ))
+                return
+            for candidate in matches:
+                item = Button(
+                    text=candidate["display_name"], size_hint_y=None, height=dp(58),
+                    font_size="10sp", halign="left", valign="middle",
+                    text_size=(Window.width * .82, None),
+                    background_normal="", background_color=(.16, .25, .34, 1),
+                    color=(1, 1, 1, 1),
+                )
+                item.bind(on_release=lambda _button, value=candidate: choose_verified(value))
+                results.add_widget(item)
+
+        def search_online(*_):
+            query = search.text.strip()
+            if len(query) < 3:
+                show_online_results((), "Type at least 3 characters before searching worldwide places.")
+                return
+            online_button.disabled = True
+            results.clear_widgets()
+            results.add_widget(Label(
+                text="Searching worldwide place directory…",
+                color=(.82, .86, .94, 1), size_hint_y=None, height=dp(54),
+            ))
+
+            def worker():
+                try:
+                    from core.places import search_birthplaces_online
+                    matches = search_birthplaces_online(query, limit=8)
+                    Clock.schedule_once(
+                        lambda _dt, values=matches: show_online_results(values), 0
+                    )
+                except Exception as exc:
+                    message = str(exc)[:180]
+                    Clock.schedule_once(
+                        lambda _dt, error=message: show_online_results((), error), 0
+                    )
+
+            threading.Thread(target=worker, daemon=True).start()
+
+        online_button.bind(on_release=search_online)
         search.bind(text=lambda _field, value: populate(value))
         populate("")
         popup.bind(on_dismiss=lambda *_: setattr(self, "_popup", None))
@@ -1144,6 +1206,7 @@ class JyotiSangamApp(App):
         form=GridLayout(cols=1 if compact_layout else 2,spacing=dp(8),size_hint_y=None,row_default_height=dp(48),row_force_default=True)
         form.bind(minimum_height=form.setter("height"))
         self.fields={}
+        self._birthplace_verified = None
         for key,hint,default in [
             ("name","Name",""),("date","Date of Birth",""),
             ("time","Time of Birth",""),("place","Place of Birth (City, Country)","")]:
@@ -1160,10 +1223,13 @@ class JyotiSangamApp(App):
                 field.on_value_selected = lambda *_: self._update_birth_details_status()
             else:
                 field.bind(text=lambda *_: self._update_birth_details_status())
+                if key == "place":
+                    field.bind(text=self._on_birthplace_text_changed)
             form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
         self.birthplace_selector = BirthplaceSelector(
-            on_place_selected=self._select_birthplace_from_list
+            on_place_selected=self._select_birthplace_from_list,
+            on_verified_place_selected=self._select_verified_birthplace,
         )
         form_card.add_widget(self.birthplace_selector)
         form_card.add_widget(Label(
@@ -1695,10 +1761,37 @@ class JyotiSangamApp(App):
                 "No GPS satellite fix was received within 45 seconds. Move outdoors or to a place with a clear view of the sky, enable GPS and try again. Mobile-network location is not used."
             )
 
+    def _on_birthplace_text_changed(self, _field, value):
+        """Invalidate cached coordinates whenever the editable place text changes."""
+        selected = getattr(self, "_birthplace_verified", None)
+        if selected and value.strip() != selected.get("display_name"):
+            self._birthplace_verified = None
+
     def _select_birthplace_from_list(self, place):
-        """Copy the selected Census settlement into the editable birthplace field."""
+        """Copy a Census settlement into the editable field; online verification remains available."""
+        self._birthplace_verified = None
         self.fields["place"].text = place
-        self.status.text = "Birthplace selected from the town and village list. You can edit it manually."
+        self.status.text = "Birthplace selected from the Census town/village directory. Verify online to confirm its exact coordinates."
+
+    def _select_verified_birthplace(self, candidate):
+        """Store only the exact worldwide place candidate explicitly chosen by the user."""
+        label = str(candidate.get("display_name", "")).strip()
+        if not label:
+            self.status.text = "The selected place has no readable name. Please search again."
+            return
+        self.fields["place"].text = label
+        self._birthplace_verified = {
+            "display_name": label,
+            "lat": float(candidate["lat"]),
+            "lon": float(candidate["lon"]),
+            "category": str(candidate.get("category", ""))[:80],
+            "type": str(candidate.get("type", ""))[:80],
+        }
+        self.status.text = (
+            f"Birthplace selected and coordinates verified: {label[:100]} "
+            f"({self._birthplace_verified['lat']:.5f}, {self._birthplace_verified['lon']:.5f}). "
+            "These selected coordinates will be used for chart calculation."
+        )
 
     def verify_birthplace(self, *_):
         """Verify the manually entered birthplace with the online geocoder."""
@@ -2006,6 +2099,9 @@ class JyotiSangamApp(App):
 
     def generate(self,*_):
         data={k:getattr(v, "value", v.text).strip() for k,v in self.fields.items()}
+        verified_place = getattr(self, "_birthplace_verified", None)
+        if verified_place and verified_place.get("display_name") == data.get("place", "").strip():
+            data["birthplace_selection"] = dict(verified_place)
         selected_scope = self.report_mode.selected_value
         forecast_scope = selected_scope in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
         detailed_scope = selected_scope == "Details Report"
@@ -2109,7 +2205,9 @@ class JyotiSangamApp(App):
             )
             if astrology_required:
                 stage = "resolving birthplace"
-                lat, lon, place_label = resolve_birthplace(data.get("place", ""))
+                lat, lon, place_label = resolve_birthplace(
+                    data.get("place", ""), selected=data.get("birthplace_selection")
+                )
                 utc = local_to_utc(
                     data["date"], data["time"], lat, lon, place_label,
                 )
