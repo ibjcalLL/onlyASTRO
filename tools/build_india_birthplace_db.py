@@ -27,7 +27,7 @@ SOURCE_CATALOG_URL = "https://censusindia.mha.gov.in/nada/index.php/catalog/4264
 SOURCE_ARCHIVE_SHA256 = "9a8ee60c695ae65b6bf7f313312da630d53f8ba3448ba5f490313fcf18b1b810"
 OUTPUT = Path("assets/db/india_birthplaces.db")
 MAX_ARCHIVE_BYTES = 10 * 1024 * 1024
-MAX_DATA_BYTES = 20 * 1024 * 1024
+MAX_DATA_BYTES = 100 * 1024 * 1024
 NS = {
     "a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
     "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
