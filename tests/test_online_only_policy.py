@@ -35,7 +35,11 @@ class OnlineLocationPolicyTests(unittest.TestCase):
         self.assertNotIn('birthplace_district', app)
         self.assertNotIn('list_indian_birthplace_states', places)
         self.assertNotIn('list_indian_birthplace_districts', places)
-        self.assertNotIn('list_indian_birthplaces', places)
+        # The approved birthplace selector is a flat searchable Census list,
+        # not a State -> District cascade; online geocoding remains explicit.
+        self.assertIn('def list_indian_birthplaces(query="", limit=100):', places)
+        self.assertIn('ORDER BY place_name COLLATE NOCASE', places)
+        self.assertIn('return geocode(place)', places)
 
     def test_report_scope_options_are_explicit_and_wired(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")

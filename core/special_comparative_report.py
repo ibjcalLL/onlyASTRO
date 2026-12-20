@@ -35,6 +35,12 @@ HEADINGS = {
         "yantra_process": "Traditional Yantra practice",
         "chanting_process": "Mantra chanting method",
         "practice_caution": "Practice is optional and devotional; it is not a guaranteed result or a substitute for practical, medical, legal or financial help.",
+        "agreement_strength": "Cross-tradition agreement strength (descriptive only)",
+        "tensions": "Themes that may pull in different directions",
+        "timing_scope": "Time-horizon discipline",
+        "baseline_scope": "Baseline reflection",
+        "current_scope": "Current period",
+        "future_scope": "Future period",
 
     },
     "bn": {
@@ -70,6 +76,12 @@ HEADINGS = {
         "yantra_process": "প্রচলিত যন্ত্র ব্যবহারের পদ্ধতি",
         "chanting_process": "মন্ত্র জপের পদ্ধতি",
         "practice_caution": "এই অনুশীলন ঐচ্ছিক ও ভক্তিমূলক; এটি নিশ্চিত ফলের প্রতিশ্রুতি নয় এবং বাস্তব, চিকিৎসা, আইনি বা আর্থিক সহায়তার বিকল্প নয়।",
+        "agreement_strength": "ঐতিহ্যগুলির মধ্যে মিলের মাত্রা (শুধু বর্ণনামূলক)",
+        "tensions": "যে বিষয়গুলি ভিন্ন দিকে টানতে পারে",
+        "timing_scope": "সময়ভিত্তিক ব্যাখ্যার সীমা",
+        "baseline_scope": "মৌলিক/জীবনভিত্তিক প্রতিফলন",
+        "current_scope": "বর্তমান সময়কাল",
+        "future_scope": "ভবিষ্যৎ সময়কাল",
 
     },
     "hi": {
@@ -105,6 +117,12 @@ HEADINGS = {
         "yantra_process": "पारंपरिक यंत्र साधना की विधि",
         "chanting_process": "मंत्र जप की विधि",
         "practice_caution": "यह अभ्यास वैकल्पिक और भक्तिपरक है; यह निश्चित परिणाम की गारंटी नहीं है और व्यावहारिक, चिकित्सा, कानूनी या वित्तीय सहायता का विकल्प नहीं है।",
+        "agreement_strength": "परंपराओं के बीच विषयगत सहमति (केवल वर्णनात्मक)",
+        "tensions": "वे विषय जो अलग दिशाओं में खींच सकते हैं",
+        "timing_scope": "समय-सीमा संबंधी सावधानी",
+        "baseline_scope": "आधारभूत/जीवन-संबंधी चिंतन",
+        "current_scope": "वर्तमान अवधि",
+        "future_scope": "भविष्य की अवधि",
 
     },
 }
@@ -211,6 +229,18 @@ def _integration_paragraphs(chart, numerology, palms, lang):
                      for item in unique[:16])
     else:
         lines.append("• " + labels["no_data"])
+    lines.extend(["", labels["agreement_strength"] + ": " + comparison["agreement_strength"]])
+    lines.extend(["", labels["tensions"] + ":"])
+    if comparison["tensions"]:
+        for item in comparison["tensions"]:
+            lines.append("• " + " / ".join(item["labels"]) + " — " + item["note"])
+    else:
+        lines.append("• No mapped cross-theme tension was identified from the supplied observations.")
+    temporal = comparison["temporal_scope"]
+    lines.extend(["", labels["timing_scope"] + ":"])
+    lines.append("• " + labels["baseline_scope"] + ": " + temporal["baseline"])
+    lines.append("• " + labels["current_scope"] + ": " + temporal["current_period"])
+    lines.append("• " + labels["future_scope"] + ": " + temporal["future_period"])
     lines.extend(["", labels["limitations"] + ":"])
     lines.extend("• " + item for item in comparison["limitations"])
     return "\n".join(lines)
