@@ -14,12 +14,8 @@ from core.astro_engine import MANTRAS, YANTRAS
 from core.integrated_engine import NUMBER_LORDS, PALM_THEME, THEME_LABELS
 
 NUMEROLOGY_KEYS = (
-    ("Pythagorean", "life_path"),
-    ("Pythagorean", "expression"),
-    ("Pythagorean Extended", "soul_urge"),
-    ("Pythagorean Extended", "personality"),
-    ("Pythagorean Extended", "birthday_number"),
-    ("Pythagorean Extended", "attitude_number"),
+    # Only Indian Ank Jyotish Moolank/Bhagyank are mapped to Navagraha.
+    # Pythagorean and Chaldean values remain within their own systems.
     ("Indian Ank Jyotish (birth-number layer)", "moolank"),
     ("Indian Ank Jyotish (birth-number layer)", "bhagyank"),
 )
@@ -88,7 +84,7 @@ LABELS = {
         "no_palm": "No palm observations were supplied.",
         "no_catalogue": "No curated mantra/yantra entry exists for this graha in the current catalogue; no text is invented.",
         "palm_note": "No universal ritual remedy is assigned to palm features. These are reflective actions, not predictions.",
-        "source": "Source note: number-to-graha correspondences vary by school; this report uses the app's declared Indian Ank Jyotish mapping, consistent with the cited practitioner references. It is a symbolic tradition, not a validated measure.",
+        "source": "Source note: number-to-graha correspondences vary by school; only Indian Ank Jyotish Moolank/Bhagyank are mapped here, consistent with the cited practitioner references. Pythagorean and Chaldean values are not converted into graha remedies. This is symbolic tradition, not a validated measure.",
         "limit": "No gemstone, health, lifespan, marriage-date or event prediction is inferred from palm features.",
     },
     "bn": {
@@ -100,7 +96,7 @@ LABELS = {
         "no_palm": "হস্তরেখার পর্যবেক্ষণ দেওয়া হয়নি।",
         "no_catalogue": "এই গ্রহের জন্য বর্তমান তালিকায় যাচাইকৃত মন্ত্র/যন্ত্র নেই; কোনো পাঠ বানিয়ে দেওয়া হয়নি।",
         "palm_note": "হস্তরেখার বৈশিষ্ট্যের জন্য কোনো সর্বজনীন আচারগত প্রতিকার নির্ধারণ করা হয়নি। এগুলি আত্মপর্যালোচনার কাজ, ভবিষ্যদ্বাণী নয়।",
-        "source": "উৎস-টীকা: সংখ্যা-গ্রহের সম্পর্ক বিভিন্ন ধারায় ভিন্ন; এখানে উদ্ধৃত অনুশীলনভিত্তিক সূত্রের সঙ্গে সামঞ্জস্যপূর্ণ অ্যাপের ঘোষিত ভারতীয় অঙ্কজ্যোতিষ মানচিত্র ব্যবহৃত হয়েছে। এটি প্রতীকী ঐতিহ্য, যাচাইকৃত পরিমাপ নয়।",
+        "source": "উৎস-টীকা: সংখ্যা-গ্রহের সম্পর্ক বিভিন্ন ধারায় ভিন্ন; এখানে কেবল ভারতীয় অঙ্কজ্যোতিষের মূলাঙ্ক/ভাগ্যাঙ্ককে উদ্ধৃত সূত্রের ভিত্তিতে গ্রহের সঙ্গে যুক্ত করা হয়েছে। পিথাগোরিয়ান ও ক্যালডীয় সংখ্যাকে গ্রহ-প্রতিকারে রূপান্তর করা হয়নি। এটি প্রতীকী ঐতিহ্য, যাচাইকৃত পরিমাপ নয়।",
         "limit": "হস্তরেখা থেকে রত্ন, স্বাস্থ্য, আয়ু, বিবাহের তারিখ বা ঘটনার পূর্বাভাস দেওয়া হয় না।",
     },
     "hi": {
@@ -112,7 +108,7 @@ LABELS = {
         "no_palm": "हथेली के अवलोकन उपलब्ध नहीं हैं।",
         "no_catalogue": "इस ग्रह के लिए वर्तमान सूची में सत्यापित मंत्र/यंत्र प्रविष्टि नहीं है; कोई पाठ गढ़ा नहीं गया।",
         "palm_note": "हथेली की विशेषताओं के लिए कोई सार्वभौमिक अनुष्ठानिक उपाय निर्धारित नहीं है। ये आत्मचिंतन के अभ्यास हैं, भविष्यवाणी नहीं।",
-        "source": "स्रोत टिप्पणी: अंक-ग्रह संबंध अलग-अलग परंपराओं में बदलते हैं; यहाँ उद्धृत व्यवहारिक संदर्भों के अनुरूप ऐप का घोषित भारतीय अंक-ज्योतिष मानचित्र है। यह प्रतीकात्मक परंपरा है, सत्यापित माप नहीं।",
+        "source": "स्रोत टिप्पणी: अंक-ग्रह संबंध अलग-अलग परंपराओं में बदलते हैं; यहाँ केवल भारतीय अंक-ज्योतिष के मूलांक/भाग्यांक को उद्धृत संदर्भों के अनुसार ग्रह से जोड़ा गया है। पाइथागोरियन और कैल्डियन अंकों को ग्रह-उपाय में नहीं बदला गया। यह प्रतीकात्मक परंपरा है, सत्यापित माप नहीं।",
         "limit": "हथेली से रत्न, स्वास्थ्य, आयु, विवाह-तिथि या घटना की भविष्यवाणी नहीं की जाती।",
     },
 }
