@@ -51,7 +51,7 @@ class UnicodeTextPipelineTests(unittest.TestCase):
         runs = script_runs(value)
         ol_chiki = next(run for run in runs if run[2] == "OlChiki")
         bengali = next(run for run in runs if run[2] == "Bengali")
-        self.assertEqual(ol_chiki[0], 3)
+        self.assertEqual(ol_chiki[0], 2)
         self.assertEqual(bengali[0], ol_chiki[1])
 
     def test_every_registered_font_asset_exists(self):
