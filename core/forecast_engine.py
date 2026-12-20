@@ -4,7 +4,8 @@ Forecasts are reflective/traditional, not scientifically validated predictions. 
 are disclosed as descriptive context only and are never converted into event dates or destiny scores.
 """
 from datetime import datetime, timezone
-from core.astro_engine import planetary_longitudes, julian_day, sign
+from core.astro_engine import planetary_longitudes, julian_day, sign, ayanamsa
+from core.transit_engine import calculate_transit_snapshot
 
 MONTHS = {
  "en":["January","February","March","April","May","June","July","August","September","October","November","December"],
@@ -13,7 +14,7 @@ MONTHS = {
 TEXT = {
 "en":{
 "title":"FIVE-YEAR FUTURE GUIDANCE","strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO ADDRESS",
-"annual":"ANNUAL OUTLOOK","monthly":"MONTHLY ACTION PLAN","career":"Career & job","marriage":"Marriage & relationships","business":"Business & professional growth","money":"Finance","study":"Education & skills","travel":"Travel & relocation",
+"annual":"ANNUAL OUTLOOK","monthly":"MONTHLY ACTION PLAN","dasha":"CURRENT VIMSHOTTARI PERIOD","transit":"Sidereal transit snapshot (15th, 12:00 UTC)","career":"Career & job","marriage":"Marriage & relationships","business":"Business & professional growth","money":"Finance","study":"Education & skills","travel":"Travel & relocation",
 "good":"Supportive planning period","mixed":"Mixed period: prepare carefully","care":"Caution: verify details and avoid rushing",
 "apply":"Update your CV, tailor applications and submit to suitable openings; track responses and follow up professionally.",
 "interview":"Practise role-specific questions, prepare evidence of results and confirm interview logistics.",
@@ -26,14 +27,14 @@ TEXT = {
 "timing":"Timing is a broad month-level planning signal, not an auspicious muhurta or guaranteed event date.",
 "systems":"Astrology transits + birth numerology + user-entered palm observations","palm":"Palmistry: descriptive observations only; no reliable method here can calculate exact future event dates from palm features.",
 "remedies":"PERSONALIZED YANTRA & MANTRA GUIDANCE","remedy_note":"Remedies are optional devotional practices linked to the chart's existing traditional candidates. No expensive purchase is required; a printed diagram or respectful mental focus is sufficient.",
-"method":"Method note: approximate planetary positions and simplified house-based transit scoring. This is not a precision ephemeris, verified dasha forecast, muhurta calculator or scientific prediction.",
+"method":"Method note: Astronomy Engine geocentric positions; Lahiri IENA mean ayanamsha (nutation excluded); whole-sign sidereal transit houses sampled on each month’s 15th at 12:00 UTC. Vimshottari dates use 365.2425-day years. Not a muhurta calculator or scientifically validated prediction.",
 "disclaimer":"For cultural and reflective use only. Job, marriage, money, health and legal decisions should be based on real-world evidence, consent and qualified professional advice.",
 "year":"Year","focus":"Overall focus","actions":"Priority actions","windows":"Most supportive themes","limits":"Use this as a planning prompt, not a promise.",
 "personal":"Personal year","monthnum":"Personal month",
 "prosperity":"PROSPERITY & PRACTICAL ACTION PLAN","career_action":"Maintain a weekly application/networking target, strengthen one job-relevant skill and track outcomes.","finance_action":"Prepare a monthly budget, build emergency savings and review debt before major commitments.","relationship_action":"Communicate clearly, respect consent and agree on realistic shared plans.","wellbeing_action":"Protect sleep, movement, preventive care and supportive relationships.","spiritual_action":"Choose a simple, affordable and sustainable prayer/meditation routine; no costly purchase, fasting or ritual is required.","yantra_note":"Yantra placement and mantra counts vary by lineage; follow a trusted tradition if desired, and do not treat repetition counts as guaranteed outcomes.","practice":"Simple practice: keep a clean, respectful space; use the yantra as a devotional focus; chant only if comfortable and without pressure to buy ritual items.","purpose":"Purpose: a traditional reminder to cultivate the associated qualities, alongside practical action."},
 "bn":{
 "title":"পাঁচ বছরের ভবিষ্যৎ নির্দেশনা","strong":"শক্তিশালী দিক","weak":"দুর্বল দিক","problems":"সমাধানযোগ্য সমস্যা",
-"annual":"বার্ষিক পর্যালোচনা","monthly":"মাসিক কর্মপরিকল্পনা","career":"কর্মজীবন ও চাকরি","marriage":"বিবাহ ও সম্পর্ক","business":"ব্যবসা ও পেশাগত উন্নতি","money":"অর্থনীতি","study":"শিক্ষা ও দক্ষতা","travel":"ভ্রমণ ও স্থানান্তর",
+"annual":"বার্ষিক পর্যালোচনা","monthly":"মাসিক কর্মপরিকল্পনা","dasha":"বর্তমান বিনশোত্তরী দশা","transit":"নিরয়ণ গোচর অবস্থান (১৫ তারিখ, ১২:০০ UTC)","career":"কর্মজীবন ও চাকরি","marriage":"বিবাহ ও সম্পর্ক","business":"ব্যবসা ও পেশাগত উন্নতি","money":"অর্থনীতি","study":"শিক্ষা ও দক্ষতা","travel":"ভ্রমণ ও স্থানান্তর",
 "good":"পরিকল্পনার জন্য সহায়ক সময়","mixed":"মিশ্র সময়: সতর্কভাবে প্রস্তুতি নিন","care":"সতর্কতা: তথ্য যাচাই করুন, তাড়াহুড়ো করবেন না",
 "apply":"জীবনবৃত্তান্ত হালনাগাদ করুন, পদের উপযোগী আবেদন জমা দিন, উত্তর নথিবদ্ধ করুন এবং পেশাদারভাবে যোগাযোগ রাখুন।",
 "interview":"পদভিত্তিক প্রশ্ন অনুশীলন করুন, কাজের ফলাফলের প্রমাণ প্রস্তুত রাখুন এবং সাক্ষাৎকারের ব্যবস্থা নিশ্চিত করুন।",
@@ -46,14 +47,14 @@ TEXT = {
 "timing":"সময় নির্দেশনা মাসভিত্তিক সাধারণ পরিকল্পনা; এটি শুভ মুহূর্ত বা নিশ্চিত ঘটনার তারিখ নয়।",
 "systems":"জ্যোতিষের গোচর + জন্মসংখ্যাতত্ত্ব + ব্যবহারকারীর দেওয়া হস্তরেখার পর্যবেক্ষণ","palm":"হস্তরেখা: কেবল বর্ণনামূলক পর্যবেক্ষণ; এখানে হাতের বৈশিষ্ট্য থেকে নির্দিষ্ট ভবিষ্যৎ ঘটনার তারিখ গণনার নির্ভরযোগ্য পদ্ধতি নেই।",
 "remedies":"ব্যক্তিগত যন্ত্র ও মন্ত্র নির্দেশনা","remedy_note":"প্রতিকারগুলি বিদ্যমান চার্টভিত্তিক ঐতিহ্যগত প্রার্থনা/ভক্তির ঐচ্ছিক অনুশীলন। ব্যয়বহুল কিছু কেনার প্রয়োজন নেই; মুদ্রিত চিত্র বা মানসিক মনোযোগ যথেষ্ট।",
-"method":"পদ্ধতি: আনুমানিক গ্রহের অবস্থান ও সরলীকৃত ভাবভিত্তিক গোচর স্কোর। এটি নির্ভুল এফেমেরিস, যাচাইকৃত দশা-গণনা, মুহূর্ত গণক বা বৈজ্ঞানিক পূর্বাভাস নয়।",
+"method":"পদ্ধতি: Astronomy Engine-এর ভূকেন্দ্রিক অবস্থান, Lahiri IENA mean অয়নাংশ (নিউটেশন বাদ), নিরয়ণ whole-sign গোচর ভাব; প্রতি মাসের ১৫ তারিখ ১২:০০ UTC-তে নমুনা। বিনশোত্তরী তারিখে ৩৬৫.২৪২৫ দিনের বছর ব্যবহৃত। এটি মুহূর্ত গণক বা বৈজ্ঞানিকভাবে যাচাইকৃত পূর্বাভাস নয়।",
 "disclaimer":"শুধু সাংস্কৃতিক ও আত্মপর্যালোচনার জন্য। চাকরি, বিবাহ, অর্থ, স্বাস্থ্য ও আইনি সিদ্ধান্ত বাস্তব তথ্য, সম্মতি এবং যোগ্য পেশাদার পরামর্শের ভিত্তিতে নিন।",
 "year":"বছর","focus":"সামগ্রিক লক্ষ্য","actions":"অগ্রাধিকারমূলক কাজ","windows":"সহায়ক বিষয়","limits":"এটিকে পরিকল্পনার সহায়ক হিসেবে নিন, প্রতিশ্রুতি হিসেবে নয়।",
 "personal":"ব্যক্তিগত বছর","monthnum":"ব্যক্তিগত মাস",
 "prosperity":"সমৃদ্ধি ও বাস্তব কর্মপরিকল্পনা","career_action":"প্রতি সপ্তাহে চাকরির আবেদন ও যোগাযোগের লক্ষ্য রাখুন, প্রাসঙ্গিক দক্ষতা বাড়ান এবং অগ্রগতি নথিবদ্ধ করুন।","finance_action":"মাসিক বাজেট করুন, জরুরি সঞ্চয় গড়ুন এবং বড় সিদ্ধান্তের আগে ঋণ পর্যালোচনা করুন।","relationship_action":"স্পষ্টভাবে কথা বলুন, সম্মতিকে সম্মান করুন এবং বাস্তবসম্মত যৌথ পরিকল্পনা করুন।","wellbeing_action":"পর্যাপ্ত ঘুম, শরীরচর্চা, প্রতিরোধমূলক স্বাস্থ্যসেবা ও সহায়ক সম্পর্ক বজায় রাখুন।","spiritual_action":"সহজ, সাশ্রয়ী ও নিয়মিত প্রার্থনা বা ধ্যান বেছে নিন; ব্যয়বহুল কেনাকাটা, উপবাস বা আচার বাধ্যতামূলক নয়।","yantra_note":"যন্ত্র স্থাপন ও মন্ত্রজপের সংখ্যা পরম্পরাভেদে আলাদা; চাইলে বিশ্বস্ত পরম্পরা অনুসরণ করুন, তবে জপসংখ্যাকে নিশ্চিত ফল ভাববেন না।","practice":"সহজ অনুশীলন: পরিচ্ছন্ন ও শ্রদ্ধাপূর্ণ স্থান রাখুন; যন্ত্রকে ভক্তির মনোযোগ হিসেবে ব্যবহার করুন; স্বাচ্ছন্দ্য থাকলেই মন্ত্র জপ করুন, কেনাকাটার চাপ নেবেন না।","purpose":"উদ্দেশ্য: বাস্তব পদক্ষেপের পাশাপাশি সংশ্লিষ্ট গুণাবলি চর্চার ঐতিহ্যগত স্মারক।"},
 "hi":{
 "title":"पाँच-वर्षीय भविष्य मार्गदर्शन","strong":"मजबूत पक्ष","weak":"कमज़ोर पक्ष","problems":"सुधार के क्षेत्र",
-"annual":"वार्षिक दृष्टि","monthly":"मासिक कार्य योजना","career":"करियर और नौकरी","marriage":"विवाह और संबंध","business":"व्यवसाय और पेशेवर विकास","money":"वित्त","study":"शिक्षा और कौशल","travel":"यात्रा और स्थानांतरण",
+"annual":"वार्षिक दृष्टि","monthly":"मासिक कार्य योजना","dasha":"वर्तमान विंशोत्तरी दशा","transit":"निरयण गोचर स्थिति (15 तारीख, 12:00 UTC)","career":"करियर और नौकरी","marriage":"विवाह और संबंध","business":"व्यवसाय और पेशेवर विकास","money":"वित्त","study":"शिक्षा और कौशल","travel":"यात्रा और स्थानांतरण",
 "good":"योजना बनाने के लिए सहायक अवधि","mixed":"मिश्रित अवधि: सावधानी से तैयारी करें","care":"सावधानी: विवरण जाँचें और जल्दबाज़ी न करें",
 "apply":"सीवी अपडेट करें, पद के अनुसार आवेदन भेजें, जवाबों का रिकॉर्ड रखें और पेशेवर ढंग से फॉलो-अप करें।",
 "interview":"भूमिका-विशिष्ट प्रश्नों का अभ्यास करें, उपलब्धियों के प्रमाण तैयार रखें और साक्षात्कार की व्यवस्था जाँचें।",
@@ -66,7 +67,7 @@ TEXT = {
 "timing":"समय-संकेत व्यापक मासिक योजना है, शुभ मुहूर्त या निश्चित घटना की तारीख नहीं।",
 "systems":"ज्योतिषीय गोचर + जन्म अंक-ज्योतिष + उपयोगकर्ता द्वारा दर्ज हस्तरेखा अवलोकन","palm":"हस्तरेखा: केवल वर्णनात्मक अवलोकन; यहाँ हथेली की विशेषताओं से सटीक भविष्य की घटना-तिथियाँ निकालने की विश्वसनीय विधि नहीं है।",
 "remedies":"व्यक्तिगत यंत्र और मंत्र मार्गदर्शन","remedy_note":"उपाय मौजूदा कुंडली-आधारित पारंपरिक वैकल्पिक भक्ति अभ्यास हैं। महँगी वस्तु खरीदना आवश्यक नहीं; मुद्रित चित्र या श्रद्धापूर्ण मानसिक ध्यान पर्याप्त है।",
-"method":"विधि: अनुमानित ग्रह स्थितियाँ और सरल भाव-आधारित गोचर स्कोर। यह सटीक एफेमेरिस, सत्यापित दशा-पूर्वानुमान, मुहूर्त गणक या वैज्ञानिक भविष्यवाणी नहीं है।",
+"method":"विधि: Astronomy Engine भू-केंद्रित स्थितियाँ, Lahiri IENA mean अयनांश (न्यूटेशन रहित), निरयण whole-sign गोचर भाव; हर माह की 15 तारीख 12:00 UTC पर नमूना। विंशोत्तरी तिथियों में 365.2425-दिन वर्ष। यह मुहूर्त गणक या वैज्ञानिक रूप से सत्यापित भविष्यवाणी नहीं है।",
 "disclaimer":"केवल सांस्कृतिक और आत्मचिंतन हेतु। नौकरी, विवाह, धन, स्वास्थ्य और कानूनी निर्णय वास्तविक प्रमाण, सहमति और योग्य पेशेवर सलाह पर लें।",
 "year":"वर्ष","focus":"समग्र लक्ष्य","actions":"प्राथमिक कार्य","windows":"सहायक विषय","limits":"इसे योजना का संकेत मानें, वादा नहीं।",
 "personal":"व्यक्तिगत वर्ष","monthnum":"व्यक्तिगत माह",
@@ -79,11 +80,13 @@ def _root(n):
 def _personal_year(birth_date, year):
     return _root(sum(int(c) for c in str(year))+birth_date.month+birth_date.day)
 def _house(lon, asc):
-    return (int(sign(lon) == sign(asc)) if False else (int(lon//30)-int(asc//30))%12+1)
+    return (int(lon // 30) - int(asc // 30)) % 12 + 1
+
+
 def _transit_snapshot(year, month, asc):
-    dt=datetime(year,month,15,12,tzinfo=timezone.utc)
-    pos=planetary_longitudes(julian_day(dt))
-    return {p:_house(v,asc) for p,v in pos.items()}
+    dt = datetime(year, month, 15, 12, tzinfo=timezone.utc)
+    snapshot = calculate_transit_snapshot(dt, asc)
+    return snapshot["whole_sign_houses_from_natal_ascendant"]
 def _grade(houses, targets, personal):
     score=0
     for planet, house in houses.items():
@@ -113,7 +116,20 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     natal=chart.get("strength_rows",[])
     strong=[r for r in natal if r.get("score",0)>=2][:3]
     weak=[r for r in natal if r.get("score",0)<=-1][:3]
-    out=["[b]"+t["title"]+"[/b]","", "[b]"+t["strong"]+"[/b]"]
+    out=["[b]"+t["title"]+"[/b]"]
+    dasha = ((chart.get("systems") or {}).get("Vimshottari Dasha") or {}).get("timeline") or {}
+    active_maha = dasha.get("active_mahadasha")
+    active_antar = dasha.get("active_antardasha")
+    out.extend(["", "[b]" + t["dasha"] + "[/b]"])
+    if active_maha:
+        out.append("• Mahadasha: " + active_maha["lord"] + " (" + active_maha["start_utc"][:10] + " — " + active_maha["end_utc"][:10] + ")")
+    else:
+        out.append("• No active Mahadasha in the generated timeline; extend the timeline range if required.")
+    if active_antar:
+        out.append("• Antardasha: " + active_antar["lord"] + " (" + active_antar["start_utc"][:10] + " — " + active_antar["end_utc"][:10] + ")")
+    if dasha.get("limitations"):
+        out.append("• " + dasha["limitations"][1])
+    out.extend(["", "[b]"+t["strong"]+"[/b]"])
     out.extend("• "+r["planet"]+" — "+r["sign"]+", house "+str(r["house"])+": supportive in this simplified natal model." for r in strong)
     if not strong: out.append("• Strengths develop through consistent effort; no standout placement is flagged.")
     out.extend(["","[b]"+t["weak"]+"[/b]"])
@@ -163,7 +179,13 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
                 top=ranked[0][0]
                 status=t["good"] if scores[top]>=3 else t["mixed"] if scores[top]>=1 else t["care"]
                 pm=_root(py+month)
+                transit_line = (
+                    "• " + t["transit"] + ": Jupiter house " + str(hs.get("Jupiter", "—")) +
+                    "; Saturn house " + str(hs.get("Saturn", "—")) +
+                    "; Mars house " + str(hs.get("Mars", "—")) + "."
+                )
                 out.extend(["","[b]"+MONTHS[lang][month-1]+" "+str(year)+"[/b]  •  "+status,
+                  transit_line,
                   "• "+t["monthnum"]+": "+str(pm),
                   "• "+t["career"]+": "+(t["apply"]+" "+t["interview"] if scores["career"]>=1 else t["interview"]+" "+t["apply"]),
                   "• "+t["marriage"]+": "+t["marriage"]+" "+("Review compatibility and consent; no guaranteed date is implied." if lang=="en" else "সামঞ্জস্য ও সম্মতি যাচাই করুন; নিশ্চিত তারিখ বোঝায় না।" if lang=="bn" else "अनुकूलता और सहमति जाँचें; कोई निश्चित तिथि नहीं।"),
