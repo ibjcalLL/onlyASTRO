@@ -1,5 +1,6 @@
 """Date-stamped sidereal transit positions and Parashari sign aspects."""
 from datetime import date, datetime, time, timezone
+from math import isfinite
 
 from core.astro_engine import ayanamsa, julian_day, norm, planetary_longitudes, sign
 
@@ -16,6 +17,34 @@ def _utc_datetime(value):
     return value.astimezone(timezone.utc)
 
 
+def _finite_number(value, name):
+    """Convert a real numeric setting to float, rejecting booleans and infinities."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a real numeric value.")
+    result = float(value)
+    if not isfinite(result):
+        raise ValueError(f"{name} must be finite.")
+    return result
+
+
+def _selected_planets(planets):
+    """Validate and de-duplicate a supported iterable of planet names."""
+    if isinstance(planets, (str, bytes)):
+        raise TypeError("Transit planets must be an iterable of planet names, not a string.")
+    try:
+        selected = tuple(planets)
+    except TypeError as exc:
+        raise TypeError("Transit planets must be an iterable of planet names.") from exc
+    if any(not isinstance(planet, str) for planet in selected):
+        raise TypeError("Every transit planet name must be a string.")
+    selected = tuple(dict.fromkeys(selected))
+    supported = {"Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"}
+    unknown = set(selected) - supported
+    if not selected or unknown:
+        raise ValueError("Unsupported or empty transit planet selection: " + ", ".join(sorted(unknown)))
+    return selected
+
+
 def calculate_transit_snapshot(moment, natal_ascendant_sidereal):
     """Calculate tropical ephemeris positions, convert to Lahiri mean sidereal,
     then derive whole-sign houses from the natal sidereal ascendant.
@@ -25,7 +54,7 @@ def calculate_transit_snapshot(moment, natal_ascendant_sidereal):
     ay = ayanamsa(jd)
     tropical = planetary_longitudes(jd)
     sidereal = {planet: norm(value - ay) for planet, value in tropical.items()}
-    asc_sign = int(norm(float(natal_ascendant_sidereal)) // 30)
+    ascendant = _finite_number(natal_ascendant_sidereal, "Natal sidereal ascendant")\n    asc_sign = int(norm(ascendant) // 30)
     houses = {
         planet: (int(longitude // 30) - asc_sign) % 12 + 1
         for planet, longitude in sidereal.items()
