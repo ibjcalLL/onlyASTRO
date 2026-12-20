@@ -947,6 +947,7 @@ class JyotiSangamApp(App):
             card.add_widget(choose)
             card.bind(minimum_height=card.setter("height"))
             card.height = dp(290)
+            content.add_widget(card)
         self.matching_status = Label(
             text="Both birthplaces must be explicitly selected and verified.",
             color=(.88,.80,.61,1), size_hint_y=None, height=dp(48),
