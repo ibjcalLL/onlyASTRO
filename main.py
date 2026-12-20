@@ -197,8 +197,9 @@ class YantraDiagram(Widget):
 
 class BirthplaceSelector(Button):
     """Searchable single-level dropdown over Census towns and villages."""
-    def __init__(self, on_place_selected=None, **kwargs):
+    def __init__(self, on_place_selected=None, on_verified_place_selected=None, **kwargs):
         self.on_place_selected = on_place_selected
+        self.on_verified_place_selected = on_verified_place_selected
         self._popup = None
         kwargs.setdefault("text", "Choose Birthplace from List    ▾")
         kwargs.setdefault("size_hint_y", None)
@@ -210,7 +211,7 @@ class BirthplaceSelector(Button):
         super().__init__(**kwargs)
         self.bind(on_release=self.open_options)
 
-    def open_options(self, *_):
+    def open_options(self, *_, initial_query=""):
         if self._popup is not None:
             return
         panel = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
@@ -223,6 +224,13 @@ class BirthplaceSelector(Button):
             padding=[dp(10), dp(12)], font_size="13sp",
         )
         panel.add_widget(search)
+        online_button = Button(
+            text="Search worldwide places (enter at least 3 characters)",
+            size_hint_y=None, height=dp(44), font_size="11sp",
+            background_normal="", background_color=(.22, .30, .48, 1),
+            color=(1, 1, 1, 1),
+        )
+        panel.add_widget(online_button)
         results = BoxLayout(orientation="vertical", spacing=dp(5), size_hint_y=None)
         results.bind(minimum_height=results.setter("height"))
         scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
@@ -271,8 +279,63 @@ class BirthplaceSelector(Button):
                 self.on_place_selected(place)
             popup.dismiss()
 
+        def choose_verified(candidate):
+            if callable(self.on_verified_place_selected):
+                self.on_verified_place_selected(candidate)
+            popup.dismiss()
+
+        def show_online_results(matches, error=""):
+            online_button.disabled = False
+            results.clear_widgets()
+            if error or not matches:
+                results.add_widget(Label(
+                    text=error or "No matching online places. Try a nearby town or add the district/country.",
+                    color=(.90, .78, .62, 1), size_hint_y=None, height=dp(60),
+                    halign="center", valign="middle",
+                ))
+                return
+            for candidate in matches:
+                item = Button(
+                    text=candidate["display_name"], size_hint_y=None, height=dp(58),
+                    font_size="10sp", halign="left", valign="middle",
+                    text_size=(Window.width * .82, None),
+                    background_normal="", background_color=(.16, .25, .34, 1),
+                    color=(1, 1, 1, 1),
+                )
+                item.bind(on_release=lambda _button, value=candidate: choose_verified(value))
+                results.add_widget(item)
+
+        def search_online(*_):
+            query = search.text.strip()
+            if len(query) < 3:
+                show_online_results((), "Type at least 3 characters before searching worldwide places.")
+                return
+            online_button.disabled = True
+            results.clear_widgets()
+            results.add_widget(Label(
+                text="Searching worldwide place directory…",
+                color=(.82, .86, .94, 1), size_hint_y=None, height=dp(54),
+            ))
+
+            def worker():
+                try:
+                    from core.places import search_birthplaces_online
+                    matches = search_birthplaces_online(query, limit=8)
+                    Clock.schedule_once(
+                        lambda _dt, values=matches: show_online_results(values), 0
+                    )
+                except Exception as exc:
+                    message = str(exc)[:180]
+                    Clock.schedule_once(
+                        lambda _dt, error=message: show_online_results((), error), 0
+                    )
+
+            threading.Thread(target=worker, daemon=True).start()
+
+        online_button.bind(on_release=search_online)
+        search.text = str(initial_query or "")
         search.bind(text=lambda _field, value: populate(value))
-        populate("")
+        populate(search.text)
         popup.bind(on_dismiss=lambda *_: setattr(self, "_popup", None))
         popup.open()
 
@@ -1144,6 +1207,7 @@ class JyotiSangamApp(App):
         form=GridLayout(cols=1 if compact_layout else 2,spacing=dp(8),size_hint_y=None,row_default_height=dp(48),row_force_default=True)
         form.bind(minimum_height=form.setter("height"))
         self.fields={}
+        self._birthplace_verified = None
         for key,hint,default in [
             ("name","Name",""),("date","Date of Birth",""),
             ("time","Time of Birth",""),("place","Place of Birth (City, Country)","")]:
@@ -1160,27 +1224,22 @@ class JyotiSangamApp(App):
                 field.on_value_selected = lambda *_: self._update_birth_details_status()
             else:
                 field.bind(text=lambda *_: self._update_birth_details_status())
+                if key == "place":
+                    field.bind(text=self._on_birthplace_text_changed)
             form.add_widget(field_label); form.add_widget(field)
         form_card.add_widget(form)
         self.birthplace_selector = BirthplaceSelector(
-            on_place_selected=self._select_birthplace_from_list
+            on_place_selected=self._select_birthplace_from_list,
+            on_verified_place_selected=self._select_verified_birthplace,
         )
         form_card.add_widget(self.birthplace_selector)
         form_card.add_widget(Label(
-            text="Choose a town or village from the list, or type the birthplace manually above. Online lookup and current GPS suggestion are optional.",
+            text="Select the actual town, village or city of birth from the Census directory or worldwide search. Device location is not used.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(42),
         ))
-        self.current_location_btn = Button(
-            text="◎  Suggest current location as birthplace",
-            size_hint_y=None, height=dp(46), font_size="12sp",
-            background_normal="", background_color=(.16,.32,.28,1),
-            color=(1,1,1,1),
-        )
-        self.current_location_btn.bind(on_press=self.use_current_location)
-        form_card.add_widget(self.current_location_btn)
         self.birthplace_lookup_btn = Button(
-            text="Verify Birthplace Online",
+            text="Find and Select Birthplace Online",
             size_hint_y=None, height=dp(44), font_size="12sp",
             background_normal="", background_color=(.22,.30,.48,1),
             color=(1,1,1,1),
@@ -1188,7 +1247,7 @@ class JyotiSangamApp(App):
         self.birthplace_lookup_btn.bind(on_press=self.verify_birthplace)
         form_card.add_widget(self.birthplace_lookup_btn)
         form_card.add_widget(Label(
-            text="Choose a town or village from the searchable list, or type the birthplace manually. Online verification is optional.",
+            text="Use the searchable Census list or Find and Select Birthplace Online. Select the exact match before chart calculation.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(48),
         ))
@@ -1461,290 +1520,46 @@ class JyotiSangamApp(App):
             preview.source = ""
             self.status.text = "Native language label fallback: " + str(exc)[:100]
 
-    def use_current_location(self, *_):
-        """Request one device location only after the user taps the button."""
-        if getattr(self, "_location_request_active", False):
-            return
-        self._location_request_active = True
-        self._location_stage = "permission"
-        self.current_location_btn.disabled = True
-        self.status.text = "Requesting current location permission…"
-        try:
-            from kivy.utils import platform
-            if platform == "android":
-                from android.permissions import request_permissions, Permission
-                request_permissions(
-                    [Permission.ACCESS_FINE_LOCATION],
-                    self._on_location_permissions,
-                )
-            else:
-                self._start_location_provider()
-        except Exception as exc:
-            self._location_failed(str(exc))
-
-    def _on_location_permissions(self, permissions, grants):
-        if not grants or not any(grants):
-            self._location_failed(
-                "Location permission denied. You can enter the birthplace manually."
-            )
-            return
-        if getattr(self, "_location_request_active", False):
-            Clock.schedule_once(lambda _dt: self._start_location_provider(), 0)
-
-    def _start_location_provider(self):
-        """Acquire a one-shot location fix from the GPS satellite provider only."""
-        if not getattr(self, "_location_request_active", False):
-            return
-        try:
-            from kivy.utils import platform
-            if platform == "android":
-                from jnius import PythonJavaClass, java_method, autoclass
-
-                activity = autoclass("org.kivy.android.PythonActivity").mActivity
-                Context = autoclass("android.content.Context")
-                Looper = autoclass("android.os.Looper")
-                System = autoclass("java.lang.System")
-                manager = activity.getSystemService(Context.LOCATION_SERVICE)
-                if manager is None:
-                    raise RuntimeError("Android location service is unavailable.")
-
-                app = self
-
-                class _OneShotLocationListener(PythonJavaClass):
-                    __javainterfaces__ = ["android/location/LocationListener"]
-                    __javacontext__ = "app"
-
-                    @java_method("(Landroid/location/Location;)V")
-                    def onLocationChanged(listener, location):
-                        if location is not None:
-                            app._on_gps_location(
-                                lat=location.getLatitude(),
-                                lon=location.getLongitude(),
-                            )
-
-                    @java_method("(Ljava/lang/String;)V")
-                    def onProviderEnabled(listener, provider):
-                        Clock.schedule_once(
-                            lambda _dt: setattr(
-                                app.status, "text",
-                                "Location provider active: " + str(provider),
-                            ), 0,
-                        )
-
-                    @java_method("(Ljava/lang/String;)V")
-                    def onProviderDisabled(listener, provider):
-                        Clock.schedule_once(
-                            lambda _dt: app._location_failed(
-                                "GPS was disabled while acquiring the satellite fix."
-                            ), 0,
-                        )
-
-                    @java_method("(Ljava/lang/String;ILandroid/os/Bundle;)V")
-                    def onStatusChanged(listener, provider, status, extras):
-                        pass
-
-                providers = ("gps",) if manager.isProviderEnabled("gps") else ()
-                if not providers:
-                    raise RuntimeError(
-                        "GPS is unavailable or disabled. Turn on device GPS and allow precise location."
-                    )
-
-                listener = _OneShotLocationListener()
-                self._android_location_manager = manager
-                self._android_location_listener = listener
-                self._location_stage = "acquiring"
-                requested = []
-                for provider in providers:
-                    try:
-                        manager.requestLocationUpdates(
-                            provider, 1000, 0.0, listener, Looper.getMainLooper()
-                        )
-                        requested.append(provider)
-                    except Exception as provider_error:
-                        print(
-                            "JYOTISANGAM_LOCATION_PROVIDER_UNAVAILABLE "
-                            + provider + ": " + str(provider_error),
-                            flush=True,
-                        )
-                if not requested:
-                    raise RuntimeError(
-                        "Android could not start GPS or network location updates."
-                    )
-
-                # A recent cached fix gives a fast result while fresh updates arrive.
-                now_ms = int(System.currentTimeMillis())
-                cached = []
-                for provider in requested:
-                    try:
-                        location = manager.getLastKnownLocation(provider)
-                        if location is None:
-                            continue
-                        age_ms = now_ms - int(location.getTime())
-                        accuracy = (
-                            float(location.getAccuracy())
-                            if location.hasAccuracy() else 99999.0
-                        )
-                        if 0 <= age_ms <= 600000 and accuracy <= 2000:
-                            cached.append((age_ms, accuracy, location))
-                    except Exception:
-                        continue
-                if cached:
-                    _age, _accuracy, location = min(
-                        cached, key=lambda item: (item[0], item[1])
-                    )
-                    self._on_gps_location(
-                        lat=location.getLatitude(), lon=location.getLongitude()
-                    )
-
-                self.status.text = "Getting current location from GPS satellites only…"
-                self._location_timeout_event = Clock.schedule_once(
-                    self._location_timeout, 45
-                )
-                return
-
-            raise RuntimeError(
-                "GPS-only current-location lookup is supported on the Android app."
-            )
-        except Exception as exc:
-            self._location_failed("Could not start location service: " + str(exc)[:140])
-
-    def _cancel_location_timeout(self):
-        event = getattr(self, "_location_timeout_event", None)
-        if event is not None:
-            event.cancel()
-            self._location_timeout_event = None
-
-    def _stop_location_provider(self):
-        """Stop every native Android provider registered for this one-shot request."""
-        manager = getattr(self, "_android_location_manager", None)
-        listener = getattr(self, "_android_location_listener", None)
-        if manager is not None and listener is not None:
-            try:
-                manager.removeUpdates(listener)
-            except Exception as exc:
-                print("JYOTISANGAM_LOCATION_STOP_WARNING: " + str(exc), flush=True)
-        self._android_location_manager = None
-        self._android_location_listener = None
-    def _on_gps_location(self, **kwargs):
-        if (not getattr(self, "_location_request_active", False)
-                or getattr(self, "_location_stage", "") != "acquiring"):
-            return
-        try:
-            lat, lon = float(kwargs["lat"]), float(kwargs["lon"])
-            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-                raise ValueError("Device returned invalid coordinates.")
-            # Stop at the first valid fix: this is a one-shot lookup, not tracking.
-            self._location_stage = "reverse_geocoding"
-            self._cancel_location_timeout()
-            self._stop_location_provider()
-            Clock.schedule_once(
-                lambda _dt: setattr(
-                    self.status, "text", "Location received. Finding the nearest place name…"
-                ), 0
-            )
-            threading.Thread(
-                target=self._reverse_current_location,
-                args=(lat, lon), daemon=True,
-            ).start()
-        except Exception as exc:
-            message = str(exc)
-            self._location_stage = "failed"
-            self._cancel_location_timeout()
-            self._stop_location_provider()
-            Clock.schedule_once(
-                lambda _dt, error=message: self._location_failed(error), 0
-            )
-
-    def _reverse_current_location(self, lat, lon):
-        try:
-            from core.places import reverse_geocode
-            place = reverse_geocode(lat, lon)
-            Clock.schedule_once(lambda _dt: self._apply_current_location(place), 0)
-        except Exception as exc:
-            message = str(exc)[:120]
-            Clock.schedule_once(
-                lambda _dt, error=message: self._location_failed(error), 0
-            )
-
-    def _apply_current_location(self, place):
-        if not getattr(self, "_location_request_active", False):
-            return
-        self._cancel_location_timeout()
-        self.fields["place"].text = place
-        self._location_request_active = False
-        self._location_stage = "idle"
-        self.current_location_btn.disabled = False
-        self.status.text = (
-            "Suggested current location: " + place[:100]
-            + " • Confirm it is the actual birthplace, or edit manually."
-        )
-
-    def _location_failed(self, message):
-        self._cancel_location_timeout()
-        self._stop_location_provider()
-        self._location_request_active = False
-        self._location_stage = "idle"
-        self.current_location_btn.disabled = False
-        self.status.text = "Location lookup failed: " + str(message)[:140]
-
-    def _location_timeout(self, _dt):
-        self._location_timeout_event = None
-        if (getattr(self, "_location_request_active", False)
-                and getattr(self, "_location_stage", "") == "acquiring"):
-            self._location_failed(
-                "No GPS satellite fix was received within 45 seconds. Move outdoors or to a place with a clear view of the sky, enable GPS and try again. Mobile-network location is not used."
-            )
+    def _on_birthplace_text_changed(self, _field, value):
+        """Invalidate cached coordinates whenever the editable place text changes."""
+        selected = getattr(self, "_birthplace_verified", None)
+        if selected and value.strip() != selected.get("display_name"):
+            self._birthplace_verified = None
 
     def _select_birthplace_from_list(self, place):
-        """Copy the selected Census settlement into the editable birthplace field."""
+        """Copy a Census settlement into the editable field; online verification remains available."""
+        self._birthplace_verified = None
         self.fields["place"].text = place
-        self.status.text = "Birthplace selected from the town and village list. You can edit it manually."
+        self.status.text = "Birthplace selected from the Census town/village directory. Verify online to confirm its exact coordinates."
 
-    def verify_birthplace(self, *_):
-        """Verify the manually entered birthplace with the online geocoder."""
-        place = self.fields["place"].text.strip()
-        if not place:
-            self.status.text = "Enter the town, village or city of birth first."
+    def _select_verified_birthplace(self, candidate):
+        """Store only the exact worldwide place candidate explicitly chosen by the user."""
+        label = str(candidate.get("display_name", "")).strip()
+        if not label:
+            self.status.text = "The selected place has no readable name. Please search again."
             return
-        if getattr(self, "_birthplace_lookup_active", False):
-            return
-        self._birthplace_lookup_active = True
-        self.birthplace_lookup_btn.disabled = True
-        self.status.text = "Verifying birthplace online…"
-
-        def lookup():
-            try:
-                from core.places import resolve_birthplace
-                result = resolve_birthplace(place)
-                Clock.schedule_once(
-                    lambda _dt, value=place, resolved=result:
-                        self._birthplace_lookup_succeeded(value, resolved), 0
-                )
-            except Exception as exc:
-                message = str(exc)[:150]
-                Clock.schedule_once(
-                    lambda _dt, error=message:
-                        self._birthplace_lookup_failed(error), 0
-                )
-
-        threading.Thread(target=lookup, daemon=True).start()
-
-    def _birthplace_lookup_succeeded(self, original, result):
-        self._birthplace_lookup_active = False
-        self.birthplace_lookup_btn.disabled = False
-        if self.fields["place"].text.strip() != original:
-            self.status.text = "Birthplace text changed during lookup. Verify the updated place again."
-            return
-        lat, lon, label = result
+        self.fields["place"].text = label
+        self._birthplace_verified = {
+            "display_name": label,
+            "lat": float(candidate["lat"]),
+            "lon": float(candidate["lon"]),
+            "category": str(candidate.get("category", ""))[:80],
+            "type": str(candidate.get("type", ""))[:80],
+        }
         self.status.text = (
-            f"Birthplace verified: {label[:100]} • Coordinates {lat:.5f}, {lon:.5f}. "
-            "Your entered birthplace text is preserved and can still be edited."
+            f"Birthplace selected and coordinates verified: {label[:100]} "
+            f"({self._birthplace_verified['lat']:.5f}, {self._birthplace_verified['lon']:.5f}). "
+            "These selected coordinates will be used for chart calculation."
         )
 
-    def _birthplace_lookup_failed(self, message):
-        self._birthplace_lookup_active = False
-        self.birthplace_lookup_btn.disabled = False
-        self.status.text = "Birthplace lookup failed: " + message
+    def verify_birthplace(self, *_):
+        """Open the worldwide place picker; never auto-select the first geocoder hit."""
+        place = self.fields["place"].text.strip()
+        if len(place) < 3:
+            self.status.text = "Enter at least 3 characters of the town, city or village name."
+            return
+        self.status.text = "Search worldwide places and select the exact birthplace from the results."
+        self.birthplace_selector.open_options(initial_query=place)
 
     def selected_lang(self):
         return normalize_language(self.lang.text)
@@ -2006,6 +1821,9 @@ class JyotiSangamApp(App):
 
     def generate(self,*_):
         data={k:getattr(v, "value", v.text).strip() for k,v in self.fields.items()}
+        verified_place = getattr(self, "_birthplace_verified", None)
+        if verified_place and verified_place.get("display_name") == data.get("place", "").strip():
+            data["birthplace_selection"] = dict(verified_place)
         selected_scope = self.report_mode.selected_value
         forecast_scope = selected_scope in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
         detailed_scope = selected_scope == "Details Report"
@@ -2109,7 +1927,9 @@ class JyotiSangamApp(App):
             )
             if astrology_required:
                 stage = "resolving birthplace"
-                lat, lon, place_label = resolve_birthplace(data.get("place", ""))
+                lat, lon, place_label = resolve_birthplace(
+                    data.get("place", ""), selected=data.get("birthplace_selection")
+                )
                 utc = local_to_utc(
                     data["date"], data["time"], lat, lon, place_label,
                 )

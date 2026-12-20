@@ -1,13 +1,15 @@
 # Birthplace lookup
 
-JyotiSangam resolves named birthplaces through OpenStreetMap Nominatim over HTTPS. An internet connection is required for this lookup.
+JyotiSangam uses a birthplace-only workflow. It does not request, read, track, or reverse-geocode the device's current location.
 
-## Current-device location suggestion
+## Selecting the actual birthplace
 
-- The user may request a current-place suggestion using Android GPS and/or mobile-network location, subject to device and permission availability.
-- The app reverse-geocodes the current coordinates to a readable place label.
-- A current-place suggestion is not proof of the user's birthplace. Confirm or edit the Place of Birth field before generating a birth chart.
-- If permission, location providers, connectivity, or reverse geocoding are unavailable, enter the birthplace as a named place and retry when the place service is reachable.
+- Search the bundled Census 2011 Indian town/village directory.
+- Search worldwide places explicitly and select the exact city, town or village result from the candidate list.
+- The selected place coordinates are used for chart calculation only while the displayed birthplace text remains unchanged.
+- If a place name is ambiguous, the user must choose the exact result. The app does not silently accept the first result.
+- Manual place text is supported, but it must resolve to one unambiguous place before astrology calculations can proceed.
+- No GPS, network-location, cell-tower, fused-location, or device-location provider is used. The app has no Android location permission.
 
 ## Report input requirements
 
@@ -20,4 +22,4 @@ JyotiSangam resolves named birthplaces through OpenStreetMap Nominatim over HTTP
 
 ## Permissions and privacy
 
-The Android build requests INTERNET and ACCESS_NETWORK_STATE for place lookup, and ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION for the optional current-place suggestion. Location permission is requested when the user activates that feature. Place names and current coordinates are sent to the place-lookup service only as needed for forward or reverse geocoding.
+The Android build requests INTERNET for explicit online birthplace and timezone lookups, and ACCESS_NETWORK_STATE for network status. It does not request ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, background location, or any other device-location permission. Device coordinates are never collected or sent to a place-lookup service.

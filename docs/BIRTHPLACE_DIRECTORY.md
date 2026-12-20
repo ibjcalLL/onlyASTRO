@@ -1,20 +1,18 @@
-# Birthplace input and location
+# Birthplace directory and selection
 
-JyotiSangam provides one searchable, flat **Place of Birth** dropdown on the Home dashboard. The list is built from the Census of India 2011 town/village location-code directory. It includes the settlement, district and state in each result so users can distinguish places without selecting State or District first.
+JyotiSangam uses two complementary birthplace sources:
 
-The user can also type or edit the birthplace manually. Selecting a list item fills the editable Place of Birth field; it does not lock the value.
+1. A bundled, searchable Census 2011 town-and-village directory for Indian settlements.
+2. An explicit worldwide place search that presents up to eight candidate results. The user selects the exact town, village or city.
 
-Online verification is optional and runs only when the user taps **Verify Birthplace Online**. It resolves coordinates through OpenStreetMap Nominatim. Current-device location suggestion is also optional and user-triggered; it uses Android GPS satellite only, never mobile-network/cell-tower location. A current location is only a suggestion and must not be assumed to be the birthplace.
+The app does not use GPS, current-device location, cell-tower location, fused location providers, or reverse geocoding. No Android location permission is requested. Device location is not relevant to historical birth data and is never substituted for the birthplace.
 
-The Census 2011 directory is a historical baseline, not a live administrative-boundary feed. Newer settlements or changed names may not appear. Manual text entry and optional online verification remain available when a place is missing. The Android build downloads a checksum-pinned CSV mirror of the official PC11_TV_DIR dataset, verifies its SHA-256 digest, extracts it, validates its columns and record count, and builds a read-only SQLite database bundled in the APK. The mirror documents this Census directory as CC0-1.0; the original publisher is the Office of the Registrar General & Census Commissioner, India. Source catalogue: https://censusindia.mha.gov.in/nada/index.php/catalog/42648. Mirror release: https://github.com/yashveeeeeeer/india-geodata/releases/download/census/2011/PC11_TV_DIR.csv.7z.
+The worldwide search is triggered only by the user's Search action, requires at least three characters, and is throttled to respect the public geocoder's usage policy. Ambiguous names require an explicit candidate selection. Coordinates are retained for the selected result and reused only while the birthplace field remains unchanged. Editing the place invalidates the cached coordinates.
 
+Manual text entry remains available. Before astrology calculation, the place must resolve to one unambiguous named location. The selected coordinates are then used for historical timezone resolution. The timezone is resolved using the IANA timezone database where available or the online timezone service. Historical daylight-saving gaps and repeated local times are handled explicitly; the app does not estimate timezone from longitude.
 
-## Historical timezone resolution
+The Census 2011 directory is a historical baseline, not a live administrative-boundary feed. Newer settlements or changed names may not appear. The Android build downloads a checksum-pinned CSV mirror of the official PC11_TV_DIR dataset, verifies its SHA-256 digest, extracts it, validates its columns and record count, and builds a read-only SQLite database bundled in the APK. The original publisher is the Office of the Registrar General & Census Commissioner, India. Source catalogue: https://censusindia.mha.gov.in/nada/index.php/catalog/42648.
 
-Birthplace coordinates and historical timezone conversion are separate steps. The app resolves the selected place to latitude/longitude, then resolves those coordinates to an IANA timezone identifier. It converts the entered local birth date/time using the IANA rules supplied by the pinned `tzdata` package. It does not infer a timezone from longitude or use a current fixed UTC offset.
+## Timezone resolution
 
-An installed `timezonefinder` dataset is preferred for offline coordinate-to-zone resolution. If it is not packaged in the Android build, the explicitly requested online birthplace verification flow can resolve the zone through Open-Meteo's `timezone=auto` response. The app still uses the IANA timezone database locally to calculate the historical offset for the actual birth date, rather than treating the service's current UTC offset as historical.
-
-Daylight-saving clock gaps are rejected. Repeated local times during a DST rollback require the user to confirm the earlier or later occurrence. If timezone resolution fails, the chart calculation stops and asks for a verified timezone; there is no longitude-based fallback.
-
-Open-Meteo timezone API: https://open-meteo.com/en/docs. Follow the provider's current usage and attribution terms. Commercial deployment must use an API/service plan that permits the intended use.
+An installed timezonefinder dataset is preferred for offline coordinate-to-timezone resolution. If it is unavailable, the online timezone service is used. If timezone resolution fails, astrology calculation stops and asks the user to resolve the timezone; there is no longitude-based fallback.

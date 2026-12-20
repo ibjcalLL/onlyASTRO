@@ -3,6 +3,8 @@ import http.client
 import json
 import re
 import sqlite3
+import threading
+import time
 from pathlib import Path
 import ssl
 from datetime import datetime, timedelta, timezone
@@ -12,11 +14,24 @@ NOMINATIM_HOST = "nominatim.openstreetmap.org"
 USER_AGENT = "JyotiSangam/0.3 (Android place lookup)"
 MAX_PLACE_LENGTH = 200
 MAX_RESPONSE_BYTES = 1_000_000
+_NOMINATIM_REQUEST_LOCK = threading.Lock()
+_NOMINATIM_LAST_REQUEST = 0.0
+
+
+def _respect_nominatim_rate_limit():
+    """Serialize forward geocoder requests to at most one per second."""
+    global _NOMINATIM_LAST_REQUEST
+    with _NOMINATIM_REQUEST_LOCK:
+        wait = 1.0 - (time.monotonic() - _NOMINATIM_LAST_REQUEST)
+        if wait > 0:
+            time.sleep(wait)
+        _NOMINATIM_LAST_REQUEST = time.monotonic()
 
 
 def _online_lookup(place, timeout=8):
     """Query a fixed HTTPS endpoint and validate the bounded JSON response."""
     params = urlencode({"q": place, "format": "jsonv2", "limit": 1})
+    _respect_nominatim_rate_limit()
     connection = http.client.HTTPSConnection(
         NOMINATIM_HOST, timeout=timeout, context=ssl.create_default_context()
     )
@@ -50,48 +65,6 @@ def _online_lookup(place, timeout=8):
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("Place service returned coordinates outside valid ranges.")
     return lat, lon, str(row.get("display_name") or place)[:300]
-
-
-
-def reverse_geocode(lat, lon, timeout=10):
-    """Convert a validated live device coordinate into a readable place label."""
-    lat, lon = float(lat), float(lon)
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        raise ValueError("Device returned coordinates outside valid ranges.")
-    params = urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}",
-                        "format": "jsonv2", "zoom": 14, "addressdetails": 1})
-    connection = http.client.HTTPSConnection(
-        NOMINATIM_HOST, timeout=timeout, context=ssl.create_default_context()
-    )
-    try:
-        connection.request(
-            "GET", "/reverse?" + params,
-            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-        )
-        response = connection.getresponse()
-        if response.status != 200:
-            raise ValueError(f"Reverse place service returned HTTP {response.status}.")
-        content_type = (response.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
-        if content_type != "application/json":
-            raise ValueError("Reverse place service returned an unexpected response.")
-        body = response.read(MAX_RESPONSE_BYTES + 1)
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise ValueError("Reverse place response exceeded the permitted size.")
-        result = json.loads(body.decode("utf-8"))
-    finally:
-        connection.close()
-    if not isinstance(result, dict):
-        raise ValueError("Reverse place service returned an invalid result.")
-    address = result.get("address") or {}
-    # Prefer the first populated settlement, then state and country.
-    settlement = next((address.get(k) for k in
-                       ("city", "town", "village", "municipality", "county") if address.get(k)), None)
-    label = ", ".join(str(x) for x in (settlement, address.get("state"), address.get("country")) if x)
-    label = label or str(result.get("display_name") or "").strip()
-    if not label:
-        raise ValueError("No readable place name was found for the current location.")
-    return label[:300]
-
 
 
 
@@ -134,6 +107,75 @@ def list_indian_birthplaces(query="", limit=100):
         f"{name} ({kind}), {district}, {state}, India"
         for name, kind, district, state in rows
     )
+
+
+def search_birthplaces_online(query, timeout=8, limit=8):
+    """Search worldwide birthplaces after an explicit user action.
+
+    This is deliberately a button-triggered search, not per-keystroke
+    autocomplete, to respect the public Nominatim service usage policy.
+    The caller must let the user choose one result before using coordinates.
+    """
+    if not isinstance(query, str):
+        raise ValueError("Enter a place name to search.")
+    query = " ".join(query.strip().split())
+    if len(query) < 3:
+        raise ValueError("Type at least 3 characters to search for a birthplace.")
+    if len(query) > MAX_PLACE_LENGTH or any(ord(char) < 32 for char in query):
+        raise ValueError("Place names must be 200 characters or fewer and contain no control characters.")
+    if re.fullmatch(r"\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*", query):
+        raise ValueError("Search by a place name, not a coordinate pair.")
+    limit = max(1, min(8, int(limit)))
+    params = urlencode({
+        "q": query, "format": "jsonv2", "limit": limit,
+        "addressdetails": 1, "accept-language": "en",
+    })
+    _respect_nominatim_rate_limit()
+    connection = http.client.HTTPSConnection(
+        NOMINATIM_HOST, timeout=timeout, context=ssl.create_default_context()
+    )
+    try:
+        connection.request(
+            "GET", "/search?" + params,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        response = connection.getresponse()
+        if response.status != 200:
+            raise ValueError(f"Place service returned HTTP {response.status}.")
+        content_type = (response.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise ValueError("Place service returned an unexpected content type.")
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise ValueError("Place service response exceeded the permitted size.")
+        rows = json.loads(body.decode("utf-8"))
+    finally:
+        connection.close()
+    if not isinstance(rows, list):
+        raise ValueError("Place service returned an invalid result list.")
+    candidates = []
+    for row in rows[:limit]:
+        if not isinstance(row, dict):
+            continue
+        try:
+            lat, lon = float(row["lat"]), float(row["lon"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            continue
+        label = str(row.get("display_name") or "").strip()[:300]
+        if not label:
+            continue
+        candidates.append({
+            "display_name": label,
+            "lat": lat,
+            "lon": lon,
+            "category": str(row.get("category") or row.get("class") or "")[:80],
+            "type": str(row.get("type") or "")[:80],
+        })
+    if not candidates:
+        raise ValueError("No matching places were found. Try adding the district, state or country.")
+    return tuple(candidates)
 
 
 def geocode(place):
@@ -300,6 +342,26 @@ def local_to_utc(date_text, time_text, lat, lon, place,
     return candidates[0][2]
 
 
-def resolve_birthplace(place):
-    """Resolve birthplace coordinates through the required online place service."""
-    return geocode(place)
+def resolve_birthplace(place, selected=None):
+    """Resolve the exact user-selected online result or one unambiguous search match.
+
+    A cached candidate is accepted only when its displayed label still exactly
+    matches the editable field. This prevents stale coordinates being reused
+    after the user changes the birthplace text.
+    """
+    if isinstance(selected, dict) and selected.get("display_name") == str(place or "").strip():
+        try:
+            lat, lon = float(selected["lat"]), float(selected["lon"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("The selected birthplace has invalid coordinates. Search and select it again.") from exc
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("The selected birthplace coordinates are outside valid ranges.")
+        return lat, lon, str(selected["display_name"])[:300]
+    candidates = search_birthplaces_online(place, limit=8)
+    if len(candidates) > 1:
+        raise ValueError(
+            "More than one place matches this name. Open Find and Select Birthplace Online "
+            "and choose the exact city, town or village before generating the chart."
+        )
+    candidate = candidates[0]
+    return candidate["lat"], candidate["lon"], candidate["display_name"]
