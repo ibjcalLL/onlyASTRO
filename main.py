@@ -843,6 +843,7 @@ class JyotiSangamApp(App):
                              size_hint_y=None, height=dp(34))
             check = CheckBox(active=True, size_hint=(None, None), size=(dp(34), dp(34)))
             self.kundali_section_checks[key] = check
+            check.bind(active=lambda *_: self._refresh_kundali_selection_status())
             line.add_widget(check)
             line.add_widget(Label(text="[b][color=F5D88B]" + heading + "[/color][/b]",
                                   markup=True, halign="left", valign="middle"))
@@ -876,6 +877,7 @@ class JyotiSangamApp(App):
                              size_hint_y=None, height=dp(34))
             check = CheckBox(active=True, size_hint=(None, None), size=(dp(34), dp(34)))
             self.kundali_section_checks[key] = check
+            check.bind(active=lambda *_: self._refresh_kundali_selection_status())
             line.add_widget(check)
             line.add_widget(Label(text="[b][color=F5D88B]" + heading + "[/color][/b]", markup=True, halign="left", valign="middle"))
             card.add_widget(line)
@@ -917,15 +919,18 @@ class JyotiSangamApp(App):
         screen.add_widget(outer)
         self.screen_manager.add_widget(screen)
 
+    def _refresh_kundali_selection_status(self):
+        checks = getattr(self, "kundali_section_checks", {})
+        if hasattr(self, "kundali_selection_status"):
+            count = sum(1 for check in checks.values() if check.active)
+            self.kundali_selection_status.text = (
+                f"{count} of {len(checks)} sections selected • Choose the sections to include."
+            )
+
     def _set_kundali_sections(self, active):
         for check in getattr(self, "kundali_section_checks", {}).values():
             check.active = bool(active)
-        if hasattr(self, "kundali_selection_status"):
-            count = sum(1 for check in self.kundali_section_checks.values() if check.active)
-            self.kundali_selection_status.text = (
-                f"{count} of {len(self.kundali_section_checks)} sections selected • "
-                "Choose the sections to include."
-            )
+        self._refresh_kundali_selection_status()
 
     def _selected_kundali_sections(self):
         return [
@@ -1982,13 +1987,14 @@ class JyotiSangamApp(App):
             else:
                 section = build_palmistry_report(palm_inputs, code)
 
-            special_comparison = build_special_comparative_report(
-                chart, numerology, palm_inputs, remedy_list, code
-            )
             if reading_type == "Comparative Integrated Predictions":
-                section = special_comparison
-            elif reading_type != "Traditional Remedies & Guidance" and not data.get("forecast_scope"):
-                section += "\n\n" + special_comparison
+                section = build_special_comparative_report(
+                    chart, numerology, palm_inputs, remedy_list, code
+                )
+            elif reading_type == "Integrated reading" and not data.get("forecast_scope"):
+                section += "\n\n" + build_special_comparative_report(
+                    chart, numerology, palm_inputs, remedy_list, code
+                )
             section = localize_report_output(section, code)
 
             if not astrology_required:
