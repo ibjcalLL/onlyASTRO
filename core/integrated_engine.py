@@ -85,13 +85,21 @@ def _valid_number(value):
     return value if isinstance(value, int) and 1 <= value <= 9 else None
 
 def _astro_domain(chart):
+    """Extract astrology themes defensively from partially trusted report inputs."""
     themes = set()
     evidence = []
-    systems = (chart or {}).get("systems", {})
-    rows = (chart or {}).get("strength_rows", [])
+    chart = chart if isinstance(chart, dict) else {}
+    systems = chart.get("systems", {})
+    systems = systems if isinstance(systems, dict) else {}
+    rows = chart.get("strength_rows", [])
+    rows = rows if isinstance(rows, (list, tuple)) else []
     for row in rows:
+        if not isinstance(row, dict):
+            continue
         planet = row.get("planet")
         score = row.get("score", 0)
+        if not isinstance(score, (int, float)) or isinstance(score, bool):
+            continue
         if planet in PLANET_THEMES and score > 0:
             themes.update(PLANET_THEMES[planet])
             evidence.append(f"{planet}: supportive placement in the app's simplified chart score")
@@ -102,6 +110,7 @@ def _astro_domain(chart):
     return themes, evidence, bool(chart and (rows or systems))
 
 def _numerology_domain(numerology):
+    """Extract one numerology-domain vote while ignoring malformed method payloads."""
     themes = set()
     evidence = []
     if not isinstance(numerology, dict) or not numerology:
@@ -114,7 +123,10 @@ def _numerology_domain(numerology):
         ("Indian Ank Jyotish (birth-number layer)", "moolank"),
         ("Indian Ank Jyotish (birth-number layer)", "bhagyank"),
     ):
-        value = _valid_number(numerology.get(method, {}).get(key))
+        method_values = numerology.get(method, {})
+        if not isinstance(method_values, dict):
+            continue
+        value = _valid_number(method_values.get(key))
         if value is not None:
             candidates.append((method, key, value))
     for method, key, value in candidates:
@@ -122,8 +134,11 @@ def _numerology_domain(numerology):
         evidence.append(f"{method} {key}={value}")
     # Lo Shu numbers are used as an additional descriptive input, but do not
     # create a second vote for the numerology domain.
-    grid = numerology.get("Chinese Lo Shu Grid", {}).get("grid", {})
-    present = [int(k) for k, count in grid.items() if str(k).isdigit() and count]
+    grid_payload = numerology.get("Chinese Lo Shu Grid", {})
+    grid = grid_payload.get("grid", {}) if isinstance(grid_payload, dict) else {}
+    grid = grid if isinstance(grid, dict) else {}
+    present = [int(k) for k, count in grid.items()
+               if str(k).isdigit() and isinstance(count, (int, float)) and count > 0]
     for value in present:
         themes.update(NUMBER_THEME.get(value, set()))
     if present:
@@ -137,13 +152,17 @@ def _palm_domain(palms):
         return themes, evidence, False
     for hand in ("left", "right"):
         observations = palms.get(hand) or {}
+        if not isinstance(observations, dict):
+            continue
         hand_themes = set()
         for feature, value in observations.items():
             if feature == "mounts":
                 continue
             if value in (None, "", "not_observed", "unclear"):
                 continue
-            hand_themes.update(PALM_THEME.get(feature, {}).get(value, set()))
+            feature_values = PALM_THEME.get(feature, {})
+            if isinstance(feature_values, dict) and isinstance(value, str):
+                hand_themes.update(feature_values.get(value, set()))
         if hand_themes:
             themes.update(hand_themes)
             evidence.append(hand + " hand observations: " + ", ".join(sorted(hand_themes)))
