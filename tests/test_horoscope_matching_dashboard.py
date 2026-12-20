@@ -115,6 +115,30 @@ class HoroscopeMatchingDashboardTests(unittest.TestCase):
         summary = format_ashtakoota_summary(self.sample(), vedha=base)
         self.assertIn("Vedha relation identified: No", summary)
 
+    def test_rejects_non_finite_total_score(self):
+        result = self.sample()
+        result["total_points"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "finite"):
+            format_ashtakoota_summary(result)
+
+    def test_rejects_non_finite_koota_score(self):
+        result = self.sample()
+        result["kootas"][0]["points"] = float("inf")
+        with self.assertRaisesRegex(ValueError, "finite"):
+            format_ashtakoota_summary(result)
+
+    def test_rejects_koota_score_above_its_maximum(self):
+        result = self.sample()
+        result["kootas"][0]["points"] = 1.5
+        with self.assertRaisesRegex(ValueError, "internally consistent"):
+            format_ashtakoota_summary(result)
+
+    def test_rejects_total_that_disagrees_with_koota_scores(self):
+        result = self.sample()
+        result["total_points"] = 27
+        with self.assertRaisesRegex(ValueError, "internally consistent"):
+            format_ashtakoota_summary(result)
+
 
 if __name__ == "__main__":
     unittest.main()
