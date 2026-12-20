@@ -18,11 +18,9 @@ def paginate_text(text, max_chars=4200):
                 page += remaining
                 remaining = ""
                 continue
-            cut = remaining.rfind(" ", 0, room + 1)
-            if cut <= 0:
-                cut = room
-            else:
-                cut += 1
+            # The slice endpoint is exclusive; keep the selected space inside the budget.
+            cut = remaining.rfind(" ", 0, room)
+            cut = cut + 1 if cut >= 0 else room
             page += remaining[:cut]
             remaining = remaining[cut:]
             pages.append(page)
