@@ -27,6 +27,22 @@ SOURCE_CATALOG_URL = "https://censusindia.mha.gov.in/nada/index.php/catalog/4264
 SOURCE_ARCHIVE_SHA256 = "9a8ee60c695ae65b6bf7f313312da630d53f8ba3448ba5f490313fcf18b1b810"
 OUTPUT = Path("assets/db/india_birthplaces.db")
 MAX_ARCHIVE_BYTES = 10 * 1024 * 1024
+# Census 2011 state/UT codes. The source directory may provide codes rather
+# than administrative names; preserve useful labels without inventing names.
+STATE_NAMES_2011 = {
+    "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab",
+    "04": "Chandigarh", "05": "Uttarakhand", "06": "Haryana",
+    "07": "NCT of Delhi", "08": "Rajasthan", "09": "Uttar Pradesh",
+    "10": "Bihar", "11": "Sikkim", "12": "Arunachal Pradesh",
+    "13": "Nagaland", "14": "Manipur", "15": "Mizoram",
+    "16": "Tripura", "17": "Meghalaya", "18": "Assam",
+    "19": "West Bengal", "20": "Jharkhand", "21": "Odisha",
+    "22": "Chhattisgarh", "23": "Madhya Pradesh", "24": "Gujarat",
+    "25": "Daman and Diu", "26": "Dadra and Nagar Haveli",
+    "27": "Maharashtra", "28": "Andhra Pradesh", "29": "Karnataka",
+    "30": "Goa", "31": "Lakshadweep", "32": "Kerala",
+    "33": "Tamil Nadu", "34": "Puducherry", "35": "Andaman and Nicobar Islands",
+}
 MAX_DATA_BYTES = 100 * 1024 * 1024
 NS = {
     "a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
@@ -109,8 +125,10 @@ def parse_directory(raw):
 
     aliases = {
         "state": ("State Name", "State/UT Name", "State / UT Name",
-                  "State/Union Territory Name", "State"),
-        "district": ("District Name", "District"),
+                  "State/Union Territory Name", "State",
+                  "State/Union Territory (UT) code", "State/UT code", "State Code"),
+        "district": ("District Name", "District",
+                     "District code", "District Code"),
         "place": ("Town or Village Name", "Town/Village Name", "Town or Village",
                   "Village/Town Name", "Town/Village", "Name of Town/Village",
                   "Village Name", "Town Name"),
@@ -137,6 +155,13 @@ def parse_directory(raw):
         state, district, place = get("state"), get("district"), get("place")
         if not state or not district or not place:
             continue
+        # The official PC11_TV_DIR schema supplies state/district codes and
+        # settlement names, rather than state/district name columns.
+        if state.isdigit():
+            state_code = state.zfill(2)
+            state = STATE_NAMES_2011.get(state_code, "State/UT Code " + state_code)
+        if district.isdigit():
+            district = "District Code " + district.zfill(3)
         code = get("code")
         raw_kind = get("kind").lower()
         if raw_kind in {"town", "urban", "t"}:
