@@ -125,14 +125,15 @@ def analyze_palm_photo(path, max_bytes=20 * 1024 * 1024, max_pixels=25_000_000):
     if os.path.getsize(path) <= 0 or os.path.getsize(path) > max_bytes:
         raise ValueError("Palm photo exceeds the configured byte limit.")
     try:
-        from PIL import Image, ImageStat, ImageFilter, ImageChops
+        from PIL import Image, ImageStat, ImageFilter, ImageChops, ImageOps
         with Image.open(path) as source:
             source.verify()
         with Image.open(path) as source:
-            width, height = source.size
+            oriented = ImageOps.exif_transpose(source)
+            width, height = oriented.size
             if width * height > max_pixels:
                 raise ValueError("Palm photo exceeds the configured pixel limit.")
-            image = source.convert("L")
+            image = oriented.convert("L")
             if width < 160 or height < 160:
                 raise ValueError("Photo is too small; use at least 160 × 160 pixels.")
             crop = image.crop((int(width*.12), int(height*.12), int(width*.88), int(height*.88)))
