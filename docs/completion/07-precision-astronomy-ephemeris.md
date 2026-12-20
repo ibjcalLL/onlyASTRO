@@ -13,7 +13,8 @@
 - The pinned PyPI release remains `astronomy-engine==2.1.19`; the public Python package has no newer published release to upgrade to as of this audit. A version bump would therefore be fabricated rather than an upgrade.
 - Added a runtime contract that checks every Astronomy Engine API symbol and planetary body enum used by JyotiSangam before calculations proceed.
 - Added inspectable runtime provenance: installed package version, declared ~60-arcsecond accuracy, apparent geocentric ecliptic-of-date convention, UTC≈UT1 time convention, supported planets, and an explicit `jpl_de_kernel=false` marker.
-- Added regression tests for the API contract and disclosure metadata. This hardens integration and prevents silent backend/API drift; it does not improve the upstream engine's intrinsic accuracy.
+- Added a coordinate API that returns both ecliptic longitude and latitude for the Sun, Moon and supported planets while preserving the existing longitude-only API shape. Lunar node latitude is explicitly represented as zero by definition; it is not treated as an independent physical-body ephemeris.
+- These additions improve validation coverage, not the upstream engine's intrinsic accuracy.
 
 ## Time-scale, capture and validation upgrades
 
@@ -21,7 +22,8 @@
 - The conversion is iterative using the same Delta-T model as the forward UTC-to-TT conversion.
 - Added a maintainer-only capture utility for Horizons observer quantity 31. It preserves request parameters, retrieval timestamp, parsed epochs, raw response and the versioned API signature. Live retrieval is deliberately excluded from CI.
 - Added a multi-body capture driver covering the Sun, Moon and all eight supported planets. It writes one provenance-preserving JSON fixture per selected target and allows a subset to be captured for focused reviews.
-- Added an offline fixture validator that checks target, centre, observer table, quantity 31, TT epochs, query metadata and API signature before comparing every fixture epoch with the current engine. It reports per-epoch angular error, maximum error, epoch count and tolerance.
+- Added an offline fixture validator that checks target, target ID, centre, observer table, quantity 31, TT epochs, coordinate ranges, increasing epochs, query metadata and API signature before comparing every fixture epoch.
+- The validator now compares both longitude (circular angular difference) and latitude (linear angular difference), reporting separate maximum errors and pass/fail results for each coordinate.
 - The validator explicitly converts fixture TT epochs to the adapter's UTC≈UT1 input convention before calculation. Its default 60-arcsecond threshold reflects the adapter's documented approximate one-arcminute accuracy; it is not an arcsecond-precision claim.
 - The capture and validation tools are infrastructure. No new live multi-body values are checked in by this change, and this does not claim independent numerical validation beyond the existing Mars reference.
 - The Mars fixture remains based on the published Swiss Ephemeris reproduction, not a newly captured API response.
@@ -42,4 +44,4 @@
 
 This workstream must not be marked 100% until every supported body, time scale, date range and chart convention passes independently sourced numerical acceptance tests, the production backend and licence are approved, and Android runtime validation passes.
 
-**Status after the current astronomy upgrades:** the Mars fixture time-scale comparison is corrected; Astronomy Engine runtime API/provenance checks, reproducible single-/multi-body capture tooling and an offline multi-epoch fixture validator are present. The upstream package remains at 2.1.19, no comprehensive live multi-body reference campaign has been archived, and engine replacement plus full numerical and Android validation remain outstanding. This workstream is not 100% complete.
+**Status after the current astronomy upgrades:** the Mars fixture time-scale comparison is corrected; Astronomy Engine runtime API/provenance checks, reproducible single-/multi-body capture tooling and an offline multi-epoch longitude/latitude fixture validator are present. The upstream package remains at 2.1.19, no comprehensive live multi-body reference campaign has been archived, and engine replacement plus full numerical and Android validation remain outstanding. This workstream is not 100% complete.
