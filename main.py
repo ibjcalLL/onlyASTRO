@@ -1582,6 +1582,38 @@ class JyotiSangamApp(App):
         home_actions.add_widget(self.birth_details_status)
         home_actions.add_widget(kundali_button); home_actions.add_widget(report_button)
         home_actions.height = dp(174)
+
+        # Give the Home dashboard a complete, discoverable launch point for
+        # every approved workspace; the top navigation remains available too.
+        workspace_card = self._make_card(home_content, color=(.10,.09,.21,1))
+        workspace_card.add_widget(Label(
+            text="[b][color=F5D88B]EXPLORE YOUR JYOTISANGAM WORKSPACE[/color][/b]",
+            markup=True, size_hint_y=None, height=dp(30), halign="center"))
+        workspace_card.add_widget(Label(
+            text="Open a dedicated workspace without re-entering your shared birth details.",
+            color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None,
+            height=dp(34), halign="center", valign="middle"))
+        workspace_grid = GridLayout(
+            cols=2, spacing=dp(8), size_hint_y=None,
+            row_default_height=dp(48), row_force_default=True)
+        workspace_grid.bind(minimum_height=workspace_grid.setter("height"))
+        workspace_actions = (
+            ("Reports", "report", "Generate predictions and forecasts"),
+            ("Kundali", "kundali", "Explore charts and chart sections"),
+            ("Horoscope Matching", "matching", "Compare two birth profiles"),
+            ("Yantra and Mantra", "remedy", "Browse traditional remedies"),
+            ("Settings", "settings", "Language and privacy controls"),
+        )
+        for label, target, _description in workspace_actions:
+            shortcut = Button(
+                text=label, size_hint_y=None, height=dp(48),
+                background_normal="", background_color=(.16,.17,.32,1),
+                color=(.94,.95,1,1), font_size="11sp", bold=True)
+            shortcut.bind(on_press=lambda _button, screen=target: self._switch_screen(screen))
+            workspace_grid.add_widget(shortcut)
+        workspace_card.add_widget(workspace_grid)
+        workspace_card.bind(minimum_height=workspace_card.setter("height"))
+        workspace_card.height = dp(150) + workspace_grid.height
         self._update_birth_details_status()
         home_scroll.add_widget(home_content); home_box.add_widget(home_scroll); home.add_widget(home_box)
         report_screen=Screen(name="report")

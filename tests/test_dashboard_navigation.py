@@ -101,3 +101,21 @@ def test_settings_and_footer_keep_indic_rendering_fallbacks():
     assert "JYOTISANGAM_SETTINGS_NATIVE_TEXT_FALLBACK" in text
     assert 'body = Label(text=description, markup=False,' in text
     assert 'self.footer_message = Label(text=self.footer_messages[0],' in text
+
+
+def test_home_dashboard_exposes_all_approved_workspace_shortcuts():
+    text = source()
+    home = text.split('home=Screen(name="home")', 1)[1].split(
+        'report_screen=Screen(name="report")', 1
+    )[0]
+    assert "EXPLORE YOUR JYOTISANGAM WORKSPACE" in home
+    for label, target in (
+        ("Reports", "report"),
+        ("Kundali", "kundali"),
+        ("Horoscope Matching", "matching"),
+        ("Yantra and Mantra", "remedy"),
+        ("Settings", "settings"),
+    ):
+        assert f'("{label}", "{target}"' in home
+    assert "self._switch_screen(screen)" in home
+    assert "without re-entering your shared birth details" in home
