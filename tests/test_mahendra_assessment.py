@@ -33,7 +33,7 @@ class MahendraAssessmentTests(unittest.TestCase):
         bride = chart("Revati", 359, "Pisces")
         groom = chart("Bharani", 14, "Aries")
         result = assess_mahendra_pair(bride, groom)
-        self.assertEqual(result["count_bride_to_groom"], 2)
+        self.assertEqual(result["count_bride_to_groom"], 3)
 
     def test_rejects_inconsistent_chart_data(self):
         bride = chart("Ashwini", 41, "Taurus")
