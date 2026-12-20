@@ -841,8 +841,7 @@ class JyotiSangamApp(App):
                 for label, key, font in (
                     ("SANSKRIT (DEVANAGARI)", "sanskrit", "JyotiSanskrit"),
                     ("বাংলা (BENGALI)", "bengali", "JyotiBengali"),
-                    ("हिन्दी (HINDI)", "hindi", "JyotiSanskrit"),
-                    ("हिन्दी अर्थ (HINDI)", "hindi", "JyotiDevanagari"),
+                    ("हिन्दी अर्थ (HINDI TRANSLATION)", "hindi", "JyotiDevanagari"),
                     ("ENGLISH ROMAN", "roman", "JyotiLatin"),
                 ):
                     card.add_widget(Label(
