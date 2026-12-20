@@ -43,7 +43,9 @@ class VedhaAssessmentTests(unittest.TestCase):
     def test_non_pair_has_no_obstructing_relation(self):
         a = chart("Ashwini", 1, "Aries")
         b = chart("Rohini", 41, "Taurus")
-        self.assertTrue(assess_vedha_pair(a, b)["vedha_present"])
+        result = assess_vedha_pair(a, b)
+        self.assertFalse(result["vedha_present"])
+        self.assertIsNone(result["obstructing_relation"])
 
     def test_rejects_inconsistent_star_longitude(self):
         a = chart("Ashwini", 41, "Taurus")
