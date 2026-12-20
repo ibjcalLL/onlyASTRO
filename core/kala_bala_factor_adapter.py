@@ -30,7 +30,7 @@ def extract_factor_virupas(result, *, expected_component, factor_name):
             raise TypeError(f"{planet} virupas must be numeric.")
         value = float(value)
         if not isfinite(value) or value < 0:
-            raise ValueError(f"{planet} virupas must be finite and non-negative.")
+            raise ValueError(\n                f"{planet} virupas must be finite and non-negative; "\n                "strict factor bounds require values within 0..60 virupas."\n            )
         if "rupas" in row:
             rupas = row["rupas"]
             if isinstance(rupas, bool) or not isinstance(rupas, (int, float)):
