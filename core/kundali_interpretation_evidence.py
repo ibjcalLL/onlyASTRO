@@ -7,4 +7,5 @@ def make_kundali_evidence(kind,statement,convention=None,source_note=None):
     return {"kind":kind,"statement":statement.strip(),"convention":str(convention).strip() if convention else None,"source_note":str(source_note).strip() if source_note else None}
 def validate_kundali_evidence(items):
     if not isinstance(items,(list,tuple)): raise ValueError("Kundali evidence must be a list.")
+    if any(not isinstance(item,dict) for item in items): raise ValueError("Each Kundali evidence item must be a mapping.")
     return {"valid":True,"items":[make_kundali_evidence(**item) for item in items]}
