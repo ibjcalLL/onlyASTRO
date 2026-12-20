@@ -90,6 +90,15 @@ def _export_android_shaped_pdf(report_text, metadata, output_path, language="en"
 
 
 def export_pdf(report_text, metadata, output_path, language="en"):
+    """Export a report after validating public input types."""
+    if not isinstance(report_text, str):
+        raise TypeError("Report content must be text.")
+    if metadata is not None and not isinstance(metadata, dict):
+        raise TypeError("Report metadata must be a mapping.")
+    if not isinstance(output_path, (str, os.PathLike)) or not str(output_path).strip():
+        raise ValueError("A non-empty PDF output path is required.")
+    if not isinstance(language, str) or not language.strip():
+        raise ValueError("A report language code is required.")
     # Android TextView uses the platform's native HarfBuzz shaping stack.
     # Prefer it for PDFs so Bengali conjuncts and Devanagari matras/reph are
     # shaped before the page artwork is embedded.

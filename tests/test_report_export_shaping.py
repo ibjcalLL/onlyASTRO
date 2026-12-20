@@ -20,6 +20,17 @@ class ShapedPdfExportTests(unittest.TestCase):
         value = plain_report("[b]বাংলা[/b] — [i]कि[/i]")
         self.assertEqual(value, "বাংলা — कि")
 
+    def test_export_pdf_rejects_invalid_public_input_types(self):
+        from core.report_export import export_pdf
+        with self.assertRaises(TypeError):
+            export_pdf(None, {}, "out.pdf")
+        with self.assertRaises(TypeError):
+            export_pdf("report", [], "out.pdf")
+        with self.assertRaises(ValueError):
+            export_pdf("report", {}, "")
+        with self.assertRaises(ValueError):
+            export_pdf("report", {}, "out.pdf", language="")
+
 
 if __name__ == "__main__":
     unittest.main()
