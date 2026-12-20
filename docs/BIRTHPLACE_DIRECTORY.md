@@ -1,22 +1,23 @@
-# Birthplace input and location
+# Birthplace directory
 
-JyotiSangam uses one active **Place of Birth** text field on the Home dashboard.
-Enter the town, village or city where the person was born. The **Verify
-Birthplace Online** action checks the name through the online place resolver
-and displays the resolved coordinates. The original text remains editable.
+JyotiSangam provides a cascading birthplace selector:
 
-There are no State, District or Census locality dropdowns. Birthplace
-coordinates are resolved online through OpenStreetMap Nominatim when verified
-or when an astrology-dependent report is generated. Internet access is
-required for coordinate resolution.
+1. State / Union Territory
+2. District
+3. Birthplace town or village
 
-The separate **Suggest current location as birthplace** action requests Android
-fine-location permission and uses the GPS satellite provider only. It does not
-request coarse-location permission and does not use the mobile-network or
-cell-tower location provider. The result is only a suggestion: the user must
-confirm that the current place is actually the person's birthplace.
+The selector data is built into `assets/db/india_birthplaces.db` by
+`tools/build_india_birthplace_db.py` from the official Census 2011 Location
+Code Directory published by the Office of the Registrar General & Census
+Commissioner, India.
 
-If GPS is unavailable, the user can still enter the birthplace manually. If
-online place lookup is unavailable, the app keeps the entered text and reports
-the lookup error; astrology-dependent calculations need a successful online
-coordinate resolution.
+The app presents State → District → Birthplace. A place missing from this
+historical directory can still be typed into the manual birthplace field.
+
+The selected name is resolved separately through the online geocoder when an
+astrology report is generated. Census administrative codes are not used as
+geographic coordinates. The directory is historical (Census 2011), so current
+administrative boundaries and settlement names may differ.
+
+The Android workflow builds this database from the Census workbook and
+validates its structure before packaging.
