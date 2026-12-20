@@ -96,10 +96,12 @@ def _grade(houses, targets, personal):
     score += 1 if personal in (1,3,5,6,8) else 0
     return score
 def _palm_summary(palms, lang):
-    if not palms: return TEXT[lang]["palm"]
+    if not isinstance(palms, dict) or not palms: return TEXT[lang]["palm"]
     observed=[]
     for hand in ("left","right"):
         values=palms.get(hand,{})
+        if not isinstance(values, dict):
+            continue
         vals=[f"{k.replace('_',' ')}: {v}" for k,v in values.items()
               if v not in ("not_observed","unclear",None,[], "")]
         if vals: observed.append(hand.title()+": "+", ".join(vals))
@@ -309,6 +311,17 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     """Return up to ten annual summaries and 12 monthly plans per year."""
     from datetime import date
     lang=lang if lang in TEXT else "en"
+    if not isinstance(chart, dict):
+        raise TypeError("Chart input must be a mapping.")
+    numerology = numerology if isinstance(numerology, dict) else None
+    palms = palms if isinstance(palms, dict) else {}
+    remedies = remedies if isinstance(remedies, (list, tuple)) else []
+    chart = dict(chart)
+    chart["strength_rows"] = [
+        row for row in chart.get("strength_rows", [])
+        if isinstance(row, dict)
+    ] if isinstance(chart.get("strength_rows", []), (list, tuple)) else []
+    chart["systems"] = chart.get("systems") if isinstance(chart.get("systems"), dict) else {}
     if isinstance(years, bool) or not isinstance(years, int):
         raise TypeError("Forecast years must be an integer.")
     if not 1 <= years <= 10:

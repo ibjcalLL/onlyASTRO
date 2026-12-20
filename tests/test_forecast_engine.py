@@ -31,6 +31,20 @@ class FutureForecastTests(unittest.TestCase):
             self.assertIn(expected,report)
             self.assertIn("Shani Yantra",report)
             self.assertIn({"en":"PROSPERITY & PRACTICAL ACTION PLAN","bn":"সমৃদ্ধি ও বাস্তব কর্মপরিকল্পনা","hi":"समृद्धि और व्यावहारिक कार्ययोजना"}[lang],report)
+    def test_malformed_optional_domain_inputs_are_safely_omitted(self):
+        chart = {"ascendant": 0, "strength_rows": [None, "bad"], "systems": []}
+        result = build_future_forecast(
+            chart, "1990-01-01", numerology=["bad"],
+            palms={"left": None, "right": "bad"}, remedies="bad",
+            start_year=2027, years=1, forecast_kind="yearly",
+        )
+        self.assertIn("Birth numerology input unavailable", result)
+        self.assertIn("Palmistry:", result)
+
+    def test_non_mapping_chart_is_rejected(self):
+        with self.assertRaises(TypeError):
+            build_future_forecast([], "1990-01-01", start_year=2027, years=1)
+
     def test_missing_palms_are_not_invented(self):
         report=build_future_forecast(self.chart,"1990-01-01",None,{},[])
         self.assertIn("no reliable",report.lower())
