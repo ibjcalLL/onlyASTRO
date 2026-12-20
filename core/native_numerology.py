@@ -104,7 +104,7 @@ def katapayadi_value(text, script):
     if not rows:
         raise ValueError("Enter at least one supported Bengali/Devanagari consonant.")
     digits = [row["digit"] for row in rows]
-    encoded = int("".join(str(d) for d in reversed(digits)))
+    encoded_digits = list(reversed(digits))\n    # Preserve a zero-valued final consonant as the trailing place in the\n    # conventional right-to-left reading rather than losing it as a leading 0.\n    if len(encoded_digits) > 1 and encoded_digits[0] == 0:\n        encoded_digits = encoded_digits[1:] + [0]\n    encoded = int("".join(str(d) for d in encoded_digits))
     return {"system":"Katapayadi", "script":script, "consonants":rows,
             "digits_in_reading_order":digits, "encoded_number":encoded,
             "method":"Traditional Katapayadi consonant encoding; vowels, vowel signs and punctuation carry no digit. Digits are read right-to-left (अङ्कानां वामतो गतिः)."}
