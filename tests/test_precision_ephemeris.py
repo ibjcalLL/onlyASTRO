@@ -9,11 +9,39 @@ from core.precision_ephemeris import (
 
 # Independent Swiss Ephemeris monthly tables: geocentric tropical longitudes
 # at 0h UT, rounded by the source to the nearest arcminute.
+# January 1950: https://swissephemeris.com/ephemeris/1950/january
+# January 1975: https://swissephemeris.com/ephemeris/1975/january
 # January 2000: https://swissephemeris.com/ephemeris/2000/january
 # January 2025: https://swissephemeris.com/ephemeris/2025/january
 # Values are decimal ecliptic degrees; the 0.08-degree tolerance allows for
 # source rounding and the documented ~1-arcminute Astronomy Engine accuracy.
 REFERENCE_EPOCHS = {
+    2433282.5: {
+        "Sun": 280.0047222,
+        "Moon": 61.4000000,
+        "Mercury": 299.4333333,
+        "Venus": 316.9666667,
+        "Mars": 182.2000000,
+        "Jupiter": 306.5000000,
+        "Saturn": 169.4333333,
+        "Uranus": 92.6666667,
+        "Neptune": 197.2500000,
+        "Pluto": 137.7833333,
+        "Rahu": 12.1000000,
+    },
+    2442413.5: {
+        "Sun": 279.9344444,
+        "Moon": 139.1833333,
+        "Mercury": 287.0333333,
+        "Venus": 293.3666667,
+        "Mars": 254.9500000,
+        "Jupiter": 343.3000000,
+        "Saturn": 105.8666667,
+        "Uranus": 211.8666667,
+        "Neptune": 250.4333333,
+        "Pluto": 189.2166667,
+        "Rahu": 248.5833333,
+    },
     2451544.5: {
         "Sun": 279.8591667,
         "Moon": 217.2833333,
