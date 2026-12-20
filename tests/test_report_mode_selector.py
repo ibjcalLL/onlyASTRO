@@ -24,6 +24,24 @@ class ReportModeSelectorTests(unittest.TestCase):
         values = tuple(re.findall(r'"([^"]+)"', match.group(1)))
         self.assertEqual(values, expected)
 
+    def test_android_popup_sizes_scroll_content_for_all_six_choices(self):
+        tree = ast.parse(SOURCE)
+        selector = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "ReportModeSelector"
+        )
+        open_options = next(
+            node for node in selector.body
+            if isinstance(node, ast.FunctionDef) and node.name == "open_options"
+        )
+        popup_source = ast.get_source_segment(SOURCE, open_options)
+        self.assertIn("size_hint=(1, None)", popup_source)
+        self.assertIn("options.height = dp(20) + len(self.values) * dp(54)", popup_source)
+        self.assertIn("scroll.add_widget(options)", popup_source)
+        self.assertIn("do_scroll_y=True", popup_source)
+        self.assertIn("len(self.values)", popup_source)
+        self.assertIn("popup.open()", popup_source)
+
     def test_dropdown_selection_updates_value_and_notifies_dashboard(self):
         tree = ast.parse(SOURCE)
         selector = next(
