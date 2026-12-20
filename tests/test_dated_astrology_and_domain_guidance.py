@@ -137,6 +137,9 @@ class SiderealTransitTests(unittest.TestCase):
         reference = datetime(2025, 3, 29, 16, 15, tzinfo=timezone.utc)
         actual = datetime.fromisoformat(event["moment_utc"])
         self.assertLess(abs((actual - reference).total_seconds()), 18 * 3600)
+        self.assertEqual(event["sampling_interval_days"], 1.0)
+        self.assertEqual(event["root_precision_seconds"], 1.0)
+        self.assertIn("not a guarantee", event["precision_note"])
 
     def test_jupiter_retrograde_reentry_is_reported_separately(self):
         start = datetime(2025, 12, 4, tzinfo=timezone.utc)
