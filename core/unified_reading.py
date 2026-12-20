@@ -233,6 +233,12 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
             if not isinstance(values, dict):
                 lines.append(f"• {method}: {values}")
                 continue
+            if isinstance(values, list):
+                lines.append(f"• {method}: " + ("; ".join(map(str, values)) if values else "not available"))
+                continue
+            if not isinstance(values, dict):
+                lines.append(f"• {method}: {values}")
+                continue
             for key, value in values.items():
                 if key == "method":
                     continue
