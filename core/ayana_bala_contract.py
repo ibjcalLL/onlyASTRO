@@ -58,6 +58,9 @@ def validate_ayana_bala_formula_profile(profile):
         seen.add(fixture_id)
         if not isinstance(source, str) or not source.strip():
             raise ValueError(f"fixture {fixture_id} requires a source_reference.")
+        independent_source_id = fixture.get("independent_source_id")
+        if not isinstance(independent_source_id, str) or not independent_source_id.strip():
+            raise ValueError(f"fixture {fixture_id} requires a non-empty independent_source_id.")
         if not isinstance(expected, dict) or set(expected) != set(PLANETS):
             raise ValueError(f"fixture {fixture_id} must provide all seven planets.")
         values = {}
@@ -72,14 +75,22 @@ def validate_ayana_bala_formula_profile(profile):
         checked_fixtures.append({
             "fixture_id": fixture_id.strip(),
             "source_reference": source.strip(),
+            "independent_source_id": independent_source_id.strip(),
             "expected_virupas": values,
         })
+
+    independent_sources = {
+        fixture["independent_source_id"] for fixture in checked_fixtures
+    }
+    if len(independent_sources) < 2:
+        raise ValueError("at least two distinct independent_source_id values are required.")
 
     return {
         "status": "evidence_profile_valid",
         "convention_id": profile["convention_id"].strip(),
         "unit": "virupa",
         "reference_fixture_count": len(checked_fixtures),
+        "independent_source_count": len(independent_sources),
         "reference_fixtures": checked_fixtures,
         "calculation_boundary": (
             "Evidence profile validated; this does not implement or validate "
