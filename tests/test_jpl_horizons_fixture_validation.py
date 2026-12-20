@@ -32,7 +32,8 @@ def fixture():
 
 class JplHorizonsFixtureValidationTests(unittest.TestCase):
     def test_requires_versioned_api_provenance_and_matching_query_conventions(self):
-        self.assertIs(validate_fixture_metadata(fixture()), fixture())
+        valid_fixture = fixture()
+        self.assertIs(validate_fixture_metadata(valid_fixture), valid_fixture)
         for key, value in (
             ("api_signature", {}),
             ("centre", "Sun-centred"),
