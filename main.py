@@ -837,6 +837,12 @@ class JyotiSangamApp(App):
     def _clear_session_history(self):
         """Clear only in-memory reports; no persistent report files are touched."""
         self.report_history = []
+        try:
+            from core.report_history_store import clear_history
+            clear_history(self._report_history_path)
+        except Exception as exc:
+            if hasattr(self, "status"):
+                self.status.text = "History cleared in memory; saved history cleanup failed: " + str(exc)[:100]
         if hasattr(self, "history_output"):
             self.history_output.text = "No reports are stored in this session."
         if hasattr(self, "status"):
@@ -1572,7 +1578,9 @@ class JyotiSangamApp(App):
         saved_language = self.config.get("preferences", "report_language")
         self._saved_report_language = saved_language if saved_language in ("English", "Bengali", "Hindi") else "English"
         self.report_text=""
-        self.report_history=[]
+        from core.report_history_store import load_history
+        self._report_history_path = os.path.join(self.user_data_dir, "report_history.json")
+        self.report_history = load_history(self._report_history_path)
         self.last_report_metadata={}
         # Birthplace resolution is online-only.
         self.nav_buttons={}
@@ -2573,6 +2581,11 @@ class JyotiSangamApp(App):
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})
         del self.report_history[20:]
+        try:
+            from core.report_history_store import save_history
+            save_history(self._report_history_path, self.report_history)
+        except Exception as exc:
+            self.status.text = "Report ready; history could not be saved: " + str(exc)[:100]
     def format_report(self,data,place,chart,rep,remedies,lang,lat,lon,include_summary=True):
         headings={
           "en":{"strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO WATCH","systems":"COMPARATIVE ASTROLOGY METHOD SUITE","remedies":"YANTRA & MANTRA REMEDIES","con":"SANGAM CONCORDANCE INDEX","positions":"VEDIC PLANETARY POSITIONS","birth":"Birth","coords":"Coordinates","note":"Note: Interpretations are traditional and reflective, not guaranteed outcomes. Avoid costly or coercive remedies.","approx":"Calculation is approximate; verify important chart details with a precision ephemeris.","karaka":"Chara Karakas"},
