@@ -1366,11 +1366,22 @@ class JyotiSangamApp(App):
             if platform == "android":
                 from core.android_text_renderer import render_android_text_bitmap
                 footer_path = os.path.join(self.user_data_dir, "native_text", "footer_0.png")
-                render_android_text_bitmap(self.footer_messages[0], footer_path,
-                                           max(240, int(Window.width - dp(48))),
-                                           font_size_sp=11, text_color="#FFE08C")
-                self.footer_message = Image(source=footer_path, size_hint_y=None,
-                                            height=dp(58), allow_stretch=True, keep_ratio=True)
+                footer_height = render_android_text_bitmap(
+                    self.footer_messages[0], footer_path,
+                    max(240, int(Window.width - dp(48))),
+                    font_size_sp=11, text_color="#FFE08C",
+                    script_font_overrides={
+                        "Bengali": "NotoSansBengaliUI.ttf",
+                        "Devanagari": "NotoSansDevanagariUI.ttf",
+                    },
+                )
+                self.footer_message = Image(
+                    source=footer_path, size_hint_y=None,
+                    # Match the rendered native bitmap height so Bengali
+                    # vowel signs and Devanagari matras are not clipped.
+                    height=max(dp(58), footer_height + dp(4)),
+                    allow_stretch=True, keep_ratio=True,
+                )
                 self.footer_message_native = True
             else:
                 raise RuntimeError("Use Kivy markup fallback outside Android.")
@@ -1405,7 +1416,7 @@ class JyotiSangamApp(App):
                     from core.android_text_renderer import render_android_text_bitmap
                     path = os.path.join(self.user_data_dir, "native_text",
                                         "footer_" + str(self.footer_message_index) + ".png")
-                    render_android_text_bitmap(
+                    footer_height = render_android_text_bitmap(
                         message, path, max(240, int(Window.width - dp(48))),
                         font_size_sp=11, text_color="#FFE08C",
                         script_font_overrides={
@@ -1414,6 +1425,7 @@ class JyotiSangamApp(App):
                         },
                     )
                     self.footer_message.source = path
+                    self.footer_message.height = max(dp(58), footer_height + dp(4))
                     self.footer_message.reload()
                 except Exception as exc:
                     self.status.text = "Footer native text fallback: " + str(exc)[:100]
