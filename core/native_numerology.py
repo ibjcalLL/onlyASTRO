@@ -27,23 +27,24 @@ GREEK_VALUES = {
 }
 # Katapayadi: consonants in each varga receive 1..5; next groups 6..9.
 # Mapping is by phonetic consonant, represented in Bengali and Devanagari.
-_KATA = {
-    1: ("कखगघङ", "কখগঘঙ", "कखगघङ"),
-    2: ("चछजझञ", "চছজঝঞ", "चछजझञ"),
-    3: ("टठडढण", "টঠডঢণ", "टठडढण"),
-    4: ("तथदधन", "তথদধন", "तथदधन"),
-    5: ("पफबभम", "পফবভম", "पफबभम"),
-    6: ("यरलव", "যরলব", "यरलव"),
-    7: ("शषस", "শষস", "शषस"),
-    8: ("ह", "হ", "ह"),
-    9: ("ळ", "ল", "ळ"),
+# Classical Katapayadi consonant values: ka/ṭa/pa/ya=1,
+# kha/ṭha/pha/ra=2, ga/ḍa/ba/la=3, gha/ḍha/bha/va=4,
+# ṅa/ṇa/ma/śa=5, ca/ta/ṣa=6, cha/tha/sa=7,
+# ja/da/ha=8, jha/dha=9, ña/na=0.
+_KATA_VALUES = {
+    # Devanagari
+    **dict.fromkeys("कटपय", 1), **dict.fromkeys("खठफर", 2),
+    **dict.fromkeys("गडबल", 3), **dict.fromkeys("घढभव", 4),
+    **dict.fromkeys("ङणमश", 5), **dict.fromkeys("चतष", 6),
+    **dict.fromkeys("छथस", 7), **dict.fromkeys("जदह", 8),
+    **dict.fromkeys("झध", 9), **dict.fromkeys("ञन", 0),
+    # Bengali phonetic equivalents; ব is b, ভ is bh.
+    **dict.fromkeys("কটপয", 1), **dict.fromkeys("খঠফর", 2),
+    **dict.fromkeys("গডবল", 3), **dict.fromkeys("ঘঢভ", 4),
+    **dict.fromkeys("ঙণমশ", 5), **dict.fromkeys("চতষ", 6),
+    **dict.fromkeys("ছথস", 7), **dict.fromkeys("জদহ", 8),
+    **dict.fromkeys("ঝধ", 9), **dict.fromkeys("ঞন", 0),
 }
-_KATA_VALUES = {}
-for value, (dev, ben, _unused) in _KATA.items():
-    for ch in dev + ben:
-        _KATA_VALUES[ch] = value
-# Sanskrit/Indic consonant variants and Bengali phonetic equivalents.
-_KATA_VALUES.update({"ড়":2, "ঢ়":2, "য়":6, "ৎ":4, "ক্ষ":5})
 
 def _normal(value):
     return unicodedata.normalize("NFC", str(value or "")).strip()
