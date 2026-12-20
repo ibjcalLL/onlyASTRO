@@ -7,7 +7,7 @@ from core.special_comparative_report import build_special_comparative_report
 
 class ComparativeSynthesisRemedyTests(unittest.TestCase):
     def test_outer_planet_without_classical_dignity_does_not_crash(self):
-        rows = _dignity_table({"Uranus": 30.0, "Saturn": 180.0})
+        rows = _dignity_table({"Uranus": 30.0, "Saturn": 300.0})
         self.assertEqual(rows[0]["dignity"], "not_classically_assigned")
         self.assertEqual(rows[1]["dignity"], "domicile")
 
