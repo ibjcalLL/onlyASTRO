@@ -1,0 +1,46 @@
+"""Bridge the comparative report inputs to the dated forecast engine.
+
+Only the astrology forecast engine supplies dated month/year windows. Numerology
+and manual palm observations remain contextual domains and are never promoted
+into independent event-timing evidence.
+"""
+from core.forecast_engine import build_future_forecast
+from core.integrated_engine import build_integrated_comparison
+
+
+def build_integrated_forecast(
+    chart, birth_date, numerology=None, palms=None, remedies=None,
+    lang="en", start_year=None, years=5, forecast_kind="both",
+):
+    """Return a forecast with explicit cross-domain coverage and timing limits."""
+    if not isinstance(chart, dict):
+        raise TypeError("Chart input must be a mapping.")
+    if not isinstance(birth_date, str):
+        raise TypeError("Birth date must be an ISO-8601 date string.")
+    if forecast_kind not in ("both", "yearly", "monthly"):
+        raise ValueError("forecast_kind must be 'both', 'yearly' or 'monthly'.")
+
+    comparison = build_integrated_comparison(chart, numerology, palms)
+    forecast = build_future_forecast(
+        chart, birth_date, numerology=numerology, palms=palms,
+        remedies=remedies, lang=lang, start_year=start_year,
+        years=years, forecast_kind=forecast_kind,
+    )
+    labels = {
+        "en": ("COMPARATIVE EVIDENCE COVERAGE", "Dated timing basis",
+               "Only the astrology transit/dasha engine supplies dated forecast windows. Numerology and manual palm observations are contextual, not independent event timers."),
+        "bn": ("সমন্বিত প্রমাণের পরিধি", "তারিখভিত্তিক সময়ের ভিত্তি",
+               "শুধু জ্যোতিষের গোচর/দশা ইঞ্জিন তারিখভিত্তিক পূর্বাভাস দেয়। সংখ্যাতত্ত্ব ও হাতে-লেখা হস্তরেখার পর্যবেক্ষণ প্রাসঙ্গিক তথ্য, স্বাধীন সময়-নির্ধারক নয়।"),
+        "hi": ("तुलनात्मक साक्ष्य कवरेज", "दिनांकित समय का आधार",
+               "केवल ज्योतिषीय गोचर/दशा इंजन दिनांकित पूर्वानुमान अवधि देता है। अंक ज्योतिष और मैन्युअल हस्तरेखा अवलोकन संदर्भ हैं, स्वतंत्र घटना-समय निर्धारक नहीं।"),
+    }
+    title, timing, note = labels.get(lang, labels["en"])
+    prefix = "\n".join((
+        "[b]" + title + "[/b]",
+        "• " + comparison["coverage"],
+        "• " + comparison["agreement_rule"],
+        "[b]" + timing + "[/b]",
+        "• " + note,
+        "",
+    ))
+    return prefix + forecast
