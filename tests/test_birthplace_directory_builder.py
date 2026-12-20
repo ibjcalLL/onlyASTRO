@@ -1,4 +1,5 @@
 """Regression tests for the official Census town/village workbook parser."""
+import csv
 import io
 import tempfile
 import unittest
@@ -6,6 +7,19 @@ import zipfile
 from pathlib import Path
 
 from tools.build_india_birthplace_db import build_database, parse_directory
+
+
+def make_csv():
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["State Name", "District Name", "Town/Village Code", "Town/Village Name"])
+    for number in range(1001):
+        writer.writerow([
+            "West Bengal", "Kolkata",
+            str(800001 + number) if number < 2 else str(100000 + number),
+            f"Settlement {number}",
+        ])
+    return output.getvalue().encode("utf-8")
 
 
 def make_workbook():
@@ -59,6 +73,14 @@ def make_workbook():
 class CensusBirthplaceBuilderTests(unittest.TestCase):
     def test_parser_extracts_settlements_and_classifies_towns(self):
         rows, digest = parse_directory(make_workbook())
+        self.assertEqual(len(rows), 1001)
+        self.assertEqual(len(digest), 64)
+        by_name = {row[2]: row[3] for row in rows}
+        self.assertEqual(by_name["Settlement 0"], "Town")
+        self.assertEqual(by_name["Settlement 2"], "Village")
+
+    def test_csv_mirror_parser_extracts_settlements(self):
+        rows, digest = parse_directory(make_csv())
         self.assertEqual(len(rows), 1001)
         self.assertEqual(len(digest), 64)
         by_name = {row[2]: row[3] for row in rows}
