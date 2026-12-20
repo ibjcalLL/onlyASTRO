@@ -1,6 +1,7 @@
 """Online birthplace lookup and local-time conversion for JyotiSangam."""
 import http.client
 import json
+import math
 import re
 import sqlite3
 import threading
@@ -62,7 +63,7 @@ def _online_lookup(place, timeout=8):
         lat, lon = float(row["lat"]), float(row["lon"])
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError("Place service returned invalid coordinates.") from exc
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+    if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("Place service returned coordinates outside valid ranges.")
     return lat, lon, str(row.get("display_name") or place)[:300]
 
