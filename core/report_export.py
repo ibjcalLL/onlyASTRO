@@ -29,7 +29,73 @@ def _python_index_for_utf16(text, offset):
     return len(text)
 
 
+def _export_android_shaped_pdf(report_text, metadata, output_path, language="en"):
+    """Create a complex-script-safe PDF using Android TextView/HarfBuzz.
+
+    Android shapes each page with its native text stack first. The resulting
+    high-resolution PNG is embedded in a PDF page. This preserves the shaped
+    Indic appearance on Android; text in this PDF is not selectable/searchable.
+    Desktop and non-Android environments return False and use the vector-text
+    ReportLab fallback below.
+    """
+    try:
+        import jnius  # noqa: F401
+        from reportlab.lib.pagesizes import A4
+        from reportlab.pdfgen import canvas
+        from core.android_text_renderer import render_android_text_bitmap, split_markup_pages
+    except ImportError:
+        return False
+
+    from reportlab.lib.units import mm
+    from reportlab.lib.utils import ImageReader
+    import tempfile
+
+    page_width, page_height = A4
+    margin = 14 * mm
+    content_width = page_width - 2 * margin
+    content_height = page_height - 2 * margin
+    render_width = 1440
+    markup_lines = ["[b]JyotiSangam • Personal Forecast Report[/b]"]
+    for key, value in sorted((metadata or {}).items()):
+        markup_lines.append("[b]" + str(key) + ":[/b] " + str(value))
+    markup_lines.append("")
+    markup_lines.append(normalize_unicode(report_text))
+    pages = split_markup_pages("\n".join(markup_lines), max_chars=1800)
+
+    output_parent = os.path.dirname(os.path.abspath(output_path))
+    os.makedirs(output_parent, exist_ok=True)
+    pdf = canvas.Canvas(output_path, pagesize=A4, pageCompression=1)
+    with tempfile.TemporaryDirectory(prefix="jyotisangam-shaped-pdf-") as temp_dir:
+        for index, page_markup in enumerate(pages):
+            image_path = os.path.join(temp_dir, "shaped-page-" + str(index + 1) + ".png")
+            bitmap_height = render_android_text_bitmap(
+                page_markup, image_path, render_width, font_size_sp=22,
+                text_color="#17172B",
+            )
+            if not os.path.isfile(image_path) or bitmap_height <= 0:
+                raise RuntimeError("Android native Indic shaping did not produce a valid PDF page image.")
+            image_height = (float(bitmap_height) / render_width) * content_width
+            scale = min(1.0, content_height / image_height) if image_height else 1.0
+            draw_width = content_width * scale
+            draw_height = image_height * scale
+            x = (page_width - draw_width) / 2
+            y = page_height - margin - draw_height
+            pdf.drawImage(
+                ImageReader(image_path), x, y, width=draw_width, height=draw_height,
+                preserveAspectRatio=True, mask="auto",
+            )
+            pdf.showPage()
+    pdf.save()
+    return True
+
+
 def export_pdf(report_text, metadata, output_path, language="en"):
+    # Android TextView uses the platform's native HarfBuzz shaping stack.
+    # Prefer it for PDFs so Bengali conjuncts and Devanagari matras/reph are
+    # shaped before the page artwork is embedded.
+    if _export_android_shaped_pdf(report_text, metadata, output_path, language):
+        return output_path
+
     try:
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
