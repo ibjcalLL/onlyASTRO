@@ -89,7 +89,7 @@ def format_ashtakoota_summary(result, manglik=None, rajju=None, vedha=None, mahe
             "Selected convention: " + str(vedha.get("convention", "Not specified")),
             "Bride Nakshatra: " + str(vedha["bride_nakshatra"]),
             "Groom Nakshatra: " + str(vedha["groom_nakshatra"]),
-            "Vedha relation identified: " + ("Yes" if not vedha["vedha_present"] else "No"),
+            "Vedha relation identified: " + ("Yes" if vedha["vedha_present"] else "No"),
             "Obstructing relation: " + (str(relation) if relation else "None in the selected list"),
             "Traditional classification: " + str(vedha["interpretation"]),
             *("- " + str(item) for item in vedha.get("limitations", [])),
