@@ -16,20 +16,20 @@ JyotiSangam bundles Unicode fonts locally so text does not depend on fonts insta
 | Script / content | UI / display | Document / specialist |
 |---|---|---|
 | Bengali and Assamese | Hind Siliguri | Noto Sans Bengali |
-| Devanagari UI | Noto Sans Devanagari UI | Noto Sans Devanagari |
+| Devanagari UI | Noto Sans Devanagari UI | Noto Sans Devanagari; Mukta |
 | Sanskrit specialist text | Tiro Devanagari Sanskrit | Noto Serif Devanagari fallback |
-| Gujarati | Noto Sans Gujarati UI | Noto Sans Gujarati |
-| Gurmukhi | Noto Sans Gurmukhi UI | Noto Sans Gurmukhi |
+| Gujarati | Noto Sans Gujarati UI | Noto Sans Gujarati; Mukta Vaani |
+| Gurmukhi | Noto Sans Gurmukhi UI | Noto Sans Gurmukhi; Mukta Mahee |
 | Kannada | Noto Sans Kannada UI | Noto Sans Kannada |
 | Malayalam | Noto Sans Malayalam UI | Noto Sans Malayalam |
 | Meetei Mayek | Noto Sans Meetei Mayek | same |
 | Ol Chiki | Noto Sans Ol Chiki | same |
 | Odia | Noto Sans Oriya UI | Noto Sans Oriya |
-| Tamil | Noto Sans Tamil UI | Noto Sans Tamil |
+| Tamil | Noto Sans Tamil UI | Noto Sans Tamil; Mukta Malar |
 | Telugu | Noto Sans Telugu UI | Noto Sans Telugu |
 | Arabic-derived scripts | Noto Sans Arabic UI | Noto Sans Arabic |
 
-Bengali alternatives are bundled for future selection: Mukta and Baloo Da 2. Baloo Da 2 is a display face; use it for headings rather than dense mantra paragraphs.
+Bengali alternatives are bundled for future selection: Baloo Da 2 (display face; use for headings rather than dense mantra paragraphs). The Ek Type Mukta family is script-specific: Mukta for Devanagari, Mukta Vaani for Gujarati, Mukta Mahee for Gurmukhi and Mukta Malar for Tamil. Do not apply Devanagari Mukta to Bengali.
 
 ## Legacy font handling
 
