@@ -687,6 +687,43 @@ class JyotiSangamApp(App):
             self.birth_details_status.text = f"Birth details: {completed} of 4 completed • Still needed: {missing_text}"
             self.birth_details_status.color = (.90, .78, .55, 1)
 
+    def _save_report_language(self, _spinner, value):
+        """Persist the report-language preference and synchronize both selectors."""
+        language = value if value in ("English", "Bengali", "Hindi") else "English"
+        try:
+            self.config.set("preferences", "report_language", language)
+            self.config.write()
+            if hasattr(self, "settings_language_spinner") and self.settings_language_spinner.text != language:
+                self.settings_language_spinner.text = language
+        except Exception as exc:
+            if hasattr(self, "status"):
+                self.status.text = "Could not save language preference: " + str(exc)[:100]
+
+    def _clear_session_history_prompt(self, *_):
+        """Ask before clearing the in-memory report history."""
+        body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
+        body.add_widget(Label(text="Clear all reports stored in this session? This cannot be undone.",
+                              color=(.92,.94,1,1), halign="center", valign="middle"))
+        actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        popup = Popup(title="Clear session report history", content=body,
+                      size_hint=(.88, None), height=dp(190), auto_dismiss=True)
+        cancel = Button(text="Cancel", background_normal="", background_color=(.16,.17,.32,1))
+        clear = Button(text="Clear history", background_normal="", background_color=(.62,.24,.24,1))
+        cancel.bind(on_press=popup.dismiss)
+        clear.bind(on_press=lambda *_: (self._clear_session_history(), popup.dismiss()))
+        actions.add_widget(cancel)
+        actions.add_widget(clear)
+        body.add_widget(actions)
+        popup.open()
+
+    def _clear_session_history(self):
+        """Clear only in-memory reports; no persistent report files are touched."""
+        self.report_history = []
+        if hasattr(self, "history_output"):
+            self.history_output.text = "No reports are stored in this session."
+        if hasattr(self, "status"):
+            self.status.text = "Session report history cleared."
+
     def _switch_screen(self, name, *_):
         self._update_birth_details_status()
         if name != "report":
@@ -762,6 +799,38 @@ class JyotiSangamApp(App):
             card.add_widget(body)
             card.bind(minimum_height=card.setter("height"))
             card.height=dp(118)
+        if name == "settings":
+            settings_card = self._make_card(content, color=(.10,.09,.21,1))
+            settings_card.add_widget(Label(
+                text="[b][color=F5D88B]DEFAULT REPORT LANGUAGE[/color][/b]",
+                markup=True, size_hint_y=None, height=dp(28), halign="left"))
+            settings_card.add_widget(Label(
+                text="Choose the language preselected whenever you open the report workflow. The choice is saved on this device.",
+                color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
+                height=dp(46), halign="left", valign="middle"))
+            self.settings_language_spinner = Spinner(
+                text=getattr(self, "_saved_report_language", "English"),
+                values=("English", "Bengali", "Hindi"), size_hint_y=None,
+                height=dp(44), background_normal="",
+                background_color=(.16,.17,.32,1), color=(1,1,1,1))
+            self.settings_language_spinner.bind(text=self._save_report_language)
+            settings_card.add_widget(self.settings_language_spinner)
+            settings_card.height = dp(150)
+            privacy_card = self._make_card(content, color=(.10,.09,.21,1))
+            privacy_card.add_widget(Label(
+                text="[b][color=F5D88B]SESSION PRIVACY[/color][/b]",
+                markup=True, size_hint_y=None, height=dp(28), halign="left"))
+            privacy_card.add_widget(Label(
+                text="Reports are held in memory for the current app session. Clear the session history below; closing the app also clears it.",
+                color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
+                height=dp(52), halign="left", valign="middle"))
+            clear_history = Button(text="Clear session report history",
+                                   size_hint_y=None, height=dp(46),
+                                   background_normal="", background_color=(.52,.22,.24,1),
+                                   color=(1,1,1,1), bold=True)
+            clear_history.bind(on_press=self._clear_session_history_prompt)
+            privacy_card.add_widget(clear_history)
+            privacy_card.height = dp(150)
         if name == "palm_observations":
             from core.comparative_readings import PALM_FEATURES
             self.palm_fields = {"left": {}, "right": {}}
@@ -1156,6 +1225,9 @@ class JyotiSangamApp(App):
 
     def build(self):
         self.title="JyotiSangam"
+        self.config.setdefaults("preferences", {"report_language": "English"})
+        saved_language = self.config.get("preferences", "report_language")
+        self._saved_report_language = saved_language if saved_language in ("English", "Bengali", "Hindi") else "English"
         self.report_text=""
         self.report_history=[]
         self.last_report_metadata={}
@@ -1346,11 +1418,12 @@ class JyotiSangamApp(App):
         report_setup.add_widget(self.forecast_panel)
         self._update_report_mode(self.report_mode, self.report_mode.selected_value)
         report_setup.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(26),halign="center"))
-        self.lang=Spinner(text="English",values=("English","Bengali","Hindi"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_name="JyotiLatin")
+        self.lang=Spinner(text=self._saved_report_language,values=("English","Bengali","Hindi"),size_hint_y=None,height=dp(42),background_normal="",background_color=(.48,.34,.20,1),color=(1,1,1,1),font_name="JyotiLatin")
         self.lang_script_preview=Image(source="",size_hint=(None,1),width=dp(72),allow_stretch=True,keep_ratio=True)
         language_row=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(42),spacing=dp(6))
         language_row.add_widget(self.lang); language_row.add_widget(self.lang_script_preview)
         self.lang.bind(text=self._update_language_spinner_font)
+        self.lang.bind(text=self._save_report_language)
         report_setup.add_widget(language_row)
         self._update_language_spinner_font(self.lang,self.lang.text)
         self.generate_btn=Button(text="Generate Prediction Report",size_hint_y=None,height=dp(48),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="13sp")
