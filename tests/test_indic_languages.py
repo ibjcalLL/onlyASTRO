@@ -1,7 +1,7 @@
 """Tests for the 22-language Unicode and Indic script registry."""
 import unittest
 
-from core.indic_languages import LANGUAGES, FONT_FILES, detect_scripts, font_for_text
+from core.indic_languages import LANGUAGES, FONT_FILES, detect_scripts, font_for_text, script_runs
 
 
 class IndicLanguageRegistryTests(unittest.TestCase):
@@ -38,6 +38,13 @@ class IndicLanguageRegistryTests(unittest.TestCase):
 
     def test_plain_latin_uses_noto_sans(self):
         self.assertEqual(font_for_text("JyotiSangam"), FONT_FILES["Latin"])
+
+    def test_script_runs_keep_combining_marks_with_their_script(self):
+        text = "বাংলা संस्कृत"
+        runs = script_runs(text)
+        self.assertEqual([item[2] for item in runs], ["Bengali", "Devanagari"])
+        self.assertEqual(text[runs[0][0]:runs[0][1]], "বাংলা")
+        self.assertEqual(text[runs[1][0]:runs[1][1]], "संस्कृत")
 
 
 if __name__ == "__main__":
