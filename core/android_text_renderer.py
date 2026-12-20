@@ -9,7 +9,7 @@ import os
 import re
 import unicodedata
 
-from core.indic_languages import SCRIPT_RANGES, font_for_text
+from core.indic_languages import SCRIPT_RANGES, font_for_text\nfrom core.unicode_text import normalize_unicode
 
 
 SCRIPT_LOCALES = {
@@ -38,7 +38,7 @@ def _script_for_char(char):
 
 def script_font_runs(value, font_overrides=None):
     """Return (UTF-16 start, end, font filename, locale) for each script run."""
-    source = unicodedata.normalize("NFC", str(value or ""))
+    source = normalize_unicode(value)
     targets = [_script_for_char(char) for char in source]
 
     # Keep Unicode combining marks and shaping joiners inside the surrounding
@@ -166,7 +166,7 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     width = max(160, int(width_px))
     activity = PythonActivity.mActivity
     view = TextView(activity)
-    source = unicodedata.normalize("NFC", str(markup_text or ""))
+    source = normalize_unicode(markup_text)
     parsed = Html.fromHtml(kivy_markup_to_html(source), Html.FROM_HTML_MODE_LEGACY)
     styled = SpannableStringBuilder(parsed)
 
