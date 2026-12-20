@@ -651,7 +651,7 @@ class JyotiSangamApp(App):
         panel.add_widget(intro)
 
         table_scroll = ScrollView(do_scroll_y=True, do_scroll_x=True,
-                                  size_hint_y=None, height=dp(470), bar_width=dp(4))
+                                  size_hint_y=1, bar_width=dp(4))
         table = GridLayout(cols=3, size_hint=(None,None), width=dp(690),
                            spacing=dp(1), padding=dp(1),
                            row_default_height=dp(92), row_force_default=False)
