@@ -18,16 +18,21 @@ COMPONENTS = {
 }
 
 
-def assemble_kala_bala_calculations(calculations, *, require_provenance=False):
-    """Validate a subset of factor calculator outputs and report completeness.
+def assemble_kala_bala_calculations(
+    calculations, *, require_provenance=False, require_factor_bounds=False
+):
+    """Validate supplied factor outputs and report completeness.
 
-    calculations maps factor names to calculator result dictionaries. This
-    function does not invent missing values or treat absent factors as zero.
+    Strict factor bounds require each individual factor value to be in the
+    classical 0..60 virupa interval. This is an input-range gate, not proof
+    that the caller used a correct traditional formula.
     """
     if not isinstance(calculations, dict):
         raise TypeError("calculations must be a mapping.")
     if not isinstance(require_provenance, bool):
         raise TypeError("require_provenance must be a boolean.")
+    if not isinstance(require_factor_bounds, bool):
+        raise TypeError("require_factor_bounds must be a boolean.")
     extra = set(calculations) - set(FACTORS)
     if extra:
         raise ValueError("unsupported Kala Bala factors: " + ", ".join(sorted(extra)))
@@ -49,6 +54,16 @@ def assemble_kala_bala_calculations(calculations, *, require_provenance=False):
             missing_metadata = [key for key in ("formula_id", "source_reference", "input_provenance") if not item[key]]
             if missing_metadata:
                 raise ValueError(f"{factor} is missing required provenance: " + ", ".join(missing_metadata))
+        if require_factor_bounds:
+            invalid_planets = [
+                planet for planet, value in item["values"].items()
+                if value < 0 or value > 60
+            ]
+            if invalid_planets:
+                raise ValueError(
+                    f"{factor} values must be within 0..60 virupas for: "
+                    + ", ".join(invalid_planets)
+                )
         extracted[factor] = item["values"]
         provenance[factor] = {
             "formula_id": item["formula_id"],
