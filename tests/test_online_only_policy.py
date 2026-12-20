@@ -20,6 +20,19 @@ class OnlineLocationPolicyTests(unittest.TestCase):
         resolver = places.split("def resolve_birthplace(", 1)[1]
         self.assertIn("return geocode(place)", resolver)
 
+    def test_birthplace_dropdown_is_default_and_location_is_user_initiated_gps_only(self):
+        app = (ROOT / "main.py").read_text(encoding="utf-8")
+        spec = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
+        self.assertIn('self.birthplace_state = Spinner(', app)
+        self.assertIn('self.birthplace_district = Spinner(', app)
+        self.assertIn('self.birthplace_locality = Spinner(', app)
+        self.assertIn('Clock.schedule_once(self._load_birthplace_states, 0)', app)
+        self.assertIn('Verify Birthplace Online (Optional)', app)
+        self.assertIn('self.current_location_btn.bind(on_press=self.use_current_location)', app)
+        self.assertIn('providers = ("gps",) if manager.isProviderEnabled("gps") else ()', app)
+        self.assertNotIn('ACCESS_COARSE_LOCATION', app + spec)
+        self.assertNotIn('provider in ("gps", "network")', app)
+
     def test_report_scope_options_are_explicit_and_wired(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         for label in (
