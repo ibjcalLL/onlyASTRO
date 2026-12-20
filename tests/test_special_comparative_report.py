@@ -71,6 +71,33 @@ class SpecialComparativeReportTests(unittest.TestCase):
         self.assertLess(report.index("Bengali:"), report.index("English Roman transliteration:"))
         self.assertLess(report.index("English Roman transliteration:"), report.index("Hindi Script (Devanagari):"))
 
+    def test_numerology_and_palmistry_guidance_are_included_without_invented_rituals(self):
+        report = build_special_comparative_report(
+            self.chart, self.numerology, self.palms, self.remedies, "en"
+        )
+        self.assertIn("NUMEROLOGY-LINKED DEVOTIONAL GUIDANCE", report)
+        self.assertIn("PALM-OBSERVATION PRACTICAL GUIDANCE", report)
+        self.assertIn("Traditional graha link: Jupiter", report)
+        self.assertIn("No universal ritual remedy is assigned to palm features", report)
+
+    def test_dated_dasha_timeline_is_summarized_not_dumped_into_table(self):
+        self.chart["systems"]["Vimshottari Dasha"]["timeline"] = {
+            "active_mahadasha": {
+                "lord": "Saturn", "start_utc": "2020-01-01T00:00:00+00:00",
+                "end_utc": "2039-01-01T00:00:00+00:00"
+            },
+            "active_antardasha": {
+                "lord": "Mercury", "start_utc": "2024-01-01T00:00:00+00:00",
+                "end_utc": "2027-01-01T00:00:00+00:00"
+            },
+        }
+        report = build_special_comparative_report(
+            self.chart, self.numerology, self.palms, self.remedies, "en"
+        )
+        self.assertIn("Current Vimshottari Mahadasha: Saturn", report)
+        self.assertIn("Current Antardasha: Mercury", report)
+        self.assertNotIn("antardashas:", report)
+
     def test_partial_inputs_do_not_crash(self):
         report = build_special_comparative_report(
             {}, {}, {"left": {}, "right": {}}, [], "bn"
