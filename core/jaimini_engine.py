@@ -238,7 +238,9 @@ def arudha_padas(planetary_longitudes, *, sign_lords=None):
 
 def calculate_jaimini_layer(positions, ascendant_longitude, *, dasha_start_date=None):
     """Build the integrated Jaimini calculation layer with explicit conventions."""
-    karakas = chara_karakas(positions, include_rahu=("Rahu" in positions))
+    karakas_7 = chara_karakas(positions, include_rahu=False)
+    karakas_8 = chara_karakas(positions, include_rahu=True) if "Rahu" in positions else None
+    karakas = karakas_8 if karakas_8 is not None else karakas_7
     arudhas = arudha_padas(positions)
     ascendant_sign = sign_index(ascendant_longitude)
     aspects = {
@@ -248,9 +250,12 @@ def calculate_jaimini_layer(positions, ascendant_longitude, *, dasha_start_date=
     return {
         "system": "Jaimini",
         "chara_karakas": karakas,
+        "chara_karakas_7": karakas_7,
+        "chara_karakas_8": karakas_8,
         "arudha_padas": arudhas,
         "ascendant_sign": SIGNS[ascendant_sign],
         "sign_aspects": aspects,
+        "rashi_aspects": aspects,
         "argala": argala_from_sign(positions, ascendant_sign),
         "chara_dasha": chara_dasha_sequence(
             ascendant_longitude, positions, start_date=dasha_start_date
