@@ -26,7 +26,8 @@ from kivy.uix.popup import Popup
 from core.astro_engine import calculate_chart, synthesize, remedies
 from core.places import local_to_utc, resolve_birthplace
 from core.report_policy import missing_report_fields
-from core.script_fonts import apply_script_fonts\nfrom core.unicode_text import normalize_unicode
+from core.script_fonts import apply_script_fonts
+from core.unicode_text import normalize_unicode
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
 from core.forecast_engine import build_future_forecast

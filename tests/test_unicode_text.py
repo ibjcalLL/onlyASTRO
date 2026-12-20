@@ -31,7 +31,7 @@ class UnicodeTextPipelineTests(unittest.TestCase):
             encode_utf8("\ud800")
 
     def test_utf8_bom_is_removed_only_at_decode_boundary(self):
-        self.assertEqual(decode_utf8(b"\xef\xbb\xbfবাংলা"), "বাংলা")
+        self.assertEqual(decode_utf8(b"\xef\xbb\xbf" + "বাংলা".encode("utf-8")), "বাংলা")
         self.assertEqual(encode_utf8("বাংলা"), "বাংলা".encode("utf-8"))
 
     def test_canonically_equivalent_bengali_and_devanagari_are_nfc(self):
