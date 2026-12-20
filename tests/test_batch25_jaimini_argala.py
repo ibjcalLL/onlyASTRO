@@ -3,7 +3,7 @@ from core.jaimini_engine import argala_from_sign
 
 
 def test_argala_reports_intervention_and_obstruction_occupancy():
-    positions = {"Sun": 30.0, "Moon": 90.0, "Mars": 330.0}
+    positions = {"Sun": 30.0, "Moon": 90.0, "Mars": 300.0}
     rows = argala_from_sign(positions, 0)
     assert len(rows) == 4
     assert rows[0]["argala_sign"] == "Taurus"
