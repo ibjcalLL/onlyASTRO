@@ -118,3 +118,19 @@ class SpecialComparativeReportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_report_starts_with_four_domain_coverage_snapshot(self):
+        report = build_special_comparative_report(self.chart, self.numerology, self.palms, [], "en")
+        heading = "REPORT EVIDENCE COVERAGE AT A GLANCE"
+        self.assertIn(heading, report)
+        self.assertLess(report.index(heading), report.index("ASTROLOGY — METHOD-BY-METHOD COMPARISON"))
+        for domain in ("Astronomy", "Astrology", "Numerology", "Palmistry"):
+            self.assertIn(domain + ": available", report)
+
+    def test_bengali_and_hindi_coverage_snapshot_is_localized(self):
+        bn = build_special_comparative_report({}, {}, {}, [], "bn")
+        hi = build_special_comparative_report({}, {}, {}, [], "hi")
+        self.assertIn("প্রতিবেদনের প্রমাণের পরিধি এক নজরে", bn)
+        self.assertIn("জ্যোতির্বিজ্ঞান: অনুপস্থিত", bn)
+        self.assertIn("रिपोर्ट साक्ष्य कवरेज एक नज़र में", hi)
+        self.assertIn("खगोल विज्ञान: अनुपलब्ध", hi)
