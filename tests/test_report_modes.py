@@ -40,14 +40,14 @@ class ReportModeTests(unittest.TestCase):
     def test_numerology_only_report_does_not_need_palm_data(self):
         report = build_numerology_report(self.numerology, "bn")
         self.assertIn("বিস্তারিত সংখ্যাতত্ত্ব প্রতিবেদন", report)
-        self.assertIn("Life Path", report)
+        self.assertIn("জীবনপথ সংখ্যা", report)
 
     def test_palmistry_only_report_is_bilingual_and_hand_specific(self):
         report = build_palmistry_report(self.palms, "hi")
         self.assertIn("विस्तृत हस्तरेखा रिपोर्ट", report)
         self.assertIn("बायाँ हाथ", report)
         self.assertIn("दायाँ हाथ", report)
-        self.assertIn("Life Line", report)
+        self.assertIn("जीवन रेखा", report)
 
     def test_all_three_languages_are_supported(self):
         for language in ("en", "bn", "hi"):
