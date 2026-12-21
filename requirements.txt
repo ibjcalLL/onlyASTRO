@@ -9,3 +9,5 @@ timezonefinder==4.4.1
 astronomy-engine==2.1.19
 Pillow==13.0.0
 indic-transliteration==2.3.117
+# Required at runtime by indic-transliteration.sanscript.
+regex
