@@ -51,7 +51,7 @@ def _role(script, char):
     code = ord(char)
     if code == VIRAMA[script]:
         return "virama"
-    if unicodedata.category(char) == "Mn":
+    if unicodedata.category(char) in ("Mn", "Mc"):
         if script == "Bengali" and code in (0x09BF, 0x09C7, 0x09C8):
             return "prebase_or_split_vowel_sign"
         if script == "Devanagari" and code in (0x093F,):
