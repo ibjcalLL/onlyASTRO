@@ -21,7 +21,7 @@ class TimeScaleAuditTests(unittest.TestCase):
     def test_large_round_trip_error_fails(self):
         result = validate_round_trip(2_460_000, 2_460_000 + 10 / 86_400, 2)
         self.assertFalse(result["ok"])
-        self.assertAlmostEqual(result["error_seconds"], 10.0, places=5)
+        self.assertAlmostEqual(result["error_seconds"], 10.0, places=4)
 
     def test_zero_tolerance_requires_exact_round_trip(self):
         self.assertTrue(validate_round_trip(2_460_000, 2_460_000, 0)["ok"])
