@@ -318,12 +318,8 @@ class BirthplaceSelector(Button):
                 return candidate
             if not raw_lat or not raw_lon:
                 raise ValueError("Enter both latitude and longitude, or leave both empty.")
-            try:
-                lat, lon = float(raw_lat), float(raw_lon)
-            except (TypeError, ValueError) as exc:
-                raise ValueError("Latitude and longitude must be valid numbers.") from exc
-            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-                raise ValueError("Latitude must be -90 to 90 and longitude -180 to 180.")
+            from core.places import validate_birthplace_coordinates
+            lat, lon = validate_birthplace_coordinates(raw_lat, raw_lon)
             return dict(candidate, lat=lat, lon=lon, category="manual_coordinate_override",
                         type="User-confirmed exact birthplace coordinates")
 
