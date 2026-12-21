@@ -700,6 +700,40 @@ class JyotiSangamApp(App):
             )
             self.birth_details_status.color = (.90, .78, .55, 1)
 
+    def _clear_birth_details_prompt(self, *_):
+        """Confirm clearing only the shared Home birth-profile fields."""
+        body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
+        body.add_widget(Label(
+            text="Clear the shared name, birth date, birth time and birthplace from Home? Saved reports and exported PDFs will not be changed.",
+            color=(.92,.94,1,1), halign="center", valign="middle"))
+        actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        popup = Popup(title="Clear shared birth details", content=body,
+                      size_hint=(.90, None), height=dp(210), auto_dismiss=True)
+        cancel = Button(text="Cancel", background_normal="", background_color=(.16,.17,.32,1))
+        clear = Button(text="Clear details", background_normal="", background_color=(.62,.24,.24,1))
+        cancel.bind(on_press=popup.dismiss)
+        clear.bind(on_press=lambda *_: (self._clear_birth_details(), popup.dismiss()))
+        actions.add_widget(cancel)
+        actions.add_widget(clear)
+        body.add_widget(actions)
+        popup.open()
+
+    def _clear_birth_details(self):
+        """Clear only the shared Home birth fields and invalidate place verification."""
+        for key in ("name", "place"):
+            field = self.fields.get(key)
+            if field is not None:
+                field.text = ""
+        for key, placeholder in (("date", "Choose date    ▾"), ("time", "Choose time    ▾")):
+            field = self.fields.get(key)
+            if field is not None:
+                field.value = ""
+                field.text = placeholder
+        self._birthplace_verified = None
+        self._update_birth_details_status()
+        if hasattr(self, "status"):
+            self.status.text = "Shared birth details cleared. Saved reports and exported PDFs were not changed."
+
     def _save_report_language(self, _spinner, value):
         """Persist the report-language preference and synchronize both selectors."""
         language = value if value in ("English", "Bengali", "Hindi") else "English"
@@ -1795,7 +1829,14 @@ class JyotiSangamApp(App):
         self.birth_details_status = Label(text="Birth details: 0 of 4 required fields completed.", color=(.78,.84,.94,1), font_size="11sp", size_hint_y=None, height=dp(30), halign="center", valign="middle")
         home_actions.add_widget(self.birth_details_status)
         home_actions.add_widget(kundali_button); home_actions.add_widget(report_button)
-        home_actions.height = dp(174)
+        clear_birth_details = Button(
+            text="Clear shared birth details",
+            size_hint_y=None, height=dp(40), background_normal="",
+            background_color=(.28,.20,.25,1), color=(.95,.88,.90,1),
+            font_size="11sp")
+        clear_birth_details.bind(on_press=self._clear_birth_details_prompt)
+        home_actions.add_widget(clear_birth_details)
+        home_actions.height = dp(218)
 
         # Give the Home dashboard a complete, discoverable launch point for
         # every approved workspace; the top navigation remains available too.
