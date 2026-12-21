@@ -221,6 +221,23 @@ class IntegratedComparisonTests(unittest.TestCase):
         self.assertEqual(set(communication["domains"]), {"Numerology", "Palmistry"})
 
 
+    def test_integrated_evidence_labels_and_rules_are_localized(self):
+        from core.unified_reading import build_unified_section
+        chart = {"strength_rows": [{"planet": "Mercury", "score": 2}]}
+        numerology = {"Pythagorean": {"life_path": 5}}
+        palms = {"left": {"head_line": "straight"}, "right": {}}
+        en = build_unified_section(chart, numerology, palms, [], "en")
+        bn = build_unified_section(chart, numerology, palms, [], "bn")
+        hi = build_unified_section(chart, numerology, palms, [], "hi")
+        self.assertIn("Astronomy: no usable input", en)
+        self.assertIn("खगोल विज्ञान: उपयोगी इनपुट उपलब्ध नहीं", hi)
+        self.assertIn("জ্যোতির্বিজ্ঞান: ব্যবহারযোগ্য তথ্য নেই", bn)
+        self.assertIn("अंतर-परंपरा सहमति", hi)
+        self.assertIn("আন্তঃপদ্ধতিগত মিল", bn)
+        self.assertNotIn("no usable input", bn)
+        self.assertNotIn("no usable input", hi)
+
+
     def test_cross_domain_tension_is_auditable_without_calling_it_contradiction(self):
         from core.integrated_engine import build_integrated_comparison
         result = build_integrated_comparison(
