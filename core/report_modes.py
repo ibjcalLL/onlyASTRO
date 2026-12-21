@@ -70,6 +70,26 @@ def _localized_palm_text(value, lang):
     return _PALM_TEXT.get(str(value), {}).get(lang, value)
 
 
+_PHOTO_STATUS = {
+    "balanced": {"bn": "ভারসাম্যপূর্ণ", "hi": "संतुलित"},
+    "too_dark": {"bn": "অতিরিক্ত অন্ধকার", "hi": "बहुत अँधेरा"},
+    "too_bright": {"bn": "অতিরিক্ত উজ্জ্বল", "hi": "बहुत अधिक उज्ज्वल"},
+    "usable": {"bn": "ব্যবহারযোগ্য", "hi": "उपयोग योग्य"},
+    "soft_or_low_detail": {"bn": "অস্পষ্ট বা কম-বিস্তারিত", "hi": "धुंधला या कम विवरण"},
+    "high": {"bn": "উচ্চ", "hi": "उच्च"},
+    "moderate": {"bn": "মাঝারি", "hi": "मध्यम"},
+    "low": {"bn": "কম", "hi": "कम"},
+    "candidate crease-like regions only; no named palm-line recognition or fate inference": {
+        "bn": "শুধু ভাঁজের মতো সম্ভাব্য অঞ্চল; নির্দিষ্ট হস্তরেখা শনাক্তকরণ বা ভাগ্য-অনুমান করা হয় না",
+        "hi": "केवल संभावित रेखानुमा क्षेत्र; किसी नामित हस्तरेखा की पहचान या भाग्य का अनुमान नहीं",
+    },
+}
+
+
+def _localized_photo_value(value, lang):
+    return _PHOTO_STATUS.get(str(value), {}).get(lang, value)
+
+
 def _localized_planet(value, lang):
     names = {
         "Sun": {"bn": "সূর্য", "hi": "सूर्य"},
@@ -134,6 +154,10 @@ def build_astro_bullet(kind, row, lang):
 
 
 def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
+    lang = _language(lang)
+    numerology = numerology if isinstance(numerology, dict) else {}
+    palms = palms if isinstance(palms, dict) else {}
+    remedies = remedies if isinstance(remedies, (list, tuple)) else []
     labels = {
         "en": ("OVERALL LIFE OUTLOOK", "Supportive themes", "Areas for mindful effort",
                "Numerology highlights", "Palmistry observations", "Traditional remedies",
@@ -164,6 +188,8 @@ def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
     lines.extend(["", "[b]" + numbers + "[/b]"])
     if numerology:
         for method, values in numerology.items():
+            if not isinstance(values, dict):
+                continue
             chosen = {k: v for k, v in values.items()
                       if k in ("life_path", "birth_number", "moolank", "bhagyank", "personal_year")}
             if chosen:
@@ -191,6 +217,8 @@ def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
 
 
 def build_numerology_report(numerology, lang="en"):
+    lang = _language(lang)
+    numerology = numerology if isinstance(numerology, dict) else {}
     headings = {"en":"DETAILED NUMEROLOGY REPORT","bn":"বিস্তারিত সংখ্যাতত্ত্ব প্রতিবেদন",
                 "hi":"विस्तृत अंक ज्योतिष रिपोर्ट"}
     if not numerology:
@@ -236,7 +264,7 @@ def build_palmistry_report(palms, lang="en", photo_paths=None):
         count = 0
         for key, value in observations.items():
             if value not in ("not_observed","not_assessed","unclear",None,"",[]):
-                lines.append("• " + key.replace("_"," ").title() + ": " + str(value))
+                lines.append("• " + _display_label(key, lang) + ": " + str(value))
                 count += 1
         if not count:
             lines.append("• " + {"en":"No clear observation entered.",
@@ -255,8 +283,10 @@ def build_palmistry_report(palms, lang="en", photo_paths=None):
             exposure = {"en": " exposure; ", "bn": " এক্সপোজার; ", "hi": " एक्सपोज़र; "}[lang]
             contrast = {"en": " contrast.", "bn": " কনট্রাস্ট।", "hi": " कॉन्ट्रास्ट।"}[lang]
             scope_label = {"en": "Image analysis scope: ", "bn": "ছবি বিশ্লেষণের সীমা: ", "hi": "छवि विश्लेषण का दायरा: "}[lang]
-            lines.append(photo_label + quality["exposure"] + exposure + quality["sharpness"] + "; " + quality["contrast"] + contrast)
-            lines.append(scope_label + quality["recognition_scope"] + ".")
+            lines.append(photo_label + str(_localized_photo_value(quality["exposure"], lang)) + exposure +
+                         str(_localized_photo_value(quality["sharpness"], lang)) + "; " +
+                         str(_localized_photo_value(quality["contrast"], lang)) + contrast)
+            lines.append(scope_label + str(_localized_photo_value(quality["recognition_scope"], lang)) + ".")
     school_heading = {"en": "SCHOOL-SPECIFIC INTERPRETIVE LENSES",
         "bn": "পদ্ধতিভিত্তিক ব্যাখ্যার দৃষ্টিভঙ্গি", "hi": "पद्धति-विशिष्ट व्याख्यात्मक दृष्टिकोण"}[lang]
     lines.extend(["", "[b]" + school_heading + "[/b]"])
