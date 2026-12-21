@@ -237,3 +237,94 @@ def validate_pdf_artifact(output_path):
         "visual_review_required": True,
         "text_extraction_review_required": True,
     }
+
+
+def _validate_text_export_inputs(report_text, metadata, output_path, language):
+    if not isinstance(report_text, str):
+        raise TypeError("Report content must be text.")
+    if metadata is not None and not isinstance(metadata, dict):
+        raise TypeError("Report metadata must be a mapping.")
+    if not isinstance(output_path, (str, os.PathLike)) or not str(output_path).strip():
+        raise ValueError("A non-empty export output path is required.")
+    if not isinstance(language, str) or not language.strip():
+        raise ValueError("A report language code is required.")
+    return _safe_export_metadata(metadata), language if language in ("en", "bn", "hi") else "en"
+
+
+def export_txt(report_text, metadata, output_path, language="en"):
+    """Atomically export a readable UTF-8 TXT report with scalar metadata."""
+    from core.report_export_lifecycle import staged_output_path
+
+    clean_metadata, _language = _validate_text_export_inputs(
+        report_text, metadata, output_path, language
+    )
+    body = plain_report(report_text)
+    title = clean_metadata.get("title") or "JyotiSangam Personal Forecast Report"
+    header = [title]
+    for key, value in sorted(clean_metadata.items()):
+        if key != "title":
+            header.append(str(key) + ": " + str(value))
+    content = "\n".join(header) + "\n\n" + body
+    with staged_output_path(output_path, suffix=".txt") as temporary:
+        with open(temporary, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(normalize_unicode(content))
+    return os.fspath(output_path)
+
+
+def export_docx(report_text, metadata, output_path, language="en"):
+    """Atomically export a Unicode DOCX using the minimal Open XML package.
+
+    Uses only Python's standard library so the Android build does not need
+    native lxml/python-docx wheels. Each report line becomes a Word paragraph;
+    text and numeric values remain unchanged after presentation-tag cleanup.
+    """
+    import zipfile
+    from core.report_export_lifecycle import staged_output_path
+
+    clean_metadata, _language = _validate_text_export_inputs(
+        report_text, metadata, output_path, language
+    )
+    paragraphs = []
+    title = clean_metadata.get("title") or "JyotiSangam Personal Forecast Report"
+    paragraphs.append("<w:p><w:pPr><w:pStyle w:val=\\"Title\\"/></w:pPr><w:r><w:t xml:space=\\"preserve\\">" + html_escape(title) + "</w:t></w:r></w:p>")
+    for key, value in sorted(clean_metadata.items()):
+        if key == "title":
+            continue
+        text = str(key) + ": " + str(value)
+        paragraphs.append("<w:p><w:r><w:t xml:space=\\"preserve\\">" + html_escape(text) + "</w:t></w:r></w:p>")
+    paragraphs.append("<w:p/>")
+    for line in plain_report(report_text).splitlines():
+        if line:
+            paragraphs.append("<w:p><w:r><w:t xml:space=\\"preserve\\">" + html_escape(line) + "</w:t></w:r></w:p>")
+        else:
+            paragraphs.append("<w:p/>")
+    document_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body>' + "".join(paragraphs) +
+        '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
+        '<w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" '
+        'w:header="425" w:footer="425" w:gutter="0"/></w:sectPr>'
+        '</w:body></w:document>'
+    )
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/word/document.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+        '</Types>'
+    )
+    relationships = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+        '</Relationships>'
+    )
+    with staged_output_path(output_path, suffix=".docx") as temporary:
+        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("[Content_Types].xml", content_types)
+            archive.writestr("_rels/.rels", relationships)
+            archive.writestr("word/document.xml", document_xml)
+    return os.fspath(output_path)
