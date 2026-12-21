@@ -24,7 +24,7 @@ def test_settings_language_selector_synchronizes_with_report_language():
 def test_session_history_clear_requires_confirmation_and_only_clears_memory():
     text = source()
     assert 'def _clear_session_history_prompt(self, *_):' in text
-    assert 'Clear all reports stored in this session?' in text
+    assert 'Clear all saved reports stored on this device?' in text
     assert 'def _clear_session_history(self):' in text
     assert 'self.report_history = []' in text
     assert 'self.history_output.text = "No saved reports are stored on this device."' in text
@@ -34,7 +34,7 @@ def test_settings_controls_are_inside_existing_settings_dashboard():
     text = source()
     settings = text.split('if name == "settings":', 1)[1].split('if name == "palm_observations":', 1)[0]
     assert 'DEFAULT REPORT LANGUAGE' in settings
-    assert 'Clear session report history' in settings
+    assert 'Clear local report history' in settings
     assert 'self._clear_session_history_prompt' in settings
 
 
