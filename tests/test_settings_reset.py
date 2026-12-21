@@ -17,7 +17,7 @@ def test_settings_reset_does_not_clear_reports_or_exported_files():
     assert "report_history" not in reset
     assert "os.remove" not in reset
     assert "shutil.rmtree" not in reset
-    assert "Restore default settings" in source
+    assert "Restore default report language" in source
     assert "reset_preferences.bind(on_press=self._reset_preferences_prompt)" in source
 
 
