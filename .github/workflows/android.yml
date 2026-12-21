@@ -333,6 +333,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: JyotiSangam-debug-apk
-          path: bin/*.apk
+          path: |
+            bin/*.apk
+            bin/SHA256SUMS.txt
+            bin/APK_PERMISSIONS.txt
+            bin/APK_MANIFEST_AUDIT.txt
           if-no-files-found: error
           retention-days: 14

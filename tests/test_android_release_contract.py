@@ -51,3 +51,13 @@ def test_apk_build_uses_dedicated_kundali_and_report_workflow_tests():
     ):
         assert (ROOT / "tests" / test_file).is_file()
     assert 'text="GENERATE KUNDALI"' in (ROOT / "main.py").read_text(encoding="utf-8")
+
+def test_release_artifact_includes_apk_verification_receipts():
+    artifact = WORKFLOW.split("name: JyotiSangam-debug-apk", 1)[1]
+    for receipt in (
+        "bin/*.apk",
+        "bin/SHA256SUMS.txt",
+        "bin/APK_PERMISSIONS.txt",
+        "bin/APK_MANIFEST_AUDIT.txt",
+    ):
+        assert receipt in artifact
