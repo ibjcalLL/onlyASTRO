@@ -69,5 +69,5 @@ def test_integrated_evidence_labels_and_manual_observation_values_are_preserved(
     hindi = localize_report_output(source, "hi")
     assert "বৈদিক নিরয়ণ" in bengali and "বৃহস্পতি" in bengali
     assert "वैदिक निरयण" in hindi and "बृहस्पति" in hindi
-    assert "Aries" in bengali and "Cancer" in hindi
+    assert "মেষ" in bengali and "कर्क" in hindi
     assert "long" in bengali and "long" in hindi
