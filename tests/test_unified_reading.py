@@ -161,7 +161,7 @@ class IntegratedComparisonTests(unittest.TestCase):
         self.assertEqual(result["available_domains"], 0)
         self.assertEqual(result["shared_themes"], [])
         self.assertIn("0/4", result["coverage"])
-        self.assertIn("3/3 interpretive traditions", result["tradition_coverage"])
+        self.assertIn("0/3 interpretive traditions", result["tradition_coverage"])
 
     def test_report_contains_auditable_integrated_section(self):
         from core.unified_reading import build_unified_section
