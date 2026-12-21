@@ -53,7 +53,9 @@ def calculate_cheshta_bala(
     mean = _degrees(mean_longitude, "mean_longitude")
     true = _degrees(true_longitude, "true_longitude")
     apogee = _degrees(shighrocca_longitude, "shighrocca_longitude")
-    midpoint = ((mean + true) / 2.0) % 360.0
+    # Longitudes are circular coordinates: use the midpoint along the shortest signed arc.
+    delta = (true - mean + 180.0) % 360.0 - 180.0
+    midpoint = (mean + delta / 2.0) % 360.0
     directed = (apogee - midpoint) % 360.0
     kendra = min(directed, 360.0 - directed)
     return {
