@@ -8,14 +8,14 @@ def test_android_history_is_encrypted_and_round_trips(tmp_path, monkeypatch):
     key = b"test-only-secret"
     monkeypatch.setattr(store, "_is_android", lambda: True)
     monkeypatch.setattr("core.android_keystore.encrypt",
-        lambda raw: b"JSGH1\\n" + bytes(a ^ key[i % len(key)] for i, a in enumerate(raw)))
+        lambda raw: b"JSGH1\n" + bytes(a ^ key[i % len(key)] for i, a in enumerate(raw)))
     monkeypatch.setattr("core.android_keystore.decrypt",
         lambda raw: bytes(a ^ key[i % len(key)] for i, a in enumerate(raw[6:])))
     path = tmp_path / "history.json"
     records = [{"name": "Test", "date": "2026-12-21", "text": "private report"}]
     store.save_history(path, records)
     raw = path.read_bytes()
-    assert raw.startswith(b"JSGH1\\n")
+    assert raw.startswith(b"JSGH1\n")
     assert b"private report" not in raw
     assert store.load_history(path) == records
 

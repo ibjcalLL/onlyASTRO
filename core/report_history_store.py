@@ -6,7 +6,7 @@ from datetime import datetime
 
 MAX_HISTORY_RECORDS = 20
 MAX_REPORT_TEXT_CHARS = 500_000
-_ENCRYPTED_PREFIX = b"JSGH1\\n"
+_ENCRYPTED_PREFIX = b"JSGH1\n"
 
 
 def _is_android():
@@ -29,17 +29,7 @@ def _decode_payload(raw):
     if raw.startswith(_ENCRYPTED_PREFIX):
         from core.android_keystore import decrypt
         raw = decrypt(raw)
-    elif _is_android():
-        # Migrate older app-private JSON history on first read. If encryption
-        # cannot be established, do not continue writing plaintext on Android.
-        payload = json.loads(raw.decode("utf-8"))
-        records = normalize_history(payload.get("records")) if isinstance(payload, dict) else []
-        save_history(_MIGRATION_PATH[0], records)
-        return {"version": 1, "records": records}
     return json.loads(raw.decode("utf-8"))
-
-
-_MIGRATION_PATH = [None]
 
 
 def _record(value):
