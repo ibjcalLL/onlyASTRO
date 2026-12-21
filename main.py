@@ -712,6 +712,27 @@ class JyotiSangamApp(App):
             if hasattr(self, "status"):
                 self.status.text = "Could not save language preference: " + str(exc)[:100]
 
+    def _set_report_history_enabled(self, _checkbox, enabled):
+        """Persist the local-history choice; opting out also clears stored records."""
+        enabled = bool(enabled)
+        try:
+            self.config.set("preferences", "save_report_history", "true" if enabled else "false")
+            self.config.write()
+            self._save_report_history = enabled
+            if not enabled:
+                self.report_history = []
+                from core.report_history_store import clear_history
+                clear_history(self._report_history_path)
+                if hasattr(self, "history_output"):
+                    self.history_output.text = "Local report history is disabled."
+                if hasattr(self, "status"):
+                    self.status.text = "Local report history disabled and saved history cleared."
+            elif hasattr(self, "status"):
+                self.status.text = "New reports will be saved locally on this device."
+        except Exception as exc:
+            if hasattr(self, "status"):
+                self.status.text = "Could not update report-history preference: " + str(exc)[:100]
+
     def _reset_preferences_prompt(self, *_):
         """Confirm before restoring the supported report-language default."""
         body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
@@ -787,10 +808,11 @@ class JyotiSangamApp(App):
         body = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(14))
         details = (
             "BIRTH DETAILS & REPORTS\\n"
-            "Name, date, time and birthplace entered for a reading are used in the current app session. "
-            "Report history is held in memory and is cleared when the app closes or when you clear it. " 
-            "Clearing session history does not delete PDF exports saved in app-private storage or copies shared elsewhere. "
-            "The report-language preference is saved in the app configuration.\\n\\n"
+            "Name, date, time and birthplace entered for a reading are used to prepare the requested reading. "
+            "When local report history is enabled, report text and display metadata are stored on this device in app-private storage, "
+            "with a bounded history of up to 20 records. Disable local history to clear the saved records; you can also clear history below. "
+            "PDF exports are stored separately and are not removed when report history is cleared. "
+            "The report-language and local-history preferences are saved in the app configuration.\\n\\n"
             "BIRTHPLACE LOOKUP\\n"
             "When you explicitly search worldwide places, the typed place query is sent over HTTPS "
             "to OpenStreetMap Nominatim. The app does not request GPS or use device location. "
@@ -838,7 +860,7 @@ class JyotiSangamApp(App):
         popup.open()
 
     def _clear_session_history(self):
-        """Clear only in-memory reports; no persistent report files are touched."""
+        """Clear in-memory and app-private persisted report history."""
         self.report_history = []
         try:
             from core.report_history_store import clear_history
@@ -846,10 +868,11 @@ class JyotiSangamApp(App):
         except Exception as exc:
             if hasattr(self, "status"):
                 self.status.text = "History cleared in memory; saved history cleanup failed: " + str(exc)[:100]
+            return
         if hasattr(self, "history_output"):
-            self.history_output.text = "No reports are stored in this session."
+            self.history_output.text = "No saved reports are stored on this device."
         if hasattr(self, "status"):
-            self.status.text = "Session report history cleared."
+            self.status.text = "Local report history cleared."
 
     def _switch_screen(self, name, *_):
         self._update_birth_details_status()
@@ -943,6 +966,26 @@ class JyotiSangamApp(App):
             self.settings_language_spinner.bind(text=self._save_report_language)
             settings_card.add_widget(self.settings_language_spinner)
             settings_card.height = dp(150)
+            history_preference_card = self._make_card(content, color=(.10,.09,.21,1))
+            history_preference_card.add_widget(Label(
+                text="[b][color=F5D88B]LOCAL REPORT HISTORY[/color][/b]",
+                markup=True, size_hint_y=None, height=dp(28), halign="left"))
+            history_preference_card.add_widget(Label(
+                text="Choose whether generated reports are retained on this device in app-private storage. This setting does not upload reports or control copies exported elsewhere.",
+                color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
+                height=dp(52), halign="left", valign="middle"))
+            history_toggle_row = BoxLayout(orientation="horizontal", size_hint_y=None,
+                                           height=dp(46), spacing=dp(8))
+            self.save_history_checkbox = CheckBox(
+                active=self._save_report_history, size_hint=(None, None),
+                size=(dp(44), dp(44)))
+            self.save_history_checkbox.bind(active=self._set_report_history_enabled)
+            history_toggle_row.add_widget(self.save_history_checkbox)
+            history_toggle_row.add_widget(Label(
+                text="Save report history on this device",
+                color=(.90,.92,.98,1), font_size="12sp", halign="left"))
+            history_preference_card.add_widget(history_toggle_row)
+            history_preference_card.height = dp(138)
             privacy_card = self._make_card(content, color=(.10,.09,.21,1))
             privacy_card.add_widget(Label(
                 text="[b][color=F5D88B]SESSION PRIVACY[/color][/b]",
@@ -1573,13 +1616,14 @@ class JyotiSangamApp(App):
 
     def build(self):
         self.title="JyotiSangam"
-        self.config.setdefaults("preferences", {"report_language": "English"})
+        self.config.setdefaults("preferences", {"report_language": "English", "save_report_history": "true"})
         saved_language = self.config.get("preferences", "report_language")
         self._saved_report_language = saved_language if saved_language in ("English", "Bengali", "Hindi") else "English"
+        self._save_report_history = str(self.config.get("preferences", "save_report_history")).lower() in ("1", "true", "yes", "on")
         self.report_text=""
         from core.report_history_store import load_history
         self._report_history_path = os.path.join(self.user_data_dir, "report_history.json")
-        self.report_history = load_history(self._report_history_path)
+        self.report_history = load_history(self._report_history_path) if self._save_report_history else []
         self.last_report_metadata={}
         # Birthplace resolution is online-only.
         self.nav_buttons={}
@@ -2578,13 +2622,16 @@ class JyotiSangamApp(App):
         self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
-        self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})
-        del self.report_history[20:]
-        try:
-            from core.report_history_store import save_history
-            save_history(self._report_history_path, self.report_history)
-        except Exception as exc:
-            self.status.text = "Report ready; history could not be saved: " + str(exc)[:100]
+        if self._save_report_history:
+            self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})
+            del self.report_history[20:]
+            try:
+                from core.report_history_store import save_history
+                save_history(self._report_history_path, self.report_history)
+            except Exception as exc:
+                self.status.text = "Report ready; history could not be saved: " + str(exc)[:100]
+        else:
+            self.report_history = []
     def format_report(self,data,place,chart,rep,remedies,lang,lat,lon,include_summary=True):
         headings={
           "en":{"strong":"STRONG POINTS","weak":"WEAK POINTS","problems":"PROBLEMS TO WATCH","systems":"COMPARATIVE ASTROLOGY METHOD SUITE","remedies":"YANTRA & MANTRA REMEDIES","con":"SANGAM CONCORDANCE INDEX","positions":"VEDIC PLANETARY POSITIONS","birth":"Birth","coords":"Coordinates","note":"Note: Interpretations are traditional and reflective, not guaranteed outcomes. Avoid costly or coercive remedies.","approx":"Calculation is approximate; verify important chart details with a precision ephemeris.","karaka":"Chara Karakas"},

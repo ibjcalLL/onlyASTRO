@@ -36,3 +36,20 @@ def test_settings_controls_are_inside_existing_settings_dashboard():
     assert 'DEFAULT REPORT LANGUAGE' in settings
     assert 'Clear session report history' in settings
     assert 'self._clear_session_history_prompt' in settings
+
+
+def test_local_report_history_preference_is_loaded_and_persisted():
+    text = source()
+    assert '"save_report_history": "true"' in text
+    assert 'self._save_report_history = str(self.config.get("preferences", "save_report_history"))' in text
+    assert 'self.save_history_checkbox.bind(active=self._set_report_history_enabled)' in text
+    assert 'self.config.set("preferences", "save_report_history", "true" if enabled else "false")' in text
+    assert 'if self._save_report_history:' in text
+    assert 'clear_history(self._report_history_path)' in text
+
+
+def test_privacy_disclosure_describes_persistent_local_history():
+    text = source()
+    assert "stored on this device in app-private storage" in text
+    assert "up to 20 records" in text
+    assert "Disable local history to clear the saved records" in text
