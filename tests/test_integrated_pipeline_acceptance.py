@@ -42,7 +42,7 @@ class ComparativeIntegratedPipelineTests(unittest.TestCase):
         self.assertIn("NUMEROLOGY — METHOD-BY-METHOD COMPARISON", report)
         self.assertIn("PALMISTRY — METHOD-BY-METHOD COMPARISON", report)
         self.assertIn("COMPLETE THREE-TRADITION INTEGRATION", report)
-        self.assertIn("3/3 domains supplied usable evidence", forecast)
+        self.assertIn("3/4 domains supplied usable evidence", forecast)
         self.assertIn("DATED FORECAST FIXTURE", forecast)
         self.assertIn("Native Bengali numerology", report)
 
