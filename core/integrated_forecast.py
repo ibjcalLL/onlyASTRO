@@ -17,8 +17,14 @@ def build_integrated_forecast(
         raise TypeError("Chart input must be a mapping.")
     if not isinstance(birth_date, str):
         raise TypeError("Birth date must be an ISO-8601 date string.")
+    from datetime import date
+    try:
+        date.fromisoformat(birth_date)
+    except ValueError as exc:
+        raise ValueError("Birth date must use ISO-8601 YYYY-MM-DD format.") from exc
     if forecast_kind not in ("both", "yearly", "monthly"):
         raise ValueError("forecast_kind must be 'both', 'yearly' or 'monthly'.")
+    lang = lang if lang in ("en", "bn", "hi") else "en"
 
     comparison = build_integrated_comparison(chart, numerology, palms)
     forecast = build_future_forecast(
