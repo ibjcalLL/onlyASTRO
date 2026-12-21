@@ -12,7 +12,7 @@ class TextAndDocxExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "report.txt")
             export_txt(
-                "[b]বাংলা প্রতিবেদন[/b]\\nजीवन पथ अंक: 7\\nYear: 2027",
+                "[b]বাংলা প্রতিবেদন[/b]\nजीवन पथ अंक: 7\nYear: 2027",
                 {"name": "A&B", "language": "bn"},
                 path,
                 "bn",
@@ -28,7 +28,7 @@ class TextAndDocxExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "report.docx")
             export_docx(
-                "[b]বাংলা প্রতিবেদন[/b]\\nहिंदी रिपोर्ट: 2027",
+                "[b]বাংলা প্রতিবেদন[/b]\nहिंदी रिपोर्ट: 2027",
                 {"name": "Test"},
                 path,
                 "hi",
