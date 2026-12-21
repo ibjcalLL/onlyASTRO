@@ -8,3 +8,14 @@ class ExportBundleTests(unittest.TestCase):
  def test_traversal_rejected(self):
   with tempfile.TemporaryDirectory() as d:
    with self.assertRaises(ValueError): write_export_bundle(d,{"../x":b"x"})
+
+ def test_invalid_late_entry_does_not_publish_earlier_valid_file(self):
+  with tempfile.TemporaryDirectory() as d:
+   with self.assertRaises(TypeError):
+    write_export_bundle(d,{"report.txt":b"valid","manifest.json":"not-bytes"})
+   self.assertFalse(os.path.exists(os.path.join(d,"report.txt")))
+ def test_invalid_late_filename_does_not_publish_earlier_valid_file(self):
+  with tempfile.TemporaryDirectory() as d:
+   with self.assertRaises(ValueError):
+    write_export_bundle(d,{"report.txt":b"valid","../escape":b"bad"})
+   self.assertFalse(os.path.exists(os.path.join(d,"report.txt")))
