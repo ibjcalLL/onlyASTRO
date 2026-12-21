@@ -779,10 +779,10 @@ class JyotiSangamApp(App):
             text="Restore the default report language to English? This does not clear reports or files.",
             color=(.92,.94,1,1), halign="center", valign="middle"))
         actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
-        popup = Popup(title="Restore default settings", content=body,
+        popup = Popup(title="Restore default report language", content=body,
                       size_hint=(.88, None), height=dp(190), auto_dismiss=True)
         cancel = Button(text="Cancel", background_normal="", background_color=(.16,.17,.32,1))
-        reset = Button(text="Restore defaults", background_normal="", background_color=(.62,.24,.24,1))
+        reset = Button(text="Restore English", background_normal="", background_color=(.62,.24,.24,1))
         cancel.bind(on_press=popup.dismiss)
         reset.bind(on_press=lambda *_: (self._reset_preferences(), popup.dismiss()))
         actions.add_widget(cancel)
@@ -1054,7 +1054,7 @@ class JyotiSangamApp(App):
             privacy_details.bind(on_press=self._show_privacy_details)
             privacy_card.add_widget(privacy_details)
             reset_preferences = Button(
-                text="Restore default settings",
+                text="Restore default report language",
                 size_hint_y=None, height=dp(44),
                 background_normal="", background_color=(.22,.30,.48,1),
                 color=(1,1,1,1), bold=True,
@@ -1989,7 +1989,7 @@ class JyotiSangamApp(App):
         add_dashamahavidya_watermark(history_screen)
         history_box=BoxLayout(orientation="vertical",spacing=dp(8),padding=[dp(2),dp(4)])
         self._add_brand_intro(history_box)
-        history_title=Label(text="[b][color=F5D88B]SESSION REPORT HISTORY[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
+        history_title=Label(text="[b][color=F5D88B]LOCAL REPORT HISTORY[/color][/b]",markup=True,size_hint_y=None,height=dp(34),halign="left")
         history_box.add_widget(history_title)
         history_card=self._make_card(history_box,padding=dp(12),color=(.10,.09,.21,1))
         history_card.size_hint_y=1
@@ -2010,7 +2010,7 @@ class JyotiSangamApp(App):
             "A compact control centre for language, connectivity and privacy.",
             [("LANGUAGE","Choose English, বাংলা or हिन्दी reports, or generate all three together."),
              ("ONLINE BIRTHPLACE LOOKUP","Online lookup resolves the birthplace and local birth time. An active internet connection is required for astrology-based reports."),
-             ("PRIVACY & REPORT HISTORY","Reports remain in memory for this session and are cleared when the app closes. Only the birthplace query is sent to the place-lookup service.")],
+             ("PRIVACY & REPORT HISTORY","When enabled, report text and display metadata are stored locally in app-private storage (up to 20 records). Disabling or clearing history removes saved records; PDF exports are stored separately and can be deleted from Settings. Only a typed birthplace query is sent to the place-lookup provider when you search.")],
             ("Back to Home","home"))
         root.add_widget(self.screen_manager)
         self.footer_messages = [
