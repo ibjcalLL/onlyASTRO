@@ -313,6 +313,8 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     lang=lang if lang in TEXT else "en"
     if not isinstance(chart, dict):
         raise TypeError("Chart input must be a mapping.")
+    if forecast_kind not in ("both", "yearly", "monthly"):
+        raise ValueError("forecast_kind must be 'both', 'yearly' or 'monthly'.")
     numerology = numerology if isinstance(numerology, dict) else None
     palms = palms if isinstance(palms, dict) else {}
     remedies = remedies if isinstance(remedies, (list, tuple)) else []
