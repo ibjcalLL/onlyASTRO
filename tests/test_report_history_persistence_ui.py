@@ -19,3 +19,11 @@ def test_history_store_failure_does_not_discard_generated_report():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert 'self.status.text = "Report ready; history could not be saved:' in source
     assert "self.report_text=text" in source
+
+def test_report_history_records_scope_and_forecast_metadata_without_more_birth_details():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert '"report_scope": data.get("report_scope", "")' in source
+    assert '"reading_type": data.get("reading_type", "")' in source
+    assert '"forecast_year": data.get("forecast_year", "")' in source
+    assert '"forecast_period": data.get("forecast_period", "")' in source
+    assert '"metadata":{key:self.last_report_metadata.get(key,"")' in source
