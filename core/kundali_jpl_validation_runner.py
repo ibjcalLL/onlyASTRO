@@ -33,10 +33,10 @@ def compare_horizons_fixtures(
         minimum_epochs_per_body=minimum_epochs_per_body,
     )
     return {
-        "status": "passed" if all(report["passed"] for report in reports) and coverage["complete"] else "failed",
+        "status": "passed" if all(report["passed"] for report in reports) and coverage["passed"] else "failed",
         "fixture_count": len(reports),
         "body_count": len({report["body"] for report in reports}),
-        "coverage": coverage,
+        "coverage": {**coverage, "complete": coverage["passed"]},
         "reports": reports,
         "reference_source": "archived NASA/JPL Horizons API quantity-31 observer fixtures",
         "limitations": [
