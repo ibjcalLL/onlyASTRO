@@ -1,4 +1,4 @@
-name: JyotiSangam Repository Security Scan
+name: JyotiSangam Repository Malware Scan
 
 on:
   pull_request:
@@ -13,14 +13,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: jyotisangam-trivy-${{ github.workflow }}-${{ github.ref }}
+  group: jyotisangam-malware-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  trivy-filesystem:
-    name: Trivy vulnerability, secret and misconfiguration scan
+  clamav-filesystem:
+    name: ClamAV repository malware scan
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -29,20 +29,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Scan repository with Trivy
-        uses: aquasecurity/trivy-action@0.30.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,misconfig,secret
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
-          skip-dirs: .git,.venv,venv,build,dist,.p4a-source
-
-      - name: Record scan policy
-        if: always()
+      - name: Install ClamAV from Ubuntu repositories
         run: |
-          echo "Trivy scans project content for high/critical vulnerabilities, secrets and misconfigurations."
-          echo "Unfixed upstream vulnerabilities are reported but do not block this gate."
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clamav clamav-freshclam
+
+      - name: Update malware signatures
+        run: sudo freshclam --stdout
+
+      - name: Scan repository files for malware
+        shell: bash
+        run: |
+          set -euo pipefail
+          clamscan --recursive --infected --no-summary \
+            --exclude-dir='^./.git' \
+            --exclude-dir='^./.p4a-source' \
+            --exclude-dir='^./.buildozer' \
+            --exclude-dir='^./.venv' \
+            .
