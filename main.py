@@ -2553,15 +2553,15 @@ class JyotiSangamApp(App):
         verified_place = getattr(self, "_birthplace_verified", None)
         if verified_place and verified_place.get("display_name") == data.get("place", "").strip():
             data["birthplace_selection"] = dict(verified_place)
-        selected_scope = self.report_mode.selected_value
         is_kundali_action = bool(getattr(self, "_kundali_mode_requested", False))
+        selected_scope = None if is_kundali_action else self.report_mode.selected_value
         selected_sections = self._selected_kundali_sections() if is_kundali_action else []
         try:
             from core.report_workflow import resolve_generation_workflow
             workflow = resolve_generation_workflow(
                 action="kundali" if is_kundali_action else "report",
-                report_type=selected_scope,
-                forecast_period=self.forecast_period.selected_value,
+                report_type=None if is_kundali_action else selected_scope,
+                forecast_period=None if is_kundali_action else self.forecast_period.selected_value,
                 kundali_sections=selected_sections,
                 current_year=datetime.now().year,
             )
@@ -2574,7 +2574,7 @@ class JyotiSangamApp(App):
         data["kundali_mode"] = workflow["action"] == "kundali"
         data["kundali_sections"] = list(workflow["kundali_sections"])
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
-        data["report_scope"] = selected_scope
+        data["report_scope"] = "Kundali Generation" if data["kundali_mode"] else selected_scope
         data["forecast_year"] = workflow["forecast_year"]
         data["forecast_period"] = workflow["forecast_period"]
         if data["kundali_mode"] and not data["kundali_sections"]:
