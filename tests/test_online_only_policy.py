@@ -46,17 +46,21 @@ class OnlineLocationPolicyTests(unittest.TestCase):
 
     def test_report_scope_options_are_explicit_and_wired(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
+        workflow = (ROOT / "core" / "report_workflow.py").read_text(encoding="utf-8")
         for label in (
-            "Overall Prediction", "Details Report",
-            "Yearly Predictions - current year",
-            "Monthly Prediction - current year",
-            "Advanced Forecast - Next 5 year Prediction",
-            "Traditional Remedies & Guidance",
+            "Overall Prediction", "Details Prediction", "Forecast Period Specific",
+            "Astrology", "Numerology", "Palmistry", "Integrated Forecast Reading",
+            "Comparative Integrated Prediction", "Traditional Remedies & Guidance",
         ):
             self.assertIn(label, app)
-        self.assertIn('detailed_scope = selected_scope == "Details Report"', app)
-        self.assertIn('data["forecast_years"] = 5 if selected_scope == "Advanced Forecast - Next 5 year Prediction" else 1', app)
-        self.assertIn('self.forecast_period.set_value("Monthly")', app)
+        for label in (
+            "Yearly Prediction - Current Year", "Monthly Prediction - Current Year",
+            "Advanced Forecast - Next 5 Years - Yearly Only",
+            "Advanced Forecast - Next 5 Years (60 Months) - Monthly",
+        ):
+            self.assertIn(label, workflow)
+        self.assertIn("resolve_report_workflow", app)
+        self.assertIn('forecast_kind=data.get("forecast_period", "yearly")', app)
 
     def test_numerology_and_palmistry_do_not_need_place_lookup(self):
         app = (ROOT / "main.py").read_text(encoding="utf-8")

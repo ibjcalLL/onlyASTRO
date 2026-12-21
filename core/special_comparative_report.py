@@ -4,6 +4,7 @@ from core.integrated_engine import build_integrated_comparison
 HEADINGS = {
     "en": {
         "title": "UNIFIED SPECIAL COMPARATIVE RESULT & PREDICTION",
+        "complete_integration": "COMPLETE THREE-TRADITION INTEGRATION",
         "coverage_snapshot": "REPORT EVIDENCE COVERAGE AT A GLANCE", "available": "available", "missing": "missing", "domain_names": {"Astronomy": "Astronomy", "Astrology": "Astrology", "Numerology": "Numerology", "Palmistry": "Palmistry"},
         "astronomy_evidence": "ASTRONOMY — MEASURED POSITION EVIDENCE",
         "astronomy_backend": "Astronomy calculation backend",
@@ -48,6 +49,8 @@ HEADINGS = {
     },
     "bn": {
         "title": "সমন্বিত বিশেষ তুলনামূলক ফলাফল ও পূর্বাভাস",
+        "coverage_snapshot": "প্রতিবেদনের প্রমাণের পরিধি এক নজরে", "available": "উপলব্ধ", "missing": "অনুপস্থিত", "domain_names": {"Astronomy": "জ্যোতির্বিজ্ঞান", "Astrology": "জ্যোতিষ", "Numerology": "সংখ্যাতত্ত্ব", "Palmistry": "হস্তরেখা"},
+        "complete_integration": "তিনটি ঐতিহ্যের সম্পূর্ণ সমন্বিত বিশ্লেষণ",
         "astronomy_evidence": "জ্যোতির্বিজ্ঞান — পরিমাপকৃত গ্রহীয় অবস্থানের তথ্য",
         "astronomy_backend": "জ্যোতির্বিজ্ঞান গণনার ব্যাকএন্ড",
         "astro": "১. জ্যোতিষ — পদ্ধতিভিত্তিক তুলনা",
@@ -91,6 +94,8 @@ HEADINGS = {
     },
     "hi": {
         "title": "एकीकृत विशेष तुलनात्मक परिणाम और भविष्य-दृष्टि",
+        "coverage_snapshot": "रिपोर्ट साक्ष्य कवरेज एक नज़र में", "available": "उपलब्ध", "missing": "अनुपलब्ध", "domain_names": {"Astronomy": "खगोल विज्ञान", "Astrology": "ज्योतिष", "Numerology": "अंक ज्योतिष", "Palmistry": "हस्तरेखा"},
+        "complete_integration": "तीनों परंपराओं का संपूर्ण एकीकृत विश्लेषण",
         "astronomy_evidence": "खगोल विज्ञान — मापे गए ग्रहों की स्थिति का साक्ष्य",
         "astronomy_backend": "खगोल गणना बैकएंड",
         "astro": "१. ज्योतिष — पद्धति-वार तुलना",
@@ -138,6 +143,10 @@ HEADINGS = {
 def _clean(value):
     if value is None:
         return "—"
+    if isinstance(value, float):
+        import math
+        if not math.isfinite(value):
+            return "—"
     if isinstance(value, dict):
         return "; ".join(f"{k}: {_clean(v)}" for k, v in value.items())
     if isinstance(value, (list, tuple)):
@@ -423,7 +432,8 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
             "• These are coordinate outputs under the supplied calculation model; "
             "they are not interpreted here as independent symbolic predictions."
         )
-    sections.extend(["", "[b]" + labels["combined_synthesis"] + "[/b]",
+    sections.extend(["", "[b]" + labels["complete_integration"] + "[/b]",
+                      "[b]" + labels["combined_synthesis"] + "[/b]",
                       _integration_paragraphs(chart, numerology, palms, code)])
 
     sections.extend(["", "[b]" + labels["remedy"] + "[/b]"])
