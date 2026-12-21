@@ -12,5 +12,5 @@ def test_copy_and_pdf_controls_start_disabled():
 def test_copy_and_pdf_controls_enable_after_nonempty_report_is_displayed():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     method = source.split("def _show_report", 1)[1].split("def format_report", 1)[0]
-    assert "self.copy_report_button.disabled = not has_report" in method
+    assert "self.copy_report_button.disabled = not bool(str(text).strip())" in method
     assert "self.pdf_export_button.disabled = not bool(str(text).strip())" in method

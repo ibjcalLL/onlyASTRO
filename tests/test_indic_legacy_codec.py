@@ -16,7 +16,7 @@ class IndicLegacyCodecBoundaryTests(unittest.TestCase):
 
     def test_unknown_byte_fails_closed_with_offset(self):
         with self.assertRaisesRegex(UnsupportedIndicMappingError, "offset 0"):
-            decode_legacy(b"\\xA3", self.profile)
+            decode_legacy(b"\xA3", self.profile)
 
     def test_unknown_unicode_fails_closed_with_offset(self):
         with self.assertRaisesRegex(UnsupportedIndicMappingError, "offset 0"):
@@ -36,9 +36,9 @@ class IndicLegacyCodecBoundaryTests(unittest.TestCase):
             CodecProfile("bad", {0xA1: "क़"})
 
     def test_decode_rejects_cross_byte_unicode_composition(self):
-        profile = CodecProfile("composition-test", {0xA1: "क", 0xA2: "़"})
+        profile = CodecProfile("composition-test", {0xA2: "\u030A"})
         with self.assertRaisesRegex(UnsupportedIndicMappingError, "non-NFC"):
-            decode_legacy(b"\\xA1\\xA2", profile)
+            decode_legacy(b"A\xA2", profile)
 
 
 if __name__ == "__main__":
