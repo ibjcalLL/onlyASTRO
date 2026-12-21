@@ -1912,7 +1912,7 @@ class JyotiSangamApp(App):
             valign="middle", size_hint_y=None, height=dp(42),
         ))
         form_card.add_widget(Label(
-            text="Use the unified birthplace search. Select the exact match; optional latitude and longitude can override its representative coordinates.",
+            text="Use the unified birthplace search. Select the exact match before chart calculation. Optional latitude and longitude can override its representative coordinates.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(48),
         ))

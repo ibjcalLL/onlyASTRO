@@ -202,19 +202,30 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
     ]
     left, right = palms.get("left", {}), palms.get("right", {})
     status = palm_input_status(left, right)
-    strengths = [r for r in chart.get("strength_rows", []) if r.get("score", 0) >= 2]
-    weaknesses = [r for r in chart.get("strength_rows", []) if r.get("score", 0) <= -1]
+    import math
+    raw_strength_rows = chart.get("strength_rows", [])
+    valid_strength_rows = []
+    if isinstance(raw_strength_rows, (list, tuple)):
+        for row in raw_strength_rows:
+            if not isinstance(row, dict):
+                continue
+            score = row.get("score", 0)
+            if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+                continue
+            valid_strength_rows.append(row)
+    strengths = [r for r in valid_strength_rows if r["score"] >= 2]
+    weaknesses = [r for r in valid_strength_rows if r["score"] <= -1]
     problems = [r for r in weaknesses if r.get("house") in (6, 8, 12)]
     lines = [f"[b]{t['title']}[/b]", "", f"[b]{t['strong']}[/b]"]
     lines.extend(
-        f"• Astrology: {r['planet']} in {r['sign']} (house {r['house']}) — supportive in this simplified model."
+        f"• Astrology: {r.get('planet', 'Unknown planet')} in {r.get('sign', 'unknown sign')} (house {r.get('house', 'unknown')}) — supportive in this simplified model."
         for r in strengths[:3]
     )
     if not strengths:
         lines.append("• " + t["no_strong"])
     lines.extend(["", f"[b]{t['weak']}[/b]"])
     lines.extend(
-        f"• Astrology: {r['planet']} in {r['sign']} (house {r['house']}) — may merit reflection; not a prediction."
+        f"• Astrology: {r.get('planet', 'Unknown planet')} in {r.get('sign', 'unknown sign')} (house {r.get('house', 'unknown')}) — may merit reflection; not a prediction."
         for r in weaknesses[:3]
     )
     if not weaknesses:
