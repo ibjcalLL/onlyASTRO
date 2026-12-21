@@ -1301,21 +1301,11 @@ class JyotiSangamApp(App):
                 text="[b][color=F5D88B]" + str(index) + ". " + entry["name"] + "[/color][/b]",
                 markup=True, size_hint_y=None, height=dp(34), font_size="14sp",
                 halign="left", valign="middle"))
-            if not is_mantra:
-                diagram = YantraDiagram(entry.get("diagram_type", "lotus"))
-                card.add_widget(diagram)
-                caption = Label(
-                    text="GEOMETRIC STUDY DIAGRAM — ARTISTIC REFERENCE, NOT A CANONICAL RITUAL TEMPLATE",
-                    color=(.76,.81,.94,1), font_size="9sp", size_hint_y=None,
-                    height=dp(30), halign="center", valign="middle")
-                caption.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
-                card.add_widget(caption)
             if is_mantra:
                 for label, key, font in (
                     ("SANSKRIT (DEVANAGARI)", "sanskrit", "JyotiSanskrit"),
                     ("বাংলা (BENGALI)", "bengali", "JyotiBengali"),
-                    ("हिन्दी अर्थ (HINDI TRANSLATION)", "hindi", "JyotiDevanagari"),
-                    ("ENGLISH ROMAN", "roman", "JyotiLatin"),
+                    ("ENGLISH ROMAN TRANSLITERATION", "roman", "JyotiLatin"),
                 ):
                     card.add_widget(Label(
                         text="[b][color=E8C879]" + label + "[/color][/b]",
