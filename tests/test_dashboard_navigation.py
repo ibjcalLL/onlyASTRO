@@ -120,3 +120,21 @@ def test_home_dashboard_exposes_all_approved_workspace_shortcuts():
         assert f'("{label}", "{target}"' in home
     assert "self._switch_screen(screen)" in home
     assert "without re-entering your shared birth details" in home
+
+
+def test_settings_privacy_copy_matches_persistent_local_history_controls():
+    text = source()
+    assert "stored on this device in app-private storage" in text
+    assert "PDF exports are stored separately" in text
+    assert "Reports are held in memory for the current app session" not in text
+
+def test_matching_intro_describes_the_assessments_actually_run():
+    text = source()
+    matching = text.split("def _build_matching_dashboard", 1)[1].split("def _matching_place_text_changed", 1)[0]
+    for label in ("Ashtakoota", "Manglik", "Rajju", "Vedha", "Mahendra", "Stree Deergha", "D1/D9"):
+        assert label in matching
+
+def test_six_top_level_dashboards_are_registered():
+    text = source()
+    expected = 'nav_items=(("home","Home"),("report","Reports"),("kundali","Kundali"),("remedy","Remedy: Yantra and Mantra"),("matching","Horoscope Matching"),("settings","Settings"))'
+    assert expected in text
