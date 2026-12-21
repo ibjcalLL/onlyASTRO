@@ -6,10 +6,13 @@ SOURCE = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="u
 
 
 class RemedyScreenRenderingTests(unittest.TestCase):
-    def test_mantra_catalog_uses_native_script_shaping_helper_for_three_requested_forms(self):
+    def test_mantra_catalog_uses_native_script_shaping_helper_for_four_requested_forms(self):
         self.assertIn("_welcome_script_widget(", SOURCE)
         self.assertIn('"remedy_" + str(index) + "_" + key', SOURCE)
         self.assertIn('("SANSKRIT (DEVANAGARI)", "sanskrit", "JyotiSanskrit")', SOURCE)
+        self.assertIn('("বাংলা (BENGALI SCRIPT TRANSCRIPTION)", mantra_bengali, "bengali", "JyotiBengali")', SOURCE)
+        self.assertIn('("हिन्दी (DEVANAGARI TRANSCRIPTION)", mantra_hindi, "hindi_script", "JyotiDevanagari")', SOURCE)
+        self.assertIn('("ENGLISH ROMAN TRANSLITERATION", entry["roman"], "roman", "JyotiLatin")', SOURCE)
         self.assertIn('font_name=font, halign="left"', SOURCE)
 
     def test_exhaustive_table_displays_actual_mantra_examples(self):
