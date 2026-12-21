@@ -242,6 +242,25 @@ class BirthplaceSelector(Button):
             color=(1, 1, 1, 1),
         )
         panel.add_widget(online_button)
+        coordinate_panel = GridLayout(cols=2, spacing=dp(6), size_hint_y=None, height=dp(78))
+        latitude_input = TextInput(
+            hint_text="Latitude (optional)", multiline=False, input_filter="float",
+            background_normal="", background_active="", background_color=(.12, .14, .25, 1),
+            foreground_color=(1, 1, 1, 1), font_size="11sp",
+        )
+        longitude_input = TextInput(
+            hint_text="Longitude (optional)", multiline=False, input_filter="float",
+            background_normal="", background_active="", background_color=(.12, .14, .25, 1),
+            foreground_color=(1, 1, 1, 1), font_size="11sp",
+        )
+        coordinate_panel.add_widget(latitude_input)
+        coordinate_panel.add_widget(longitude_input)
+        panel.add_widget(Label(
+            text="Optional exact coordinates: enter BOTH values to override the selected place coordinates.",
+            color=(.72, .78, .90, 1), font_size="10sp",
+            size_hint_y=None, height=dp(30), halign="left", valign="middle",
+        ))
+        panel.add_widget(coordinate_panel)
         results = BoxLayout(orientation="vertical", spacing=dp(5), size_hint_y=None)
         results.bind(minimum_height=results.setter("height"))
         scroll = ScrollView(do_scroll_x=False, bar_width=dp(5))
@@ -256,6 +275,14 @@ class BirthplaceSelector(Button):
 
         def populate(query=""):
             results.clear_widgets()
+            query = str(query or "").strip()
+            if len(query) < 3:
+                results.add_widget(Label(
+                    text="Type at least 3 characters to see matching Indian places, or use Search worldwide places.",
+                    color=(.82, .86, .94, 1), size_hint_y=None, height=dp(58),
+                    halign="center", valign="middle",
+                ))
+                return
             try:
                 from core.places import list_indian_birthplaces
                 matches = list_indian_birthplaces(query=query, limit=100)
@@ -285,12 +312,39 @@ class BirthplaceSelector(Button):
                 item.bind(on_release=lambda _button, value=place: choose(value))
                 results.add_widget(item)
 
+        def apply_coordinate_override(candidate):
+            raw_lat, raw_lon = latitude_input.text.strip(), longitude_input.text.strip()
+            if not raw_lat and not raw_lon:
+                return candidate
+            if not raw_lat or not raw_lon:
+                raise ValueError("Enter both latitude and longitude, or leave both empty.")
+            from core.places import validate_birthplace_coordinates
+            lat, lon = validate_birthplace_coordinates(raw_lat, raw_lon)
+            return dict(candidate, lat=lat, lon=lon, category="manual_coordinate_override",
+                        type="User-confirmed exact birthplace coordinates")
+
         def choose(place):
-            if callable(self.on_place_selected):
+            try:
+                candidate = apply_coordinate_override({
+                    "display_name": place, "lat": 0.0, "lon": 0.0,
+                    "category": "census_settlement", "type": "Indian Census town/village",
+                })
+            except ValueError as exc:
+                show_online_results((), str(exc))
+                return
+            if candidate.get("category") == "manual_coordinate_override":
+                if callable(self.on_verified_place_selected):
+                    self.on_verified_place_selected(candidate)
+            elif callable(self.on_place_selected):
                 self.on_place_selected(place)
             popup.dismiss()
 
         def choose_verified(candidate):
+            try:
+                candidate = apply_coordinate_override(candidate)
+            except ValueError as exc:
+                show_online_results((), str(exc))
+                return
             if callable(self.on_verified_place_selected):
                 self.on_verified_place_selected(candidate)
             popup.dismiss()
@@ -1159,6 +1213,7 @@ class JyotiSangamApp(App):
                 else:
                     field = TextInput(
                         text="", hint_text=hint, multiline=False, write_tab=False,
+                        readonly=(key == "place"),
                         size_hint_y=None, height=dp(44), font_size="12sp",
                         background_normal="", background_active="",
                         background_color=(.16,.17,.32,1),
@@ -1233,10 +1288,41 @@ class JyotiSangamApp(App):
         self.screen_manager.add_widget(screen)
 
     def _matching_place_text_changed(self, role, place):
+        """Resolve a selected local Census settlement for the matching profile."""
         field = self.matching_fields[role]["place"]
-        field.text = str(place or "")
+        label = str(place or "").strip()
+        field.text = label
         self.matching_place_selections[role] = None
-        self.matching_status.text = role.title() + " birthplace text entered. Search again and select the exact result to verify it."
+        if len(label) < 3:
+            self.matching_status.text = "Select a birthplace using at least 3 characters."
+            return
+        self.matching_status.text = role.title() + " birthplace selected; confirming coordinates…"
+
+        def worker():
+            try:
+                from core.places import geocode
+                lat, lon, _resolved = geocode(label)
+                candidate = {
+                    "display_name": label, "lat": float(lat), "lon": float(lon),
+                    "category": "census_settlement",
+                    "type": "Indian Census town/village",
+                }
+                def accept(_dt):
+                    if self.matching_fields[role]["place"].text.strip() != label:
+                        return
+                    self._matching_place_verified(role, candidate)
+                Clock.schedule_once(accept, 0)
+            except Exception as exc:
+                message = str(exc)[:140]
+                Clock.schedule_once(
+                    lambda _dt: setattr(
+                        self.matching_status, "text",
+                        role.title() + " birthplace coordinate verification failed: " + message
+                        + " Choose a worldwide result or provide exact coordinates.",
+                    ), 0,
+                )
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _matching_place_verified(self, role, candidate):
         label = str(candidate.get("display_name", "")).strip()
@@ -1800,7 +1886,7 @@ class JyotiSangamApp(App):
             elif key == "time":
                 field = BirthTimeSelector()
             else:
-                field=TextInput(text=default,multiline=False,write_tab=False,size_hint_y=None,height=dp(48),background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=hint,padding=[dp(9),dp(13)],font_size="13sp")
+                field=TextInput(text=default,multiline=False,write_tab=False,readonly=(key == "place"),size_hint_y=None,height=dp(48),background_normal="",background_active="",background_color=(.16,.17,.32,1),foreground_color=(1,1,1,1),cursor_color=(.98,.82,.48,1),hint_text=("Select birthplace using the unified search" if key == "place" else hint),padding=[dp(9),dp(13)],font_size="13sp")
             self.fields[key]=field
             if key in ("date", "time"):
                 field.on_value_selected = lambda *_: self._update_birth_details_status()
@@ -1820,16 +1906,13 @@ class JyotiSangamApp(App):
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(42),
         ))
-        self.birthplace_lookup_btn = Button(
-            text="Find and Select Birthplace Online",
-            size_hint_y=None, height=dp(44), font_size="12sp",
-            background_normal="", background_color=(.22,.30,.48,1),
-            color=(1,1,1,1),
-        )
-        self.birthplace_lookup_btn.bind(on_press=self.verify_birthplace)
-        form_card.add_widget(self.birthplace_lookup_btn)
         form_card.add_widget(Label(
-            text="Use the searchable Census list or Find and Select Birthplace Online. Select the exact match before chart calculation.",
+            text="Type at least 3 characters in the unified search. Choose the exact result; optional exact coordinates can be entered in the same selector.",
+            color=(.72,.78,.90,1), font_size="10sp", halign="left",
+            valign="middle", size_hint_y=None, height=dp(42),
+        ))
+        form_card.add_widget(Label(
+            text="Use the unified birthplace search. Select the exact match; optional latitude and longitude can override its representative coordinates.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(48),
         ))

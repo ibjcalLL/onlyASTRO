@@ -4,11 +4,13 @@ JyotiSangam uses a birthplace-only workflow. It does not request, read, track, o
 
 ## Selecting the actual birthplace
 
-- Search the bundled Census 2011 Indian town/village directory.
-- Search worldwide places explicitly and select the exact city, town or village result from the candidate list.
+- Use one shared birthplace selector in Home and both Horoscope Matching profiles.
+- Type at least three characters before local suggestions appear; Indian Census town/village matches filter as the user types.
+- Use the worldwide search action in the same selector for other locations, then explicitly select the exact city, town or village result. The public Nominatim service is not queried on every keystroke.
+- Optionally enter both latitude and longitude in the selector to override the selected place's representative coordinates. Both values are required together and must be within latitude -90..90 and longitude -180..180.
+- Place names are selected rather than freely typed into calculation-ready birthplace fields. Changing a selected name invalidates its cached coordinates.
 - The selected place coordinates are used for chart calculation only while the displayed birthplace text remains unchanged.
 - If a place name is ambiguous, the user must choose the exact result. The app does not silently accept the first result.
-- Manual place text is supported, but it must resolve to one unambiguous place before astrology calculations can proceed.
 - No GPS, network-location, cell-tower, fused-location, or device-location provider is used. The app has no Android location permission.
 
 ## Report input requirements
