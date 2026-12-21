@@ -22,7 +22,9 @@ class AstronomyComparativeReportTests(unittest.TestCase):
 
     def test_report_does_not_invent_astronomy_positions_when_missing(self):
         report = build_special_comparative_report({}, {}, {}, [], "en")
-        self.assertNotIn("ASTRONOMY — MEASURED POSITION EVIDENCE", report)
+        self.assertIn("ASTRONOMY — MEASURED POSITION EVIDENCE", report)
+        self.assertIn("No measured planetary coordinate payload was supplied.", report)
+        self.assertNotIn("Sun: longitude", report)
 
 
 if __name__ == "__main__":
