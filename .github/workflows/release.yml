@@ -194,7 +194,7 @@ jobs:
             -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" \
             -file "$RUNNER_TEMP/jyotisangam-release-cert.der"
           EXPECTED_CERT_SHA256="$(sha256sum "$RUNNER_TEMP/jyotisangam-release-cert.der" | awk '{print tolower($1)}')"
-          ACTUAL_CERT_SHA256="$(sed -nE 's/.*Signer #1 certificate SHA-256 digest: ([0-9A-Fa-f]+).*/\\1/p' bin/APK_SIGNATURE_VERIFICATION.txt | head -n 1 | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_CERT_SHA256="$(sed -nE 's/.*Signer #1 certificate SHA-256 digest: ([0-9A-Fa-f]+).*/\1/p' bin/APK_SIGNATURE_VERIFICATION.txt | head -n 1 | tr '[:upper:]' '[:lower:]')"
           if [ -z "$ACTUAL_CERT_SHA256" ] || [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
             echo "::error::APK signer certificate does not match the configured release keystore."
             exit 1
@@ -242,7 +242,7 @@ jobs:
               "malware_scan": "passed",
           }
           Path("bin/RELEASE_VERIFICATION.json").write_text(
-              json.dumps(receipt, sort_keys=True, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(receipt, sort_keys=True, indent=2) + "\n", encoding="utf-8"
           )
           PY
 
