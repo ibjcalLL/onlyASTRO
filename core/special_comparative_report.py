@@ -4,6 +4,7 @@ from core.integrated_engine import build_integrated_comparison
 HEADINGS = {
     "en": {
         "title": "UNIFIED SPECIAL COMPARATIVE RESULT & PREDICTION",
+        "coverage_snapshot": "REPORT EVIDENCE COVERAGE AT A GLANCE", "available": "available", "missing": "missing", "domain_names": {"Astronomy": "Astronomy", "Astrology": "Astrology", "Numerology": "Numerology", "Palmistry": "Palmistry"},
         "astronomy_evidence": "ASTRONOMY — MEASURED POSITION EVIDENCE",
         "astronomy_backend": "Astronomy calculation backend",
         "astro": "1. ASTROLOGY — METHOD-BY-METHOD COMPARISON",
@@ -47,6 +48,7 @@ HEADINGS = {
     },
     "bn": {
         "title": "সমন্বিত বিশেষ তুলনামূলক ফলাফল ও পূর্বাভাস",
+        "coverage_snapshot": "প্রতিবেদনের প্রমাণের পরিধি এক নজরে", "available": "উপলব্ধ", "missing": "অনুপস্থিত", "domain_names": {"Astronomy": "জ্যোতির্বিজ্ঞান", "Astrology": "জ্যোতিষ", "Numerology": "সংখ্যাতত্ত্ব", "Palmistry": "হস্তরেখা"},
         "astronomy_evidence": "জ্যোতির্বিজ্ঞান — পরিমাপকৃত গ্রহীয় অবস্থানের তথ্য",
         "astronomy_backend": "জ্যোতির্বিজ্ঞান গণনার ব্যাকএন্ড",
         "astro": "১. জ্যোতিষ — পদ্ধতিভিত্তিক তুলনা",
@@ -90,6 +92,7 @@ HEADINGS = {
     },
     "hi": {
         "title": "एकीकृत विशेष तुलनात्मक परिणाम और भविष्य-दृष्टि",
+        "coverage_snapshot": "रिपोर्ट साक्ष्य कवरेज एक नज़र में", "available": "उपलब्ध", "missing": "अनुपलब्ध", "domain_names": {"Astronomy": "खगोल विज्ञान", "Astrology": "ज्योतिष", "Numerology": "अंक ज्योतिष", "Palmistry": "हस्तरेखा"},
         "astronomy_evidence": "खगोल विज्ञान — मापे गए ग्रहों की स्थिति का साक्ष्य",
         "astronomy_backend": "खगोल गणना बैकएंड",
         "astro": "१. ज्योतिष — पद्धति-वार तुलना",
@@ -292,7 +295,14 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
     ] if isinstance(rows, (list, tuple)) else []
     code = lang if lang in ("en", "bn", "hi") else "en"
     labels = HEADINGS[code]
+    comparison = build_integrated_comparison(chart, numerology, palms)
     sections = ["[b][color=F4D27A]" + labels["title"] + "[/color][/b]"]
+    sections.extend(["", "[b]" + labels["coverage_snapshot"] + "[/b]"])
+    for domain, evidence in comparison["domain_coverage"].items():
+        domain_name = labels["domain_names"].get(domain, domain)
+        state = labels["available"] if evidence["available"] else labels["missing"]
+        sections.append("• " + domain_name + ": " + state + " (" + str(evidence["evidence_count"]) + " evidence items)")
+    sections.append("• " + comparison["tradition_coverage"])
 
     sections.extend(["", "[b]" + labels["astro"] + "[/b]"])
     sections.append(_table(_astrology_rows(chart), labels, code) if chart else labels["no_data"])
@@ -378,7 +388,6 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
 
     sections.extend(["", "[b]" + labels["combined"] + "[/b]"])
     combined_rows = []
-    comparison = build_integrated_comparison(chart, numerology, palms)
     for domain, data in comparison["domains"].items():
         combined_rows.append((domain, ", ".join(data["themes"]) or "No themes available",
                               "; ".join(data["evidence"]) or "No usable evidence"))
