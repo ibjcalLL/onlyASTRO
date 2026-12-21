@@ -1116,13 +1116,18 @@ class JyotiSangamApp(App):
             for key, hint in (("name", "Name (optional)"), ("date", "Birth date • YYYY-MM-DD"),
                               ("time", "Local birth time • HH:MM or HH:MM:SS"),
                               ("place", "Birthplace • City, State, Country")):
-                field = TextInput(
-                    text="", hint_text=hint, multiline=False, write_tab=False,
-                    size_hint_y=None, height=dp(44), font_size="12sp",
-                    background_normal="", background_active="",
-                    background_color=(.16,.17,.32,1),
-                    foreground_color=(1,1,1,1), cursor_color=(.98,.82,.48,1),
-                    padding=[dp(9),dp(11)])
+                if key == "date":
+                    field = BirthDateSelector()
+                elif key == "time":
+                    field = BirthTimeSelector()
+                else:
+                    field = TextInput(
+                        text="", hint_text=hint, multiline=False, write_tab=False,
+                        size_hint_y=None, height=dp(44), font_size="12sp",
+                        background_normal="", background_active="",
+                        background_color=(.16,.17,.32,1),
+                        foreground_color=(1,1,1,1), cursor_color=(.98,.82,.48,1),
+                        padding=[dp(9),dp(11)])
                 self.matching_fields[role][key] = field
                 card.add_widget(field)
             picker = BirthplaceSelector(
@@ -1215,8 +1220,8 @@ class JyotiSangamApp(App):
                 return
             profiles[role] = {
                 "name": fields["name"].text.strip(),
-                "date": fields["date"].text.strip(),
-                "time": fields["time"].text.strip(),
+                "date": fields["date"].value.strip(),
+                "time": fields["time"].value.strip(),
                 "place": place, "latitude": selected["lat"],
                 "longitude": selected["lon"], "timezone_id": "",
             }
