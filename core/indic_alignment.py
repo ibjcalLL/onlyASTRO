@@ -56,9 +56,9 @@ def _role(script, char):
             return "prebase_or_split_vowel_sign"
         if script == "Devanagari" and code in (0x093F,):
             return "prebase_vowel_sign"
+        if unicodedata.category(char) == "Mc":
+            return "spacing_vowel_sign"
         return "combining_mark"
-    if unicodedata.category(char) == "Mc":
-        return "spacing_vowel_sign"
     if script == "Bengali" and code in (0x09B0,):
         return "ra_base"
     if script == "Devanagari" and code in (0x0930,):
