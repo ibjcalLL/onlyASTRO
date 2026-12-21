@@ -1807,13 +1807,15 @@ class JyotiSangamApp(App):
         ]
 
     def _open_kundali_report_setup(self, *_):
-        """Prepare the Reports dashboard without silently starting a calculation."""
-        self.report_mode.set_value("Astrology")
-        self._update_report_mode(self.report_mode, "Astrology")
-        self._kundali_mode_requested = True
-        self.generate_btn.text = "GENERATE KUNDALI"
+        """Open the independent Kundali workflow without changing report selection."""
+        self._kundali_mode_requested = False
         self._switch_screen("report")
-        self.status.text = "Kundali is ready. Review the shared birth details and selected Kundali sections, then select GENERATE KUNDALI."
+        self.status.text = "Kundali workflow selected. Review the birth details and Kundali sections, then tap GENERATE KUNDALI."
+
+    def _generate_kundali(self, *_):
+        """Run the dedicated Kundali action, independent of report dropdown state."""
+        self._kundali_mode_requested = True
+        self.generate()
 
     def build(self):
         self.title="JyotiSangam"
@@ -2062,9 +2064,14 @@ class JyotiSangamApp(App):
         self.lang.bind(text=self._save_report_language)
         report_setup.add_widget(language_row)
         self._update_language_spinner_font(self.lang,self.lang.text)
-        self.generate_btn=Button(text="GENERATE REPORT",size_hint_y=None,height=dp(50),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
+        report_generate_row=BoxLayout(orientation="horizontal",size_hint_y=None,height=dp(50),spacing=dp(8))
+        self.generate_btn=Button(text="GENERATE REPORT",size_hint=(.5,1),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="13sp")
         self.generate_btn.bind(on_press=self.generate)
-        report_setup.add_widget(self.generate_btn)
+        self.generate_kundali_btn=Button(text="GENERATE KUNDALI",size_hint=(.5,1),background_normal="",background_color=(.24,.35,.52,1),color=(1,1,1,1),bold=True,font_size="13sp")
+        self.generate_kundali_btn.bind(on_press=self._generate_kundali)
+        report_generate_row.add_widget(self.generate_btn)
+        report_generate_row.add_widget(self.generate_kundali_btn)
+        report_setup.add_widget(report_generate_row)
         report_setup.bind(minimum_height=report_setup.setter("height"))
         report_actions=BoxLayout(size_hint_y=None,height=dp(38),spacing=dp(6))
         self.copy_report_button=Button(text="Copy text",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1),disabled=True)
@@ -2304,8 +2311,6 @@ class JyotiSangamApp(App):
 
     def _update_report_mode(self, spinner, value):
         self._kundali_mode_requested = False
-        if hasattr(self, "generate_btn"):
-            self.generate_btn.text = "GENERATE REPORT"
         forecast = value == "Forecast Period Specific"
         self.forecast_panel.height = dp(92) if forecast else dp(0)
         self.forecast_panel.opacity = 1 if forecast else 0
@@ -2316,8 +2321,6 @@ class JyotiSangamApp(App):
     def _update_reading_type(self, spinner, value):
         # Compatibility callback for older callers; the new UI uses one selector.
         self._kundali_mode_requested = False
-        if hasattr(self, "generate_btn"):
-            self.generate_btn.text = "GENERATE REPORT"
         if hasattr(self, "status"):
             self.status.text = "Reading type selected: " + value + "."
 
@@ -2550,12 +2553,16 @@ class JyotiSangamApp(App):
         verified_place = getattr(self, "_birthplace_verified", None)
         if verified_place and verified_place.get("display_name") == data.get("place", "").strip():
             data["birthplace_selection"] = dict(verified_place)
-        selected_scope = self.report_mode.selected_value
+        is_kundali_action = bool(getattr(self, "_kundali_mode_requested", False))
+        selected_scope = None if is_kundali_action else self.report_mode.selected_value
+        selected_sections = self._selected_kundali_sections() if is_kundali_action else []
         try:
-            from core.report_workflow import resolve_report_workflow
-            workflow = resolve_report_workflow(
-                selected_scope,
-                self.forecast_period.selected_value,
+            from core.report_workflow import resolve_generation_workflow
+            workflow = resolve_generation_workflow(
+                action="kundali" if is_kundali_action else "report",
+                report_type=None if is_kundali_action else selected_scope,
+                forecast_period=None if is_kundali_action else self.forecast_period.selected_value,
+                kundali_sections=selected_sections,
                 current_year=datetime.now().year,
             )
         except ValueError as exc:
@@ -2564,10 +2571,10 @@ class JyotiSangamApp(App):
         mode = workflow["mode"]
         reading_type = workflow["reading_type"]
         forecast_scope = workflow["forecast_scope"]
-        data["kundali_mode"] = bool(getattr(self, "_kundali_mode_requested", False))
-        data["kundali_sections"] = self._selected_kundali_sections() if data["kundali_mode"] else []
+        data["kundali_mode"] = workflow["action"] == "kundali"
+        data["kundali_sections"] = list(workflow["kundali_sections"])
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
-        data["report_scope"] = selected_scope
+        data["report_scope"] = "Kundali Generation" if data["kundali_mode"] else selected_scope
         data["forecast_year"] = workflow["forecast_year"]
         data["forecast_period"] = workflow["forecast_period"]
         if data["kundali_mode"] and not data["kundali_sections"]:
@@ -2624,6 +2631,7 @@ class JyotiSangamApp(App):
         data["forecast_scope"] = forecast_scope
         data["forecast_years"] = workflow["forecast_years"]
         self.generate_btn.disabled = True
+        self.generate_kundali_btn.disabled = True
         astrology_required = (
             mode == "Overall prediction" or forecast_scope or
             reading_type in (
@@ -2776,7 +2784,7 @@ class JyotiSangamApp(App):
             message = stage + ": " + type(exc).__name__ + ": " + str(exc)
             Clock.schedule_once(lambda dt:self._error(message),0)
     def _error(self,message):
-        self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
+        self.generate_btn.disabled=False; self.generate_kundali_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _display_report_text(self, text):
         """Display readable report text, using Android's native Indic shaping on phones."""
         self.output.text = text
@@ -2810,7 +2818,7 @@ class JyotiSangamApp(App):
 
     def _show_report(self,text,data,chart,report,lang):
         # Calculation runs off the UI thread; only report display is scheduled here.
-        self.generate_btn.disabled=False; self.report_text=text
+        self.generate_btn.disabled=False; self.generate_kundali_btn.disabled=False; self.report_text=text
         self.copy_report_button.disabled = not bool(str(text).strip())
         self.pdf_export_button.disabled = not bool(str(text).strip())
         # Normal Text View is compulsory; PDF export is optional. XML view is removed.

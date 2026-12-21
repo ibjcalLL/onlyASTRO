@@ -13,7 +13,8 @@ def test_report_language_and_generate_actions_follow_report_selectors():
     generate = text.index("self.generate_btn=Button")
     assert report < language < generate
     assert 'text="GENERATE REPORT"' in text
-    assert 'self.generate_btn.text = "GENERATE KUNDALI"' in text
+    assert 'text="GENERATE KUNDALI"' in text
+    assert "self.generate_kundali_btn.bind(on_press=self._generate_kundali)" in text
 
 
 def test_comparative_integrated_prediction_is_directly_selectable():
