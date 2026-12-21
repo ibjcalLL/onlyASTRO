@@ -231,6 +231,8 @@ def build_monthly_forecast_data(chart, birth_date, start_year=None, years=5):
         raise TypeError("Forecast years must be an integer.")
     if not 1 <= years <= 10:
         raise ValueError("Forecast years must be between 1 and 10.")
+    if forecast_kind not in ("both", "yearly", "monthly"):
+        raise ValueError("forecast_kind must be 'both', 'yearly' or 'monthly'.")
     if start_year is None:
         start_year = date.today().year + 1
     if isinstance(start_year, bool) or not isinstance(start_year, int):
