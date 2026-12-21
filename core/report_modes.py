@@ -47,6 +47,29 @@ def _display_label(value, lang):
             or raw.replace("_", " ").title())
 
 
+_PALM_TEXT = {
+    "Indian Hasta Samudrika": {"bn": "ভারতীয় হস্তসামুদ্রিক", "hi": "भारतीय हस्त सामुद्रिक"},
+    "Western Cheiromancy (Cheiro-influenced)": {"bn": "পাশ্চাত্য কাইরোম্যান্সি (চেইরো-প্রভাবিত)", "hi": "पाश्चात्य हस्तरेखा-विज्ञान (चीरो-प्रभावित)"},
+    "Chinese Shou Xiang": {"bn": "চীনা শৌ শিয়াং", "hi": "चीनी शोउ शियांग"},
+    "Benham-style descriptive analysis": {"bn": "বেনহাম-ধারার বর্ণনামূলক বিশ্লেষণ", "hi": "बेन्हम-शैली वर्णनात्मक विश्लेषण"},
+    "Modern descriptive morphology": {"bn": "আধুনিক বর্ণনামূলক গঠনবিশ্লেষণ", "hi": "आधुनिक वर्णनात्मक आकृति-विवरण"},
+    "traditional hand form, mounts and major-line descriptors": {"bn": "হাতের গঠন, পর্বত ও প্রধান রেখার ঐতিহ্যগত বর্ণনা", "hi": "हाथ के आकार, पर्वतों और प्रमुख रेखाओं का पारंपरिक वर्णन"},
+    "major-line continuity, hand form and finger proportions": {"bn": "প্রধান রেখার ধারাবাহিকতা, হাতের গঠন ও আঙুলের অনুপাত", "hi": "प्रमुख रेखाओं की निरंतरता, हाथ का आकार और उँगलियों का अनुपात"},
+    "hand morphology and traditional palm features": {"bn": "হাতের গঠন ও ঐতিহ্যগত হস্ততালুর বৈশিষ্ট্য", "hi": "हाथ की बनावट और पारंपरिक हस्तरेखा विशेषताएँ"},
+    "line form, hand structure and observed detail": {"bn": "রেখার ধরন, হাতের গঠন ও পর্যবেক্ষিত বিবরণ", "hi": "रेखाओं का रूप, हाथ की संरचना और देखे गए विवरण"},
+    "measured proportions and visible morphology": {"bn": "পরিমাপ করা অনুপাত ও দৃশ্যমান গঠন", "hi": "मापे गए अनुपात और दिखाई देने वाली बनावट"},
+    "regional texts and line/mount correspondences vary; no single canonical rule table is asserted": {"bn": "আঞ্চলিক গ্রন্থে রেখা ও পর্বতের ব্যাখ্যা ভিন্ন; এখানে কোনো একক সর্বজনস্বীকৃত নিয়মতালিকা দাবি করা হয় না", "hi": "क्षेत्रीय ग्रंथों में रेखाओं और पर्वतों की व्याख्या भिन्न है; यहाँ किसी एक सर्वमान्य नियम-सूची का दावा नहीं है"},
+    "historical authors differ; interpretive symbolism is not validated prediction": {"bn": "ঐতিহাসিক লেখকদের মতভেদ রয়েছে; প্রতীকী ব্যাখ্যা যাচাইকৃত ভবিষ্যদ্বাণী নয়", "hi": "ऐतिहासिक लेखकों के मत अलग हैं; प्रतीकात्मक व्याख्या प्रमाणित भविष्यवाणी नहीं है"},
+    "schools and regional conventions differ; these labels are comparative prompts only": {"bn": "বিভিন্ন শাখা ও আঞ্চলিক রীতিতে পার্থক্য রয়েছে; এই নামগুলি কেবল তুলনামূলক আলোচনার সহায়ক", "hi": "विभिन्न शाखाओं और क्षेत्रीय परंपराओं में अंतर है; ये नाम केवल तुलनात्मक संकेत हैं"},
+    "not a clinical or scientifically validated assessment": {"bn": "এটি চিকিৎসাগত বা বৈজ্ঞানিকভাবে যাচাইকৃত মূল্যায়ন নয়", "hi": "यह चिकित्सकीय या वैज्ञानिक रूप से प्रमाणित आकलन नहीं है"},
+    "descriptive measurements only; no personality, health or fate inference": {"bn": "শুধু বর্ণনামূলক পরিমাপ; ব্যক্তিত্ব, স্বাস্থ্য বা ভাগ্য সম্পর্কে কোনো সিদ্ধান্ত নয়", "hi": "केवल वर्णनात्मक माप; व्यक्तित्व, स्वास्थ्य या भाग्य का कोई निष्कर्ष नहीं"},
+}
+
+
+def _localized_palm_text(value, lang):
+    return _PALM_TEXT.get(str(value), {}).get(lang, value)
+
+
 def _localized_planet(value, lang):
     names = {
         "Sun": {"bn": "সূর্য", "hi": "सूर्य"},
@@ -238,7 +261,7 @@ def build_palmistry_report(palms, lang="en", photo_paths=None):
         "bn": "পদ্ধতিভিত্তিক ব্যাখ্যার দৃষ্টিভঙ্গি", "hi": "पद्धति-विशिष्ट व्याख्यात्मक दृष्टिकोण"}[lang]
     lines.extend(["", "[b]" + school_heading + "[/b]"])
     for school, details in school_specific_lenses((palms or {}).get("left", {})).items():
-        lines.append("• " + _display_label(school, lang) + ": " + details["focus"] + ". " + details["limit"] + ".")
+        lines.append("• " + _localized_palm_text(school, lang) + ": " + _localized_palm_text(details["focus"], lang) + ". " + _localized_palm_text(details["limit"], lang) + ".")
     cautions = {
         "en": [
             "Fingerprint classification is a manually selected fingertip-ridge category. A palm photograph cannot reliably classify fingerprints; use a separate, clear fingertip image and confirm the pattern manually.",
