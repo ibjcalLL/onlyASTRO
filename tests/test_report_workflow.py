@@ -34,3 +34,33 @@ class GenerationWorkflowIsolationTests(unittest.TestCase):
         from core.report_workflow import resolve_generation_workflow
         with self.assertRaises(ValueError):
             resolve_generation_workflow("combined")
+
+
+    def test_generation_actions_are_isolated_from_each_other(self):
+        from core.report_workflow import resolve_generation_workflow
+        kundali = resolve_generation_workflow(
+            "kundali", report_type="invalid", forecast_period="invalid",
+            kundali_sections=("rashi_d1", "vimshottari_dasha"), current_year=2026,
+        )
+        self.assertEqual(kundali["action"], "kundali")
+        self.assertFalse(kundali["forecast_scope"])
+        self.assertIsNone(kundali["forecast_period"])
+        self.assertEqual(kundali["kundali_sections"], ("rashi_d1", "vimshottari_dasha"))
+        report = resolve_generation_workflow(
+            "report", report_type="Overall Prediction",
+            kundali_sections=("rashi_d1",), current_year=2026,
+        )
+        self.assertEqual(report["action"], "report")
+        self.assertEqual(report["kundali_sections"], ())
+
+    def test_kundali_requires_one_of_the_actual_dashboard_sections(self):
+        from core.report_workflow import resolve_generation_workflow
+        with self.assertRaises(ValueError):
+            resolve_generation_workflow("kundali", kundali_sections=())
+        with self.assertRaises(ValueError):
+            resolve_generation_workflow("kundali", kundali_sections=("not-real",))
+
+    def test_unknown_generation_action_is_rejected(self):
+        from core.report_workflow import resolve_generation_workflow
+        with self.assertRaises(ValueError):
+            resolve_generation_workflow("other")
