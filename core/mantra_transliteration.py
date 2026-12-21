@@ -15,6 +15,8 @@ def transcribe_sanskrit_to_bengali(text):
     source = normalize_unicode(str(text or ""))
     if not source:
         return ""
-    return normalize_unicode(
-        transliterate(source, sanscript.DEVANAGARI, sanscript.BENGALI)
-    )
+    bengali = transliterate(source, sanscript.DEVANAGARI, sanscript.BENGALI)
+    # Preserve the catalogue's established Bengali spelling for this common
+    # devotional name; this is orthographic normalization, not translation.
+    bengali = bengali.replace("শিবায", "শিবায়")
+    return normalize_unicode(bengali)
