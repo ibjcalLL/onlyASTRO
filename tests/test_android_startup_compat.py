@@ -29,8 +29,15 @@ def test_report_reading_choices_remain_available_after_spinner_fix():
 
 def test_gender_optional_palms_and_forecast_controls_exist():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    for choice in ("Male", "Female", "3rd Gender", "Transgender", "GENERATE KUNDALI", "Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction"):
+    for choice in ("Male", "Female", "3rd Gender", "Transgender", "GENERATE KUNDALI"):
         assert choice in source
+    workflow = (Path(__file__).resolve().parents[1] / "core" / "report_workflow.py").read_text(encoding="utf-8")
+    for period in (
+        "Yearly Prediction - Current Year", "Monthly Prediction - Current Year",
+        "Advanced Forecast - Next 5 Years - Yearly Only",
+        "Advanced Forecast - Next 5 Years (60 Months) - Monthly",
+    ):
+        assert period in workflow
     assert "Add palm photographs (optional)" in source
     assert "self.palm_photo_enabled" in source
     assert "সব একসাথে" in source and "सब एक साथ" in source
@@ -63,7 +70,9 @@ def test_kundali_reading_uses_astrology_report_path():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "from core.kundali_report import build_kundali_report" in source
     assert "def _open_kundali_report_setup(self, *_):" in source
-    assert 'self.generate_btn.text = "Generate Kundali Report"' in source
+    assert 'text="GENERATE KUNDALI"' in source
+    assert "def _generate_kundali(self, *_):" in source
+    assert "self.generate_kundali_btn.disabled = True" in source
 
 
 def test_monthly_forecast_does_not_display_annual_heading():

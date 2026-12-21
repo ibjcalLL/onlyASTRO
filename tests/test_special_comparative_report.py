@@ -22,6 +22,10 @@ class SpecialComparativeReportTests(unittest.TestCase):
             },
             "strength_rows": [{"planet": "Sun", "sign": "Leo", "house": 5, "score": 2},
                               {"planet": "Saturn", "sign": "Cancer", "house": 8, "score": -1}],
+            "astronomy": {
+                "backend": "test fixture",
+                "positions": {"Sun": {"longitude_deg": 120.0, "latitude_deg": 0.0}},
+            },
         }
         self.numerology = {
             "Pythagorean": {"life_path": 3, "expression": 5, "method": "Date/name"},
@@ -160,14 +164,14 @@ class SpecialComparativeReportTests(unittest.TestCase):
         chart = {"strength_rows": [{"planet": "Mars", "score": float("nan")}]}
         report = build_special_comparative_report(chart, {}, {}, [], "en")
         self.assertIsInstance(report, str)
-        self.assertNotIn("nan", report.lower())
+        self.assertNotRegex(report.lower(), r"(?<![a-z])nan(?![a-z])")
 
     def test_report_starts_with_four_domain_coverage_snapshot(self):
         report = build_special_comparative_report(self.chart, self.numerology, self.palms, [], "en")
         heading = "REPORT EVIDENCE COVERAGE AT A GLANCE"
         self.assertIn(heading, report)
         self.assertLess(report.index(heading), report.index("ASTROLOGY — METHOD-BY-METHOD COMPARISON"))
-        self.assertIn("Astronomy: missing", report)
+        self.assertIn("Astronomy: available", report)
 
     def test_bengali_and_hindi_coverage_snapshot_is_localized(self):
         bn = build_special_comparative_report({}, {}, {}, [], "bn")

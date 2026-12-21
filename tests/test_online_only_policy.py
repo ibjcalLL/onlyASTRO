@@ -59,7 +59,9 @@ class OnlineLocationPolicyTests(unittest.TestCase):
             "Advanced Forecast - Next 5 Years (60 Months) - Monthly",
         ):
             self.assertIn(label, workflow)
-        self.assertIn("resolve_report_workflow", app)
+        self.assertIn("resolve_generation_workflow", app)
+        self.assertIn('action="kundali" if is_kundali_action else "report"', app)
+        self.assertIn('data["forecast_period"] = workflow["forecast_period"]', app)
         self.assertIn('forecast_kind=data.get("forecast_period", "yearly")', app)
 
     def test_numerology_and_palmistry_do_not_need_place_lookup(self):

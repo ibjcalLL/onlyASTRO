@@ -414,8 +414,8 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
     sections.append(_table(combined_rows, labels, code))
     astronomy = comparison["domains"].get("Astronomy", {})
     positions = astronomy.get("positions", {})
+    sections.extend(["", "[b]" + labels["astronomy_evidence"] + "[/b]"])
     if positions:
-        sections.extend(["", "[b]" + labels["astronomy_evidence"] + "[/b]"])
         metadata = chart.get("astronomy", {})
         metadata = metadata if isinstance(metadata, dict) else {}
         backend = metadata.get("backend") or metadata.get("provenance")
@@ -432,8 +432,9 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
             "• These are coordinate outputs under the supplied calculation model; "
             "they are not interpreted here as independent symbolic predictions."
         )
-    sections.extend(["", "[b]" + labels["complete_integration"] + "[/b]",
-                      "[b]" + labels["combined_synthesis"] + "[/b]",
+    else:
+        sections.append("• No measured planetary coordinate payload was supplied.")
+    sections.extend(["", "[b]" + labels["combined_synthesis"] + "[/b]",
                       _integration_paragraphs(chart, numerology, palms, code)])
 
     sections.extend(["", "[b]" + labels["remedy"] + "[/b]"])
