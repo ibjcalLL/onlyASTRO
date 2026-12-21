@@ -47,10 +47,14 @@ def test_all_nine_report_choices_and_four_forecast_periods_are_wired():
 def test_report_and_kundali_generation_remain_distinct_branches():
     text = source()
     generate = text.split("    def generate(self,*_):", 1)[1].split("    def _calculate(", 1)[0]
+    calculate = text.split("    def _calculate(", 1)[1].split("    def _error(", 1)[0]
+    assert 'from core.report_workflow import resolve_generation_workflow' in generate
+    assert 'action="kundali" if is_kundali_action else "report"' in generate
     assert 'data["kundali_mode"] = workflow["action"] == "kundali"' in generate
-    assert 'elif data.get("kundali_mode"):' in generate
-    assert "section = build_kundali_report(" in generate
-    assert "section = build_future_forecast(" in generate
+    assert 'elif data.get("kundali_mode"):' in calculate
+    assert "section = build_kundali_report(" in calculate
+    assert 'if data.get("forecast_scope"):' in calculate
+    assert "section = build_future_forecast(" in calculate
 
 
 def test_pending_kundali_mode_is_cleared_by_navigation_or_manual_selector_changes():
