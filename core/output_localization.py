@@ -1,8 +1,8 @@
-"""Final output localization for report-only language selection.
+"""Semantic translation for report output only (English, Bengali and Hindi).
 
-Input labels, text fields, and manual observation controls intentionally remain English.
-This module translates common English labels and explanatory phrases emitted by
-legacy calculation/report builders, without changing the underlying calculated values.
+This module translates report labels and explanatory prose while preserving
+calculated values. It must never be used to transcribe or transliterate mantra
+catalogue content; mantra script conversion belongs to core.mantra_transliteration.
 """
 
 from core.unicode_text import normalize_unicode
