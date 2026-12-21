@@ -22,7 +22,17 @@ def _record(value):
         return None
     if len(text) > MAX_REPORT_TEXT_CHARS:
         return None
-    return {"name": name[:120], "date": date[:40], "text": text}
+    metadata = value.get("metadata", {})
+    if not isinstance(metadata, dict):
+        metadata = {}
+    safe_metadata = {}
+    for key, item in metadata.items():
+        if isinstance(key, str) and isinstance(item, (str, int, float, bool)):
+            safe_metadata[key[:80]] = str(item)[:200]
+    record = {"name": name[:120], "date": date[:40], "text": text}
+    if safe_metadata:
+        record["metadata"] = safe_metadata
+    return record
 
 
 def normalize_history(records):

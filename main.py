@@ -2827,11 +2827,11 @@ class JyotiSangamApp(App):
             "Report ready • Normal Text View. PDF export is optional."
         )
         self.screen_manager.current="report"
-        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "ayanamsa": chart.get("ayanamsa", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
+        self.last_report_metadata = {"name": data.get("name", ""), "birth_date": data.get("date", ""), "birth_time": data.get("time", ""), "language": lang, "place": data.get("place", ""), "ayanamsa": chart.get("ayanamsa", ""), "report_scope": data.get("report_scope", ""), "reading_type": data.get("reading_type", ""), "forecast_year": data.get("forecast_year", ""), "forecast_years": data.get("forecast_years", ""), "forecast_period": data.get("forecast_period", ""), "left_palm_photo": os.path.basename(data.get("left_palm_photo", "")), "right_palm_photo": os.path.basename(data.get("right_palm_photo", ""))}
         for key,button in self.nav_buttons.items():
             button.background_color=(.88,.70,.39,1) if key=="report" else (.16,.17,.32,1)
         if self._save_report_history:
-            self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text})
+            self.report_history.insert(0,{"name":data.get("name", ""),"date":data.get("date", ""),"text":text,"metadata":{key:self.last_report_metadata.get(key,"") for key in ("language","report_scope","reading_type","forecast_year","forecast_years","forecast_period")}})
             del self.report_history[20:]
             try:
                 from core.report_history_store import save_history
@@ -2955,7 +2955,7 @@ class JyotiSangamApp(App):
     def show_history(self,*_):
         records=self.report_history
         self.history_output.text="\n\n".join(
-            "[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\n"+r.get("text","")
+            "[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\n"+(" • ".join(safe_markup(str(r.get("metadata",{}).get(k,""))) for k in ("report_scope","reading_type") if r.get("metadata",{}).get(k))+"\n" if r.get("metadata") else "")+r.get("text","")
             for r in records
         ) if records else "No saved reports on this device yet."
         self._switch_screen("history")
