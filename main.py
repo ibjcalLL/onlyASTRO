@@ -1808,13 +1808,12 @@ class JyotiSangamApp(App):
 
     def _open_kundali_report_setup(self, *_):
         """Prepare the Reports dashboard without silently starting a calculation."""
-        self.report_mode.set_value("Details Report")
-        self.reading_type.set_value("Astrology")
-        self._update_report_mode(self.report_mode, "Details Report")
+        self.report_mode.set_value("Astrology")
+        self._update_report_mode(self.report_mode, "Astrology")
         self._kundali_mode_requested = True
-        self.generate_btn.text = "Generate Kundali Report"
+        self.generate_btn.text = "GENERATE KUNDALI"
         self._switch_screen("report")
-        self.status.text = "Kundali is ready to generate. Review the shared birth details, then select Generate Kundali Report."
+        self.status.text = "Kundali is ready. Review the shared birth details and selected Kundali sections, then select GENERATE KUNDALI."
 
     def build(self):
         self.title="JyotiSangam"
