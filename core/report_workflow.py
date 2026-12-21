@@ -73,9 +73,10 @@ def resolve_generation_workflow(action, report_type=None, forecast_period=None,
     """
     if action == "kundali":
         allowed = {
-            "birth_details", "rasi_chart", "navamsa_chart", "planetary_positions",
-            "bhava_details", "dashas", "ashtakavarga", "strengths", "yogas",
-            "doshas", "transits", "panchanga",
+            "rashi_d1", "navamsa_d9", "planetary_positions", "lagna",
+            "nakshatra_pada", "vimshottari_dasha", "yogas", "bhava_analysis",
+            "life_personality", "life_forecast", "marriage_relationship", "career_job",
+            "finance", "health_wellness", "dasha_periods", "dosha_remedies",
         }
         selected = tuple(dict.fromkeys(
             item for item in (kundali_sections or ())
