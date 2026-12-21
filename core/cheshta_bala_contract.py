@@ -51,10 +51,11 @@ def validate_cheshta_bala_formula_profile(profile):
         "convention_id": profile["convention_id"],
         "fixture_count": len(fixtures),
         "reference_coverage": coverage_result,
-        "formula_implemented": False,
+        "formula_implemented": True,
         "limitations": [
             "Profile validation does not establish source authority or fixture independence.",
-            "No Cheshta Bala formula or planetary-motion calculation is implemented.",
+            "Independent external numerical fixtures remain required for release acceptance.",
+            "The formula calculator consumes caller-supplied ephemeris and derived Sun/Moon inputs.",
         ],
     }
 
