@@ -116,8 +116,6 @@ class SpecialComparativeReportTests(unittest.TestCase):
         self.assertIn("কোনো প্রতিকারের প্রস্তাব", report)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_report_starts_with_four_domain_coverage_snapshot(self):
         report = build_special_comparative_report(self.chart, self.numerology, self.palms, [], "en")
@@ -135,3 +133,6 @@ if __name__ == "__main__":
         self.assertIn("জ্যোতির্বিজ্ঞান: অনুপস্থিত", bn)
         self.assertIn("रिपोर्ट साक्ष्य कवरेज एक नज़र में", hi)
         self.assertIn("खगोल विज्ञान: अनुपलब्ध", hi)
+
+if __name__ == "__main__":
+    unittest.main()
