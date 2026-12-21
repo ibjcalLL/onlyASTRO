@@ -15,6 +15,21 @@ NOMINATIM_HOST = "nominatim.openstreetmap.org"
 USER_AGENT = "JyotiSangam/0.3 (Android place lookup)"
 MAX_PLACE_LENGTH = 200
 MAX_RESPONSE_BYTES = 1_000_000
+
+
+def validate_birthplace_coordinates(latitude, longitude):
+    """Validate a paired birthplace coordinate override and return floats."""
+    if isinstance(latitude, bool) or isinstance(longitude, bool):
+        raise ValueError("Birthplace latitude and longitude must be numeric coordinates, not booleans.")
+    try:
+        lat, lon = float(latitude), float(longitude)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Latitude and longitude must be valid numbers.") from exc
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        raise ValueError("Birthplace coordinates must be finite numbers.")
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError("Latitude must be -90 to 90 and longitude -180 to 180.")
+    return lat, lon
 _TIMEZONE_FINDER = None
 _TIMEZONE_FINDER_LOCK = threading.Lock()
 _NOMINATIM_REQUEST_LOCK = threading.Lock()

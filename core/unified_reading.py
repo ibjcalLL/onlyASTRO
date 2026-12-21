@@ -305,8 +305,8 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
         lines.append("• " + t["no_remedy"])
     lines.extend(["• " + t["remedy_basis"], "", t["note"]])
     integrated = build_integrated_comparison(chart, numerology, palms)
-    copy = INTEGRATED_COPY[lang]
     lines.extend(["", "[b]" + t["integrated"] + "[/b]"])
+    copy = INTEGRATED_COPY[lang]
     lines.append(t["coverage_label"] + ": " + str(integrated["available_domains"]) + "/4 " + copy["coverage"])
     lines.append(t["agreement_rule_label"] + ": " + copy["rule"])
     if integrated["shared_themes"]:
