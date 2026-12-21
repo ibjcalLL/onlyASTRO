@@ -42,3 +42,40 @@ def test_palmistry_report_disclosures_are_translated_not_english_fallbacks():
     assert "वैज्ञानिक रूप से प्रमाणित विधि नहीं" in hi
     assert "Fingerprint classification" not in bn
     assert "Palmistry is a cultural" not in hi
+
+
+
+def test_palmistry_observation_and_photo_quality_are_localized(monkeypatch):
+    from core import palmistry_engine
+
+    monkeypatch.setattr(
+        palmistry_engine,
+        "analyze_palm_photo",
+        lambda _path: {
+            "exposure": "balanced",
+            "sharpness": "usable",
+            "contrast": "moderate",
+            "recognition_scope": (
+                "candidate crease-like regions only; no named palm-line "
+                "recognition or fate inference"
+            ),
+        },
+    )
+    palms = {"left": {"life_line": "clear"}, "right": {"heart_line": "deep"}}
+    bn = build_palmistry_report(palms, "bn", {"left": "fixture"})
+    hi = build_palmistry_report(palms, "hi", {"left": "fixture"})
+
+    assert "জীবনরেখা" in bn and "হৃদয়রেখা" in bn
+    assert "ভারসাম্যপূর্ণ" in bn and "ব্যবহারযোগ্য" in bn and "মাঝারি" in bn
+    assert "जीवन रेखा" in hi and "हृदय रेखा" in hi
+    assert "संतुलित" in hi and "उपयोग योग्य" in hi and "मध्यम" in hi
+    assert "candidate crease-like regions" not in bn
+    assert "candidate crease-like regions" not in hi
+
+
+def test_report_builders_normalize_unknown_language_and_malformed_inputs():
+    assert "DETAILED NUMEROLOGY REPORT" in build_numerology_report({}, "fr")
+    assert "OVERALL LIFE OUTLOOK" in build_overall_prediction(None, None, None, None, "fr")
+    assert "OVERALL LIFE OUTLOOK" in build_overall_prediction(
+        {}, {"broken": None}, {}, [], "en"
+    )
