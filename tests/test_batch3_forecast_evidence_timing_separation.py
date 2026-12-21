@@ -29,15 +29,3 @@ class ForecastEvidenceTimingSeparationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-("core.integrated_forecast.build_integrated_comparison", return_value={"domains": {}})
-    @patch("core.integrated_forecast.build_future_forecast", return_value="forecast body")
-    def test_partial_comparison_payload_uses_safe_summary_fallbacks(self, forecast, comparison):
-        result = build_integrated_forecast(
-            {"strength_rows": []}, "1990-01-01", lang="en",
-            start_year=2027, years=1, forecast_kind="yearly",
-        )
-        self.assertIn("0/4 domains supplied usable evidence", result)
-        self.assertIn("0/3 interpretive traditions supplied usable evidence", result)
-        self.assertIn("Cross-domain themes require agreement", result)
-        forecast.assert_called_once()
-        comparison.assert_called_once()
