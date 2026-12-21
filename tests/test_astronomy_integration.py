@@ -38,6 +38,16 @@ class AstronomyIntegrationTests(unittest.TestCase):
         self.assertEqual(result["domains"]["Astronomy"]["positions"], {})
         self.assertEqual(result["coverage"], "0/4 domains supplied usable evidence")
 
+    def test_native_chart_longitude_mapping_is_recognized(self):
+        result = build_integrated_comparison(
+            {"systems": {"Vedic (Sidereal)": {"positions": {
+                "Sun": 12.5, "Moon": 89.0, "Mars": 210.0,
+            }}}},
+            {}, {},
+        )
+        self.assertTrue(result["domains"]["Astronomy"]["available"])
+        self.assertEqual(result["domains"]["Astronomy"]["positions"]["Moon"]["latitude_deg"], 0.0)
+
     def test_astronomy_only_does_not_create_cross_tradition_agreement(self):
         result = build_integrated_comparison(
             {"astronomy_positions": {
