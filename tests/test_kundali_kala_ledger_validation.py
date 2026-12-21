@@ -9,7 +9,7 @@ def factor_payload(value=10.0, convention="parashari_test"):
     return {
         "component": "Kala Bala",
         "factor": None,
-        "values_virupas": {planet: value for planet in PLANETS},
+        "planets": {planet: {"virupas": value, "rupas": value / 60.0} for planet in PLANETS},
         "convention": convention,
         "formula_id": "test.formula.v1",
         "source_reference": "test fixture",
@@ -62,7 +62,7 @@ class KalaLedgerValidationTests(unittest.TestCase):
     def test_out_of_range_factor_is_rejected_when_bounds_required(self):
         invalid = dict(self.complete)
         payload = dict(invalid[FACTORS[0]])
-        payload["values_virupas"] = {planet: 61.0 for planet in PLANETS}
+        payload["planets"] = {planet: {"virupas": 61.0, "rupas": 61.0 / 60.0} for planet in PLANETS}
         invalid[FACTORS[0]] = payload
         with self.assertRaises(ValueError):
             assemble_kala_bala_calculations(invalid, require_factor_bounds=True)
