@@ -1174,6 +1174,13 @@ class JyotiSangamApp(App):
         result_scroll.add_widget(self.matching_output)
         result_card.add_widget(result_scroll)
         result_card.height = dp(490)
+        self.matching_save_button = Button(
+            text="Save Matching Result to Local Report History",
+            size_hint_y=None, height=dp(46), background_normal="",
+            background_color=(.20,.31,.47,1), color=(1,1,1,1),
+            disabled=True, font_size="11sp")
+        self.matching_save_button.bind(on_press=self._save_matching_result)
+        content.add_widget(self.matching_save_button)
         note = Label(
             text="Implemented in this stage: Ashtakoota, Manglik/Kuja placement review, Rajju, Vedha, Mahendra and Stree Deergha Porutham, plus descriptive D1/D9 seventh-house comparison. Advanced aspect-based synthesis and eighth-house analysis remain outside this stage. The score is traditional cultural guidance, not a scientific prediction or a marriage decision.",
             color=(.78,.84,.94,1), size_hint_y=None, height=dp(74),
@@ -1226,6 +1233,7 @@ class JyotiSangamApp(App):
                 "longitude": selected["lon"], "timezone_id": "",
             }
         self.matching_calculate_button.disabled = True
+        self.matching_save_button.disabled = True
         self.matching_status.text = "Validating both profiles, resolving historical timezones and calculating charts…"
 
         def worker():
@@ -1264,14 +1272,40 @@ class JyotiSangamApp(App):
 
     def _matching_ready(self, summary):
         self.matching_calculate_button.disabled = False
+        self.matching_save_button.disabled = not bool(str(summary).strip())
         self.matching_output.text = summary
         self.matching_status.text = "Guna Milan calculation complete. Review all factors, exceptions and limitations below."
         self.status.text = "Horoscope Matching result ready."
 
     def _matching_failed(self, message):
         self.matching_calculate_button.disabled = False
+        self.matching_save_button.disabled = True
         self.matching_status.text = "Could not calculate matching: " + message[:220]
         self.status.text = "Horoscope Matching calculation needs corrected birth details or place selection."
+
+    def _save_matching_result(self, *_):
+        """Save a completed matching result using the existing local-history preference."""
+        if not getattr(self, "_save_report_history", False):
+            self.status.text = "Local report history is disabled. Enable it in Settings to save this result."
+            return
+        summary = str(getattr(self.matching_output, "text", "") or "").strip()
+        if not summary:
+            self.status.text = "Calculate a matching result before saving it."
+            return
+        previous = list(self.report_history)
+        self.report_history.insert(0, {
+            "name": "Horoscope Matching",
+            "date": datetime.now().strftime("%Y-%m-%d"),
+            "text": summary,
+        })
+        del self.report_history[20:]
+        try:
+            from core.report_history_store import save_history
+            save_history(self._report_history_path, self.report_history)
+            self.status.text = "Horoscope Matching result saved to this device's local report history."
+        except Exception as exc:
+            self.report_history = previous
+            self.status.text = "Matching result remains on screen; local save failed: " + str(exc)[:100]
 
     def _build_remedy_dashboard(self):
         """Dedicated reference dashboard for traditional Yantras and Mantras."""
