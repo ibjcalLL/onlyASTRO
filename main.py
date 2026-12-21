@@ -2550,40 +2550,26 @@ class JyotiSangamApp(App):
         verified_place = getattr(self, "_birthplace_verified", None)
         if verified_place and verified_place.get("display_name") == data.get("place", "").strip():
             data["birthplace_selection"] = dict(verified_place)
-        selected_scope = self.report_mode.selected_value
-        forecast_choice = self.forecast_period.selected_value
-        if selected_scope == "Forecast Period Specific":
-            forecast_scope = True
-            forecast_map = {
-                "Yearly Prediction - Current Year": (1, "yearly"),
-                "Monthly Prediction - Current Year": (1, "monthly"),
-                "Advanced Forecast - Next 5 Years - Yearly Only": (5, "yearly"),
-                "Advanced Forecast - Next 5 Years (60 Months) - Monthly": (5, "monthly"),
-            }
-            if forecast_choice not in forecast_map:
-                self.status.text = "Select a forecast period before generating the report."
-                return
-            forecast_years, forecast_kind = forecast_map[forecast_choice]
-            reading_type = "Integrated reading"
-        else:
-            forecast_scope = False
-            forecast_years, forecast_kind = 1, "yearly"
-            reading_map = {
-                "Astrology": "Astrology",
-                "Numerology": "Numerology",
-                "Palmistry": "Palmistry",
-                "Integrated Forecast Reading": "Integrated reading",
-                "Comparative Integrated Prediction": "Comparative Integrated Predictions",
-                "Traditional Remedies & Guidance": "Traditional Remedies & Guidance",
-            }
-            reading_type = reading_map.get(selected_scope, "Integrated reading")
-        mode = "Overall prediction" if selected_scope == "Overall Prediction" else "Detailed report"
+                selected_scope = self.report_mode.selected_value
+        try:
+            from core.report_workflow import resolve_report_workflow
+            workflow = resolve_report_workflow(
+                selected_scope,
+                self.forecast_period.selected_value,
+                current_year=datetime.now().year,
+            )
+        except ValueError as exc:
+            self.status.text = str(exc)
+            return
+        mode = workflow["mode"]
+        reading_type = workflow["reading_type"]
+        forecast_scope = workflow["forecast_scope"]
         data["kundali_mode"] = bool(getattr(self, "_kundali_mode_requested", False))
         data["kundali_sections"] = self._selected_kundali_sections() if data["kundali_mode"] else []
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
-        data["forecast_year"] = datetime.now().year
-        data["forecast_period"] = forecast_kind
+        data["forecast_year"] = workflow["forecast_year"]
+        data["forecast_period"] = workflow["forecast_period"]
         if data["kundali_mode"] and not data["kundali_sections"]:
             self.status.text = "Select at least one Kundali section before generating the report."
             return
@@ -2636,7 +2622,7 @@ class JyotiSangamApp(App):
         data["reading_type"] = reading_type
         data["report_mode"] = mode
         data["forecast_scope"] = forecast_scope
-        data["forecast_years"] = forecast_years
+        data["forecast_years"] = workflow["forecast_years"]
         self.generate_btn.disabled = True
         astrology_required = (
             mode == "Overall prediction" or forecast_scope or
