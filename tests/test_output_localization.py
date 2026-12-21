@@ -33,3 +33,41 @@ def test_report_headings_and_astrology_terms_translate_to_bengali_and_hindi():
     assert "समग्र भविष्य मार्गदर्शन" in hindi
     assert "ग्रहों की स्थिति" in hindi
     assert "2027" in bengali and "2027" in hindi
+
+
+def test_dynamic_forecast_and_integrated_sections_translate_without_touching_values():
+    source = (
+        "FIVE-YEAR FUTURE GUIDANCE\\n"
+        "Sidereal transit snapshot (15th, 12:00 UTC)\\n"
+        "No generated Dasha coverage\\n"
+        "No Jupiter, Saturn or Mars sign ingress in the selected window.\\n"
+        "Year: 2027\\n"
+        "Personal year: 8\\n"
+        "Core-number comparison: 7 / 8"
+    )
+    bengali = localize_report_output(source, "bn")
+    hindi = localize_report_output(source, "hi")
+    for translated in (bengali, hindi):
+        assert "2027" in translated
+        assert "8" in translated
+        assert "7 / 8" in translated
+        assert "FIVE-YEAR FUTURE GUIDANCE" not in translated
+        assert "Sidereal transit snapshot" not in translated
+        assert "No generated Dasha coverage" not in translated
+    assert "পাঁচ বছরের ভবিষ্যৎ নির্দেশনা" in bengali
+    assert "পাঁচ-वर्षीय" not in bengali
+    assert "पाँच-वर्षीय भविष्य मार्गदर्शन" in hindi
+
+
+def test_integrated_evidence_labels_and_manual_observation_values_are_preserved():
+    source = (
+        "Vedic sidereal: Ascendant Aries; KP layer: star lord Moon\\n"
+        "Supportive chart indicators: Jupiter in Cancer\\n"
+        "Left hand: long"
+    )
+    bengali = localize_report_output(source, "bn")
+    hindi = localize_report_output(source, "hi")
+    assert "বৈদিক নিরয়ণ" in bengali and "বৃহস্পতি" in bengali
+    assert "वैदिक निरयण" in hindi and "बृहस्पति" in hindi
+    assert "Aries" in bengali and "Cancer" in hindi
+    assert "long" in bengali and "long" in hindi
