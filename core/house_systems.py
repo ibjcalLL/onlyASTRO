@@ -55,9 +55,9 @@ def _solve_cusp(target_fraction, sector_start, sector_end, target_kind,
         if arcs is None:
             return None
         diurnal, nocturnal = arcs
-        target = (360.0 - target_fraction * degrees(diurnal)
+        target = (target_fraction * degrees(diurnal)
                   if target_kind == "diurnal"
-                  else 180.0 + target_fraction * degrees(nocturnal))
+                  else 360.0 - target_fraction * degrees(nocturnal))
         return (hour_angle - target + 180.0) % 360.0 - 180.0
 
     samples = 720
@@ -126,19 +126,20 @@ def placidus_house_cusps(jd, latitude, longitude):
     ic = norm(mc + 180.0)
     asc = ascendant(jd, latitude, longitude)
 
-    # In ecliptic longitude, the upper intermediate cusps lie in the
-    # following quadrant after the MC; the lower intermediate cusps lie in
-    # the quadrant immediately before the IC. The previous implementation
-    # searched the opposite quadrants and therefore failed at ordinary
-    # mid-latitudes despite valid semi-arcs.
-    cusp11 = _solve_cusp(1.0 / 3.0, mc, mc + 90.0, "diurnal",
-                         epsilon, phi, ramc, mc + 30.0)
-    cusp12 = _solve_cusp(2.0 / 3.0, mc, mc + 90.0, "diurnal",
-                         epsilon, phi, ramc, mc + 60.0)
-    cusp9 = _solve_cusp(1.0 / 3.0, mc + 90.0, mc + 180.0, "nocturnal",
-                        epsilon, phi, ramc, mc + 150.0)
-    cusp8 = _solve_cusp(2.0 / 3.0, mc + 90.0, mc + 180.0, "nocturnal",
-                        epsilon, phi, ramc, mc + 120.0)
+    # House cusps follow one zodiacal cycle in house-number order. With
+    # hour angle measured westward from the MC, houses 11/12 lie in the
+    # preceding quadrant (MC-90..MC), while houses 9/8 lie in the following
+    # quadrant (MC..MC+90). The target fractions must use the same direction
+    # as the selected quadrant; otherwise opposite-side roots create a
+    # multi-wrap cusp sequence even at ordinary mid-latitudes.
+    cusp11 = _solve_cusp(1.0 / 3.0, mc - 90.0, mc, "diurnal",
+                         epsilon, phi, ramc, mc - 30.0)
+    cusp12 = _solve_cusp(2.0 / 3.0, mc - 90.0, mc, "diurnal",
+                         epsilon, phi, ramc, mc - 60.0)
+    cusp9 = _solve_cusp(1.0 / 3.0, mc, mc + 90.0, "nocturnal",
+                        epsilon, phi, ramc, mc + 30.0)
+    cusp8 = _solve_cusp(2.0 / 3.0, mc, mc + 90.0, "nocturnal",
+                        epsilon, phi, ramc, mc + 60.0)
 
     values = {
         1: asc, 2: norm(cusp8 + 180.0), 3: norm(cusp9 + 180.0),
