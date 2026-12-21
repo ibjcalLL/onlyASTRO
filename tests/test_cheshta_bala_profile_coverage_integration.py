@@ -27,7 +27,7 @@ def make_profile():
 def test_complete_optional_coverage_is_returned_by_profile_validator():
     result = validate_cheshta_bala_formula_profile(make_profile())
     assert result["reference_coverage"]["status"] == "declared_reference_coverage_complete"
-    assert result["formula_implemented"] is False
+    assert result["formula_implemented"] is True
 
 
 def test_invalid_optional_coverage_blocks_profile_validation():

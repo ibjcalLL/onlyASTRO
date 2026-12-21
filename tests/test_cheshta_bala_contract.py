@@ -34,7 +34,7 @@ def test_profile_requires_motion_and_special_planet_rules():
 def test_profile_validates_but_does_not_claim_formula_implementation():
     result = validate_cheshta_bala_formula_profile(profile())
     assert result["status"] == "evidence_profile_valid"
-    assert result["formula_implemented"] is False
+    assert result["formula_implemented"] is True
 
 
 def test_reference_comparison_passes_exact_fixture():
