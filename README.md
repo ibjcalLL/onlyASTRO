@@ -34,15 +34,15 @@ Astrology and numerology are cultural and spiritual practices, not scientificall
 - Bundled, coverage-verified Unicode fonts for all 22 Scheduled Languages, including script-specific Noto Sans UI/document faces, Noto Symbols 2, Hind Siliguri, script-specific Mukta variants, Baloo Da 2, and Tiro Devanagari Sanskrit; Bengali UI defaults to Hind Siliguri, Bengali reports use Noto Sans Bengali, and Sanskrit mantra rendering can use Tiro Devanagari Sanskrit
 - Unicode text is NFC-normalized before Android-native TextView/HarfBuzz shaping; combining marks, joiners, spaces and punctuation remain attached to the surrounding script run
 - Legacy ANSI/keyboard-layout fonts are not silently treated as Unicode; conversion support requires a verified source encoding map and separate user consent. Uploaded Devanagari legacy candidates are not used for Unicode Hindi/Sanskrit output
-- Session-only report history; reports are not persisted to local storage
+- Optional local report history stored in app-private storage (up to 20 records) when enabled; disabling it clears saved history. PDF exports are stored separately
 - Comparative report, cross-system theme indicator, and copy-to-clipboard
-- Five independent dashboards: Home, Kundali, Prediction Reports, Horoscope Matching and Settings
+- Six independent top-level dashboards: Home, Reports, Kundali, Remedy: Yantra and Mantra, Horoscope Matching and Settings
 - Home collects shared birth details once; the same details are reused when moving between Kundali and Prediction Reports
 - Kundali groups eight technical chart sections and eight life-area exploration sections
 - Prediction Reports retains six choices: Overall Prediction, Details Report, current-year Yearly Predictions, current-year Monthly Prediction, Advanced Forecast (next five years), and Traditional Remedies & Guidance
 - Report history and guided bilateral palm observations are secondary workflows within Reports, not extra top-level dashboards
-- Horoscope Matching has a separate dashboard overview; bride/groom input and compatibility calculations are not yet implemented
-- Settings is an independent information dashboard; persistent preference controls are not yet implemented
+- Horoscope Matching has separate bride/groom birth profiles and calculates Ashtakoota plus separately labelled Manglik, Rajju, Vedha, Mahendra, Stree Deergha and D1/D9 seventh-house assessments; additional regional conventions and independent reference validation remain
+- Settings is an independent dashboard with persistent report-language and local-history preferences, privacy details, history clearing and app-private PDF deletion controls
 - Combined Sangam analysis, detailed traditional method views, and integrated forecast/remedy report
 - OpenStreetMap Nominatim place lookup
 
@@ -72,7 +72,7 @@ The report-language selector supports English, বাংলা (Bengali), and �
 
 ## Location and privacy notes
 
-Birthplace resolution is online-only and uses OpenStreetMap Nominatim over HTTPS. The current-device location helper uses the Android GPS satellite provider only and reverse geocoding to suggest a readable place; it does not establish where the person was born. Confirm or edit the suggested place before generating a birth chart. Only the place query is sent to Nominatim for forward geocoding; current coordinates are used for reverse geocoding when the user requests the location suggestion. If internet lookup fails, astrology-dependent reports cannot resolve the birthplace until connectivity or the service is restored. The app can still open and non-location features remain available. Detailed Numerology can be generated from name and date without a birthplace; Palmistry can be generated from manual observations without a birthplace or photographs. Astrology, Integrated and Overall reports require birth date, local birth time and birthplace. Report history remains in memory for the current session only. Time-zone conversion may be approximate for historical or daylight-saving-sensitive birth times; independently verify those cases.
+Birthplace resolution is online-only and uses OpenStreetMap Nominatim over HTTPS. The current-device location helper uses the Android GPS satellite provider only and reverse geocoding to suggest a readable place; it does not establish where the person was born. Confirm or edit the suggested place before generating a birth chart. Only the place query is sent to Nominatim for forward geocoding; current coordinates are used for reverse geocoding when the user requests the location suggestion. If internet lookup fails, astrology-dependent reports cannot resolve the birthplace until connectivity or the service is restored. The app can still open and non-location features remain available. Detailed Numerology can be generated from name and date without a birthplace; Palmistry can be generated from manual observations without a birthplace or photographs. Astrology, Integrated and Overall reports require birth date, local birth time and birthplace. Report history can be stored locally in app-private storage when enabled (bounded to 20 records); disabling it clears saved history. PDF exports are stored separately. Time-zone conversion may be approximate for historical or daylight-saving-sensitive birth times; independently verify those cases.
 
 ## Roadmap
 
