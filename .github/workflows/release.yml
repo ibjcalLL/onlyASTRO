@@ -202,6 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s bin/JyotiSangam-release-signed.apk
+          sudo systemctl stop clamav-freshclam.service 2>/dev/null || true
           sudo freshclam --stdout
           clamscan --infected --no-summary bin/JyotiSangam-release-signed.apk
 

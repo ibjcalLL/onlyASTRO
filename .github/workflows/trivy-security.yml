@@ -35,7 +35,9 @@ jobs:
           sudo apt-get install --no-install-recommends -y clamav clamav-freshclam
 
       - name: Update malware signatures
-        run: sudo freshclam --stdout
+        run: |
+          sudo systemctl stop clamav-freshclam.service 2>/dev/null || true
+          sudo freshclam --stdout
 
       - name: Scan repository files for malware
         shell: bash
