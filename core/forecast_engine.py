@@ -317,10 +317,18 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     palms = palms if isinstance(palms, dict) else {}
     remedies = remedies if isinstance(remedies, (list, tuple)) else []
     chart = dict(chart)
-    chart["strength_rows"] = [
-        row for row in chart.get("strength_rows", [])
-        if isinstance(row, dict)
-    ] if isinstance(chart.get("strength_rows", []), (list, tuple)) else []
+    import math
+    raw_rows = chart.get("strength_rows", [])
+    safe_rows = []
+    if isinstance(raw_rows, (list, tuple)):
+        for row in raw_rows:
+            if not isinstance(row, dict):
+                continue
+            score = row.get("score", 0)
+            if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+                continue
+            safe_rows.append(dict(row, score=score))
+    chart["strength_rows"] = safe_rows
     chart["systems"] = chart.get("systems") if isinstance(chart.get("systems"), dict) else {}
     if isinstance(years, bool) or not isinstance(years, int):
         raise TypeError("Forecast years must be an integer.")
@@ -333,8 +341,18 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     if not 1900 <= start_year <= 9999 - years:
         raise ValueError("Forecast start year plus duration must end by year 9999.")
     forecast_years = range(start_year, start_year + years)
-    birth=date.fromisoformat(birth_date) if isinstance(birth_date,str) else birth_date
+    if isinstance(birth_date, str):
+        try:
+            birth = date.fromisoformat(birth_date)
+        except ValueError as exc:
+            raise ValueError("birth_date must be an ISO date (YYYY-MM-DD).") from exc
+    elif isinstance(birth_date, date):
+        birth = birth_date
+    else:
+        raise TypeError("birth_date must be a date or ISO date string.")
     t=TEXT[lang]; asc=float(chart.get("ascendant",0))
+    if not math.isfinite(asc):
+        raise ValueError("chart ascendant must be finite.")
     natal=chart.get("strength_rows",[])
     strong=[r for r in natal if r.get("score",0)>=2][:3]
     weak=[r for r in natal if r.get("score",0)<=-1][:3]
