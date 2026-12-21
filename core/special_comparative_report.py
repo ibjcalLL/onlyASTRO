@@ -4,6 +4,7 @@ from core.integrated_engine import build_integrated_comparison
 HEADINGS = {
     "en": {
         "title": "UNIFIED SPECIAL COMPARATIVE RESULT & PREDICTION",
+        "coverage_snapshot": "REPORT EVIDENCE COVERAGE AT A GLANCE", "available": "available", "missing": "missing", "domain_names": {"Astronomy": "Astronomy", "Astrology": "Astrology", "Numerology": "Numerology", "Palmistry": "Palmistry"},
         "astronomy_evidence": "ASTRONOMY — MEASURED POSITION EVIDENCE",
         "astronomy_backend": "Astronomy calculation backend",
         "astro": "1. ASTROLOGY — METHOD-BY-METHOD COMPARISON",
@@ -287,12 +288,27 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
             for name, payload in systems.items()
         }
     rows = chart.get("strength_rows", [])
-    chart["strength_rows"] = [
-        row for row in rows if isinstance(row, dict)
-    ] if isinstance(rows, (list, tuple)) else []
+    clean_rows = []
+    if isinstance(rows, (list, tuple)):
+        import math
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            score = row.get("score", 0)
+            if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+                continue
+            clean_rows.append(dict(row, score=score))
+    chart["strength_rows"] = clean_rows
     code = lang if lang in ("en", "bn", "hi") else "en"
     labels = HEADINGS[code]
+    comparison = build_integrated_comparison(chart, numerology, palms)
     sections = ["[b][color=F4D27A]" + labels["title"] + "[/color][/b]"]
+    sections.extend(["", "[b]" + labels["coverage_snapshot"] + "[/b]"])
+    for domain, evidence in comparison["domain_coverage"].items():
+        domain_name = labels["domain_names"].get(domain, domain)
+        state = labels["available"] if evidence["available"] else labels["missing"]
+        sections.append("• " + domain_name + ": " + state + " (" + str(evidence["evidence_count"]) + " evidence items)")
+    sections.append("• " + comparison["tradition_coverage"])
 
     sections.extend(["", "[b]" + labels["astro"] + "[/b]"])
     sections.append(_table(_astrology_rows(chart), labels, code) if chart else labels["no_data"])
@@ -314,15 +330,20 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
         cautions = [r for r in chart.get("strength_rows", []) if r.get("score", 0) < 0]
         sections.append("• Supportive chart indicators: " + _clean(strengths[:4]))
         sections.append("• Indicators calling for attention: " + _clean(cautions[:4]))
-        dasha = (systems.get("Vimshottari Dasha") or {}).get("timeline") or {}
-        active_maha = dasha.get("active_mahadasha")
-        active_antar = dasha.get("active_antardasha")
-        if active_maha:
-            sections.append("• Current Vimshottari Mahadasha: " + active_maha["lord"] +
-                            " (" + active_maha["start_utc"][:10] + " — " + active_maha["end_utc"][:10] + ").")
-        if active_antar:
-            sections.append("• Current Antardasha: " + active_antar["lord"] +
-                            " (" + active_antar["start_utc"][:10] + " — " + active_antar["end_utc"][:10] + ").")
+        dasha_layer = systems.get("Vimshottari Dasha")
+        dasha_layer = dasha_layer if isinstance(dasha_layer, dict) else {}
+        dasha = dasha_layer.get("timeline")
+        dasha = dasha if isinstance(dasha, dict) else {}
+        for key, heading in (("active_mahadasha", "Current Vimshottari Mahadasha"),
+                             ("active_antardasha", "Current Antardasha")):
+            period = dasha.get(key)
+            if not isinstance(period, dict):
+                continue
+            lord = period.get("lord")
+            start = period.get("start_utc")
+            end = period.get("end_utc")
+            if all(isinstance(value, str) and value.strip() for value in (lord, start, end)):
+                sections.append("• " + heading + ": " + lord + " (" + start[:10] + " — " + end[:10] + ").")
 
     sections.extend(["", "[b]" + labels["num"] + "[/b]"])
     sections.append(_table(_numerology_rows(numerology), labels, code) if numerology else labels["no_data"])
@@ -378,7 +399,6 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
 
     sections.extend(["", "[b]" + labels["combined"] + "[/b]"])
     combined_rows = []
-    comparison = build_integrated_comparison(chart, numerology, palms)
     for domain, data in comparison["domains"].items():
         combined_rows.append((domain, ", ".join(data["themes"]) or "No themes available",
                               "; ".join(data["evidence"]) or "No usable evidence"))
