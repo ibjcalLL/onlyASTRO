@@ -11,6 +11,8 @@ def test_report_and_kundali_have_separate_visible_actions():
     assert 'text="GENERATE KUNDALI"' in source
     assert "self.generate_btn.bind(on_press=self.generate)" in source
     assert "self.generate_kundali_btn.bind(on_press=self._generate_kundali)" in source
+    assert "report_type=None if is_kundali_action else selected_scope" in source
+    assert "forecast_period=None if is_kundali_action else self.forecast_period.selected_value" in source
 
 
 def test_kundali_action_does_not_read_report_or_forecast_selection():
