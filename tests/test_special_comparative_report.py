@@ -140,7 +140,7 @@ class SpecialComparativeReportTests(unittest.TestCase):
         bn = build_special_comparative_report({}, {}, {}, [], "bn")
         hi = build_special_comparative_report({}, {}, {}, [], "hi")
         self.assertIn("চার ক্ষেত্রের সমন্বয়", bn)
-        self.assertIn("চার क्षेत्रों का एकीकरण", hi)
+        self.assertIn("चार क्षेत्रों का एकीकरण", hi)
 
 
 
