@@ -4,6 +4,7 @@ from core.integrated_engine import build_integrated_comparison
 HEADINGS = {
     "en": {
         "title": "UNIFIED SPECIAL COMPARATIVE RESULT & PREDICTION",
+        "complete_integration": "COMPLETE THREE-TRADITION INTEGRATION",
         "coverage_snapshot": "REPORT EVIDENCE COVERAGE AT A GLANCE", "available": "available", "missing": "missing", "domain_names": {"Astronomy": "Astronomy", "Astrology": "Astrology", "Numerology": "Numerology", "Palmistry": "Palmistry"},
         "astronomy_evidence": "ASTRONOMY — MEASURED POSITION EVIDENCE",
         "astronomy_backend": "Astronomy calculation backend",
