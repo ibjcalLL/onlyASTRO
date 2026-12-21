@@ -26,9 +26,13 @@ def _record(value):
     if not isinstance(metadata, dict):
         metadata = {}
     safe_metadata = {}
+    import math
     for key, item in metadata.items():
-        if isinstance(key, str) and isinstance(item, (str, int, float, bool)):
-            safe_metadata[key[:80]] = str(item)[:200]
+        if not isinstance(key, str) or not isinstance(item, (str, int, float, bool)):
+            continue
+        if isinstance(item, float) and not math.isfinite(item):
+            continue
+        safe_metadata[key[:80]] = str(item)[:200]
     record = {"name": name[:120], "date": date[:40], "text": text}
     if safe_metadata:
         record["metadata"] = safe_metadata
