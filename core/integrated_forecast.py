@@ -35,9 +35,28 @@ def build_integrated_forecast(
                "केवल ज्योतिषीय गोचर/दशा इंजन दिनांकित पूर्वानुमान अवधि देता है। अंक ज्योतिष और मैन्युअल हस्तरेखा अवलोकन संदर्भ हैं, स्वतंत्र घटना-समय निर्धारक नहीं।"),
     }
     title, timing, note = labels.get(lang, labels["en"])
+    domain_labels = {
+        "en": {"Astronomy": "Astronomy", "Astrology": "Astrology",
+               "Numerology": "Numerology", "Palmistry": "Palmistry",
+               "available": "available", "missing": "missing"},
+        "bn": {"Astronomy": "জ্যোতির্বিজ্ঞান", "Astrology": "জ্যোতিষ",
+               "Numerology": "সংখ্যাতত্ত্ব", "Palmistry": "হস্তরেখা",
+               "available": "উপলব্ধ", "missing": "অনুপস্থিত"},
+        "hi": {"Astronomy": "खगोल विज्ञान", "Astrology": "ज्योतिष",
+               "Numerology": "अंक ज्योतिष", "Palmistry": "हस्तरेखा",
+               "available": "उपलब्ध", "missing": "अनुपलब्ध"},
+    }
+    names = domain_labels.get(lang, domain_labels["en"])
+    coverage_lines = [
+        "• " + names[name] + ": " + names["available" if data["available"] else "missing"]
+        + " (" + str(data["evidence_count"]) + " evidence items)"
+        for name, data in comparison["domain_coverage"].items()
+    ]
     prefix = "\n".join((
         "[b]" + title + "[/b]",
         "• " + comparison["coverage"],
+        *coverage_lines,
+        "• " + comparison["tradition_coverage"],
         "• " + comparison["agreement_rule"],
         "[b]" + timing + "[/b]",
         "• " + note,

@@ -14,7 +14,10 @@ class IntegratedForecastBridgeTests(unittest.TestCase):
             chart, "1990-01-01", numerology, palms, lang="en",
             start_year=2027, years=2,
         )
-        self.assertIn("3/3 domains supplied usable evidence", result)
+        self.assertIn("3/4 domains supplied usable evidence", result)
+        self.assertIn("Astronomy: missing", result)
+        self.assertIn("Astrology: available", result)
+        self.assertIn("3/3 interpretive traditions supplied usable evidence", result)
         self.assertIn("Only the astrology transit/dasha engine", result)
         self.assertTrue(result.endswith("FORECAST BODY"))
         forecast.assert_called_once()
