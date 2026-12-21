@@ -95,6 +95,20 @@ def _export_android_shaped_pdf(report_text, metadata, output_path, language="en"
     return True
 
 
+def _safe_export_metadata(metadata):
+    """Normalize scalar PDF metadata and omit non-finite numeric values."""
+    import math
+    if not isinstance(metadata, dict):
+        return {}
+    clean = {}
+    for key, value in metadata.items():
+        if not isinstance(key, str) or not isinstance(value, (str, int, float, bool)):
+            continue
+        if isinstance(value, float) and not math.isfinite(value):
+            continue
+        clean[key[:80]] = str(value)[:500]
+    return clean
+
 def export_pdf(report_text, metadata, output_path, language="en"):
     """Export a report after validating public input types."""
     if not isinstance(report_text, str):
@@ -106,6 +120,8 @@ def export_pdf(report_text, metadata, output_path, language="en"):
     if not isinstance(language, str) or not language.strip():
         raise ValueError("A report language code is required.")
     output_path = os.fspath(output_path)
+    metadata = _safe_export_metadata(metadata)
+    language = language if language in ("en", "bn", "hi") else "en"
     # Android TextView uses the platform's native HarfBuzz shaping stack.
     # Prefer it for PDFs so Bengali conjuncts and Devanagari matras/reph are
     # shaped before the page artwork is embedded.
