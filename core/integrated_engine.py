@@ -150,7 +150,9 @@ def _numerology_domain(numerology):
     grid = grid_payload.get("grid", {}) if isinstance(grid_payload, dict) else {}
     grid = grid if isinstance(grid, dict) else {}
     present = [int(k) for k, count in grid.items()
-               if str(k).isdigit() and isinstance(count, (int, float)) and count > 0]
+               if str(k).isdigit() and 1 <= int(k) <= 9
+               and isinstance(count, (int, float)) and not isinstance(count, bool)
+               and count > 0]
     for value in present:
         themes.update(NUMBER_THEME.get(value, set()))
     if present:

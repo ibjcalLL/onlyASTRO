@@ -195,3 +195,27 @@ class IntegratedComparisonTests(unittest.TestCase):
         communication = next(x for x in result["shared_themes"] if x["theme"] == "communication")
         self.assertEqual(communication["agreement_count"], 3)
         self.assertEqual(set(communication["domains"]), {"Astrology","Numerology","Palmistry"})
+
+
+    def test_lo_shu_rejects_boolean_counts_and_out_of_range_digits(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison(
+            {}, {"Chinese Lo Shu Grid": {"grid": {"1": True, "5": 2, "10": 3, "0": 4, "8": False}}}, {}
+        )
+        self.assertTrue(result["domains"]["Numerology"]["available"])
+        self.assertEqual(result["domains"]["Numerology"]["evidence"], ["Chinese Lo Shu present digits: 5"])
+        self.assertEqual(result["available_domains"], 1)
+
+    def test_bilateral_palm_observations_are_one_domain_vote(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison(
+            {}, {"Pythagorean": {"life_path": 5}},
+            {"left": {"hand_shape": "Air", "head_line": "straight"}, "right": {"hand_shape": "Air", "head_line": "long"}},
+        )
+        palm = result["domains"]["Palmistry"]
+        self.assertTrue(palm["available"])
+        self.assertEqual(len(palm["evidence"]), 2)
+        self.assertEqual(result["available_domains"], 2)
+        communication = next(x for x in result["shared_themes"] if x["theme"] == "communication")
+        self.assertEqual(communication["agreement_count"], 2)
+        self.assertEqual(set(communication["domains"]), {"Numerology", "Palmistry"})
