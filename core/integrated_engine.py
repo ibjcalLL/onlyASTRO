@@ -180,8 +180,158 @@ def _palm_domain(palms):
             evidence.append(hand + " hand observations: " + ", ".join(sorted(hand_themes)))
     return themes, evidence, bool(themes)
 
+def _astronomy_domain(chart):
+    """Extract measured planetary coordinates without turning them into symbolism.
+
+    Astronomy contributes calculation provenance and coordinate coverage only.
+    It deliberately casts no interpretive theme vote; astrology remains the
+    separate tradition that interprets the astronomical positions.
+    """
+    chart = chart if isinstance(chart, dict) else {}
+    candidates = []
+    astronomy_payload = chart.get("astronomy", {})
+    if isinstance(astronomy_payload, dict):
+        candidates.append(astronomy_payload.get("positions"))
+    candidates.append(chart.get("astronomy_positions"))
+    systems = chart.get("systems", {})
+    if isinstance(systems, dict):
+        for payload in systems.values():
+            if isinstance(payload, dict):
+                candidates.append(payload.get("positions"))
+
+    positions = next((item for item in candidates
+                      if isinstance(item, dict) and item), {})
+    valid = {}
+    for body, coordinates in positions.items():
+        if not isinstance(body, str):
+            continue
+        if isinstance(coordinates, (int, float)) and not isinstance(coordinates, bool):
+            longitude, latitude = coordinates, 0.0
+        elif isinstance(coordinates, dict):
+            longitude = coordinates.get("longitude_deg", coordinates.get("longitude"))
+            latitude = coordinates.get("latitude_deg", coordinates.get("latitude", 0.0))
+        else:
+            continue
+        if (isinstance(longitude, bool) or not isinstance(longitude, (int, float))
+                or isinstance(latitude, bool) or not isinstance(latitude, (int, float))):
+            continue
+        if not (0.0 <= float(longitude) < 360.0 and -90.0 <= float(latitude) <= 90.0):
+            continue
+        valid[body] = {
+            "longitude_deg": float(longitude),
+            "latitude_deg": float(latitude),
+        }
+    metadata = chart.get("astronomy", {})
+    metadata = metadata if isinstance(metadata, dict) else {}
+    provenance = metadata.get("provenance") or metadata.get("backend")
+    evidence = []
+    if valid:
+        evidence.append("Validated ecliptic coordinates for " + ", ".join(sorted(valid)))
+    if isinstance(provenance, str) and provenance.strip():
+        evidence.append("Astronomy provenance: " + provenance.strip()[:160])
+    return set(), evidence, bool(valid), valid
+
+
 def build_integrated_comparison(chart, numerology, palms):
-    """Compare three domain-level theme sets with auditable evidence coverage."""
+    """Compare four domains; only interpretive traditions vote on themes."""
+    domains = {}
+    astronomy_themes, astronomy_evidence, astronomy_available, positions = _astronomy_domain(chart)
+    domain_results = (
+        ("Astronomy", (astronomy_themes, astronomy_evidence, astronomy_available)),
+        ("Astrology", _astro_domain(chart)),
+        ("Numerology", _numerology_domain(numerology)),
+        ("Palmistry", _palm_domain(palms)),
+    )
+    for name, result in domain_results:
+        themes, evidence, available = result
+        domains[name] = {
+            "available": available,
+            "themes": sorted(themes),
+            "evidence": evidence,
+            "evidence_count": len(evidence),
+            "theme_count": len(themes),
+            "coverage_status": "available" if available else "missing",
+        }
+    domains["Astronomy"]["positions"] = positions
+    votes = defaultdict(list)
+    for domain, result in domains.items():
+        if domain == "Astronomy":
+            continue
+        if result["available"]:
+            for theme in set(result["themes"]):
+                votes[theme].append(domain)
+    ranked = sorted(votes.items(), key=lambda item: (-len(item[1]), item[0]))
+    shared = [
+        {"theme": theme, "label": THEME_LABELS.get(theme, theme.replace("_", " ")),
+         "domains": sources, "agreement_count": len(sources)}
+        for theme, sources in ranked if len(sources) >= 2
+    ]
+    unique = [
+        {"theme": theme, "label": THEME_LABELS.get(theme, theme.replace("_", " ")),
+         "domains": sources}
+        for theme, sources in ranked if len(sources) == 1
+    ]
+    available_count = sum(1 for item in domains.values() if item["available"])
+    tradition_count = sum(1 for name in ("Astrology", "Numerology", "Palmistry")
+                          if domains[name]["available"])
+    opposite_pairs = (
+        ("discipline", "flexibility"),
+        ("relationships", "reserve"),
+        ("initiative", "caution"),
+        ("leadership", "adaptability"),
+        ("steadiness", "change_adaptation"),
+    )
+    theme_domains = {theme: sources for theme, sources in ranked}
+    tensions = []
+    for left, right in opposite_pairs:
+        if left in theme_domains and right in theme_domains:
+            tensions.append({
+                "themes": [left, right],
+                "labels": [THEME_LABELS.get(left, left), THEME_LABELS.get(right, right)],
+                "domains": {left: theme_domains[left], right: theme_domains[right]},
+                "note": "These themes can coexist in different contexts; this is a tension to explore, not a logical contradiction.",
+            })
+    shared_count = len(shared)
+    if shared_count == 0:
+        agreement_strength = "No cross-domain thematic overlap identified"
+    elif any(item["agreement_count"] == 3 for item in shared):
+        agreement_strength = "Three-tradition symbolic echo present"
+    else:
+        agreement_strength = "Two-tradition symbolic echo present"
+    return {
+        "domains": domains,
+        "available_domains": available_count,
+        "domain_coverage": {
+            name: {
+                "available": item["available"],
+                "evidence_count": item["evidence_count"],
+                "theme_count": item["theme_count"],
+                "status": item["coverage_status"],
+            }
+            for name, item in domains.items()
+        },
+        "coverage": f"{available_count}/4 domains supplied usable evidence",
+        "tradition_coverage": f"{tradition_count}/3 interpretive traditions supplied usable evidence",
+        "shared_themes": shared,
+        "single_domain_themes": unique,
+        "tensions": tensions,
+        "agreement_strength": agreement_strength,
+        "agreement_rule": "A theme is cross-tradition only when at least two distinct interpretive traditions contain it. Astronomy contributes measured coordinates and provenance, not symbolic votes.",
+        "temporal_scope": {
+            "baseline": "Astronomy supplies coordinate measurements; astrology, numerology and palmistry provide traditional baseline reflections where relevant inputs exist.",
+            "current_period": "No current-period conclusion is made unless a dated timing calculation is explicitly supplied by the relevant engine.",
+            "future_period": "No future event or year-specific conclusion is inferred from static numerology or palm observations. A validated dated forecast engine is required.",
+            "timing_data_available": False,
+        },
+        "limitations": [
+            "Astronomical coordinates are measurements under a stated model and time/coordinate convention; they are not a prediction or symbolic interpretation.",
+            "Traditional symbolic associations are interpretive, not scientifically validated predictions.",
+            "The app's astrology placements and strength scores remain approximate; the report must identify the calculation method and avoid presenting simplified scores as measured certainty.",
+            "Palm themes use only manually selected observations; no image recognition or health/lifespan inference is performed.",
+            "Agreement counts are not probabilities, certainty scores, or guarantees.",
+            "Astronomy and the interpretive traditions serve different roles; cross-tradition agreement is thematic comparison, not independent scientific corroboration.",
+        ],
+    }
     domains = {}
     for name, result in (
         ("Astrology", _astro_domain(chart)),
