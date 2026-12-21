@@ -116,5 +116,28 @@ class SpecialComparativeReportTests(unittest.TestCase):
         self.assertIn("কোনো প্রতিকারের প্রস্তাব", report)
 
 
+    def test_combined_synthesis_explicitly_distinguishes_four_evidence_domains(self):
+        report = build_special_comparative_report(
+            self.chart, self.numerology, self.palms, self.remedies, "en"
+        )
+        self.assertIn(
+            "FOUR-DOMAIN INTEGRATION — MEASURED ASTRONOMY + THREE INTERPRETIVE TRADITIONS",
+            report,
+        )
+        self.assertIn("ASTRONOMY — MEASURED POSITION EVIDENCE", report)
+        self.assertIn("Astrology", report)
+        self.assertIn("Numerology", report)
+        self.assertIn("Palmistry", report)
+        self.assertIn("measured coordinate evidence", report)
+        self.assertNotIn("COMPLETE THREE-TRADITION INTEGRATION", report)
+
+    def test_bengali_and_hindi_four_domain_synthesis_labels_are_present(self):
+        bn = build_special_comparative_report({}, {}, {}, [], "bn")
+        hi = build_special_comparative_report({}, {}, {}, [], "hi")
+        self.assertIn("চার ক্ষেত্রের সমন্বয়", bn)
+        self.assertIn("চার क्षेत्रों का एकीकरण", hi)
+
+
+
 if __name__ == "__main__":
     unittest.main()
