@@ -715,14 +715,15 @@ class JyotiSangamApp(App):
     def _set_report_history_enabled(self, _checkbox, enabled):
         """Persist the local-history choice; opting out also clears stored records."""
         enabled = bool(enabled)
+        previous = bool(getattr(self, "_save_report_history", True))
         try:
-            self.config.set("preferences", "save_report_history", "true" if enabled else "false")
-            self.config.write()
+            from core.report_history_preferences import apply_history_preference
+            apply_history_preference(
+                self.config, self._report_history_path, enabled,
+            )
             self._save_report_history = enabled
             if not enabled:
                 self.report_history = []
-                from core.report_history_store import clear_history
-                clear_history(self._report_history_path)
                 if hasattr(self, "history_output"):
                     self.history_output.text = "Local report history is disabled."
                 if hasattr(self, "status"):
@@ -730,6 +731,10 @@ class JyotiSangamApp(App):
             elif hasattr(self, "status"):
                 self.status.text = "New reports will be saved locally on this device."
         except Exception as exc:
+            self._save_report_history = previous
+            checkbox = getattr(self, "save_history_checkbox", None)
+            if checkbox is not None and checkbox.active != previous:
+                checkbox.active = previous
             if hasattr(self, "status"):
                 self.status.text = "Could not update report-history preference: " + str(exc)[:100]
 
