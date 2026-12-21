@@ -2633,6 +2633,7 @@ class JyotiSangamApp(App):
         data["forecast_scope"] = forecast_scope
         data["forecast_years"] = workflow["forecast_years"]
         self.generate_btn.disabled = True
+        self.generate_kundali_btn.disabled = True
         astrology_required = (
             mode == "Overall prediction" or forecast_scope or
             reading_type in (
@@ -2785,7 +2786,7 @@ class JyotiSangamApp(App):
             message = stage + ": " + type(exc).__name__ + ": " + str(exc)
             Clock.schedule_once(lambda dt:self._error(message),0)
     def _error(self,message):
-        self.generate_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
+        self.generate_btn.disabled=False; self.generate_kundali_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
     def _display_report_text(self, text):
         """Display readable report text, using Android's native Indic shaping on phones."""
         self.output.text = text
@@ -2819,7 +2820,7 @@ class JyotiSangamApp(App):
 
     def _show_report(self,text,data,chart,report,lang):
         # Calculation runs off the UI thread; only report display is scheduled here.
-        self.generate_btn.disabled=False; self.report_text=text
+        self.generate_btn.disabled=False; self.generate_kundali_btn.disabled=False; self.report_text=text
         self.copy_report_button.disabled = not bool(str(text).strip())
         self.pdf_export_button.disabled = not bool(str(text).strip())
         # Normal Text View is compulsory; PDF export is optional. XML view is removed.
