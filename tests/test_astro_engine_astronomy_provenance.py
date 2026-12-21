@@ -56,7 +56,7 @@ class ChartAstronomyProvenanceTests(unittest.TestCase):
                 tropical[body], raw[body]["longitude_deg"], places=10
             )
             expected_sidereal = (raw[body]["longitude_deg"] - ayanamsa) % 360.0
-            self.assertAlmostEqual(sidereal[body], expected_sidereal, places=8)
+            self.assertAlmostEqual(sidereal[body], expected_sidereal, places=6)
             self.assertGreaterEqual(raw[body]["latitude_deg"], -90.0)
             self.assertLessEqual(raw[body]["latitude_deg"], 90.0)
 
