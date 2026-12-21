@@ -62,3 +62,40 @@ def resolve_report_workflow(report_type, forecast_period=None, current_year=None
         "forecast_years": 1,
         "forecast_period": "yearly",
     }
+
+
+def resolve_generation_workflow(action, report_type=None, forecast_period=None,
+                                kundali_sections=None, current_year=None):
+    """Resolve a user action without allowing Report and Kundali state to leak.
+
+    The Kundali route deliberately ignores report_type and forecast_period.
+    It requires an explicit non-empty selection of supported Kundali sections.
+    """
+    if action == "kundali":
+        allowed = {
+            "birth_details", "rasi_chart", "navamsa_chart", "planetary_positions",
+            "bhava_details", "dashas", "ashtakavarga", "strengths", "yogas",
+            "doshas", "transits", "panchanga",
+        }
+        selected = tuple(dict.fromkeys(
+            item for item in (kundali_sections or ())
+            if isinstance(item, str) and item in allowed
+        ))
+        if not selected:
+            raise ValueError("Select at least one Kundali section.")
+        return {
+            "action": "kundali",
+            "mode": "Detailed report",
+            "reading_type": "Astrology",
+            "forecast_scope": False,
+            "forecast_year": None,
+            "forecast_years": 0,
+            "forecast_period": None,
+            "kundali_sections": selected,
+        }
+    if action == "report":
+        result = resolve_report_workflow(report_type, forecast_period, current_year)
+        result["action"] = "report"
+        result["kundali_sections"] = ()
+        return result
+    raise ValueError("Select either Report Generation or Kundali Generation.")
