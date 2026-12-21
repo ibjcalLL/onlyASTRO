@@ -59,7 +59,8 @@ class SpecialComparativeReportTests(unittest.TestCase):
             "PALMISTRY — METHOD-BY-METHOD COMPARISON",
             "INTEGRATED PALMISTRY SYNTHESIS",
             "ASTROLOGY + NUMEROLOGY + PALMISTRY — COMBINED COMPARISON",
-            "COMPLETE THREE-TRADITION INTEGRATION",
+            "FOUR-DOMAIN INTEGRATION — MEASURED ASTRONOMY + THREE INTERPRETIVE TRADITIONS",
+            "ASTRONOMY — MEASURED POSITION EVIDENCE",
         ):
             self.assertIn(heading, report)
         for method in ("Vedic (Sidereal)", "Western (Tropical)", "KP-inspired",
