@@ -232,6 +232,8 @@ jobs:
               "plyer",
               "tzdata==2025.2",
               "astronomy-engine==2.1.19",
+              "indic-transliteration==2.3.117",
+              "regex",
           )
           missing = [item for item in required if item not in line]
           if missing:
