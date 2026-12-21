@@ -1,20 +1,23 @@
-"""Sanskrit mantra script transcription tests for Bengali and Hindi."""
+"""Sanskrit mantra script transcription tests; no semantic translation."""
 import pytest
-from core.mantra_transliteration import transcribe_sanskrit
 
-def test_hindi_transcription_preserves_devanagari_source():
-    source = "ॐ नमः शिवाय"
-    assert transcribe_sanskrit(source, "hi") == source
+from core.mantra_transliteration import transcribe_sanskrit_to_bengali
 
-def test_bengali_transcription_converts_letters_vowel_marks_and_sanskrit_signs():
-    assert transcribe_sanskrit("ॐ नमः शिवाय ॥", "bn") == "ওঁ নমঃ শিবায় ॥"
+
+def test_bengali_transcription_preserves_mantra_words_and_meaning():
+    assert transcribe_sanskrit_to_bengali("ॐ नमः शिवाय ॥") == "ওঁ নমঃ শিবায় ॥"
+
 
 def test_bengali_transcription_preserves_spacing_and_digits():
-    assert transcribe_sanskrit("ॐ १०८", "bn") == "ওঁ ১০৮"
+    assert transcribe_sanskrit_to_bengali("ॐ १०८") == "ওঁ ১০৮"
+
 
 def test_empty_input_is_safe():
-    assert transcribe_sanskrit("", "bn") == ""
+    assert transcribe_sanskrit_to_bengali("") == ""
 
-def test_unsupported_language_is_rejected():
-    with pytest.raises(ValueError, match="target_language"):
-        transcribe_sanskrit("ॐ", "ta")
+
+def test_transcription_does_not_translate_ordinary_source_words():
+    source = "सर्वे भवन्तु सुखिनः"
+    result = transcribe_sanskrit_to_bengali(source)
+    assert "সর্বে" in result
+    assert "সকলেই" not in result
