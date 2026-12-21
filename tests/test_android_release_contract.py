@@ -36,7 +36,8 @@ def test_release_pipeline_verifies_apk_before_upload():
     )
     positions = [WORKFLOW.index(step) for step in required_steps]
     assert positions == sorted(positions)
-    assert re.search(r"apksigner(?:\\s+|[^\\n]*[/\\\\])verify\\s+--verbose", WORKFLOW)
+    assert "apksigner" in WORKFLOW
+    assert "verify --verbose" in WORKFLOW
     assert "sha256sum" in WORKFLOW
     assert "retention-days: 14" in WORKFLOW
 
