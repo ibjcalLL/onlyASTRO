@@ -1288,10 +1288,41 @@ class JyotiSangamApp(App):
         self.screen_manager.add_widget(screen)
 
     def _matching_place_text_changed(self, role, place):
+        """Resolve a selected local Census settlement for the matching profile."""
         field = self.matching_fields[role]["place"]
-        field.text = str(place or "")
+        label = str(place or "").strip()
+        field.text = label
         self.matching_place_selections[role] = None
-        self.matching_status.text = role.title() + " birthplace text entered. Search again and select the exact result to verify it."
+        if len(label) < 3:
+            self.matching_status.text = "Select a birthplace using at least 3 characters."
+            return
+        self.matching_status.text = role.title() + " birthplace selected; confirming coordinates…"
+
+        def worker():
+            try:
+                from core.places import geocode
+                lat, lon, _resolved = geocode(label)
+                candidate = {
+                    "display_name": label, "lat": float(lat), "lon": float(lon),
+                    "category": "census_settlement",
+                    "type": "Indian Census town/village",
+                }
+                def accept(_dt):
+                    if self.matching_fields[role]["place"].text.strip() != label:
+                        return
+                    self._matching_place_verified(role, candidate)
+                Clock.schedule_once(accept, 0)
+            except Exception as exc:
+                message = str(exc)[:140]
+                Clock.schedule_once(
+                    lambda _dt: setattr(
+                        self.matching_status, "text",
+                        role.title() + " birthplace coordinate verification failed: " + message
+                        + " Choose a worldwide result or provide exact coordinates.",
+                    ), 0,
+                )
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _matching_place_verified(self, role, candidate):
         label = str(candidate.get("display_name", "")).strip()
@@ -1881,7 +1912,7 @@ class JyotiSangamApp(App):
             valign="middle", size_hint_y=None, height=dp(42),
         ))
         form_card.add_widget(Label(
-            text="Use the searchable Census list or Find and Select Birthplace Online. Select the exact match before chart calculation.",
+            text="Use the unified birthplace search. Select the exact match; optional latitude and longitude can override its representative coordinates.",
             color=(.72,.78,.90,1), font_size="10sp", halign="left",
             valign="middle", size_hint_y=None, height=dp(48),
         ))
