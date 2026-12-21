@@ -38,7 +38,7 @@ def test_all_report_builders_emit_selected_language_for_dynamic_sections():
         "systems": {},
     }
     numerology = {"Pythagorean": {"life_path": 7, "personal_year": 8}}
-    palms = {"left": {"life_line": "clear"}, "right": {"head_line": "long"}}
+    palms = {"left": {"life_line_quality": "clear"}, "right": {"head_line": "long"}}
     remedies = []
 
     expected = {
@@ -95,7 +95,7 @@ def test_all_report_builders_emit_selected_language_for_dynamic_sections():
 def test_selected_language_does_not_translate_user_entered_observations():
     from core.report_modes import build_palmistry_report
 
-    palms = {"left": {"life_line": "clear"}, "right": {"head_line": "long"}}
+    palms = {"left": {"life_line_quality": "clear"}, "right": {"head_line": "long"}}
     for language in ("bn", "hi"):
         report = build_palmistry_report(palms, language)
         assert "clear" in report
