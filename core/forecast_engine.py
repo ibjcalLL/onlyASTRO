@@ -327,7 +327,18 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
             score = row.get("score", 0)
             if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
                 continue
-            safe_rows.append(dict(row, score=score))
+            planet = row.get("planet")
+            if not isinstance(planet, str) or not planet.strip():
+                continue
+            sign_name = row.get("sign")
+            house = row.get("house")
+            safe_rows.append(dict(
+                row,
+                planet=planet.strip(),
+                sign=sign_name.strip() if isinstance(sign_name, str) and sign_name.strip() else "not supplied",
+                house=house if isinstance(house, int) and not isinstance(house, bool) and 1 <= house <= 12 else "not supplied",
+                score=score,
+            ))
     chart["strength_rows"] = safe_rows
     chart["systems"] = chart.get("systems") if isinstance(chart.get("systems"), dict) else {}
     if isinstance(years, bool) or not isinstance(years, int):
