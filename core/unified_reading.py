@@ -182,6 +182,13 @@ def build_cross_system_remedies(numerology, palm_inputs, astrology_remedies):
     return output[:3]
 
 
+INTEGRATED_COPY = {
+    "en": {"domains":{"Astronomy":"Astronomy","Astrology":"Astrology","Numerology":"Numerology","Palmistry":"Palmistry"},"coverage":"domains supplied usable evidence","rule":"A theme is cross-tradition only when at least two distinct interpretive traditions contain it. Astronomy contributes measured coordinates and provenance, not symbolic votes.","missing":"no usable input","limits":"Interpretation limits:"},
+    "bn": {"domains":{"Astronomy":"জ্যোতির্বিজ্ঞান","Astrology":"জ্যোতিষ","Numerology":"সংখ্যাতত্ত্ব","Palmistry":"হস্তরেখা"},"coverage":"টি পদ্ধতিতে ব্যবহারযোগ্য প্রমাণ রয়েছে","rule":"অন্তত দুটি পৃথক ব্যাখ্যামূলক পদ্ধতিতে একই বিষয় থাকলেই আন্তঃপদ্ধতিগত মিল ধরা হয়। জ্যোতির্বিজ্ঞান প্রতীকী মত নয়, পরিমাপ করা স্থানাঙ্ক ও উৎস-তথ্য দেয়।","missing":"ব্যবহারযোগ্য তথ্য নেই","limits":"ব্যাখ্যার সীমাবদ্ধতা:"},
+    "hi": {"domains":{"Astronomy":"खगोल विज्ञान","Astrology":"ज्योतिष","Numerology":"अंक ज्योतिष","Palmistry":"हस्तरेखा"},"coverage":"प्रणालियों में उपयोगी साक्ष्य उपलब्ध हैं","rule":"किसी विषय को अंतर-परंपरा सहमति तभी माना जाता है जब कम-से-कम दो अलग व्याख्यात्मक परंपराओं में वह मौजूद हो। खगोल विज्ञान प्रतीकात्मक मत नहीं, मापे गए निर्देशांक और स्रोत विवरण देता है।","missing":"उपयोगी इनपुट उपलब्ध नहीं","limits":"व्याख्या की सीमाएँ:"},
+}
+
+
 def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
     """Build a localized report using only available, shape-validated evidence."""
     lang = lang if lang in LABELS else "en"
@@ -298,24 +305,29 @@ def build_unified_section(chart, numerology, palms, remedy_list, lang="en"):
         lines.append("• " + t["no_remedy"])
     lines.extend(["• " + t["remedy_basis"], "", t["note"]])
     integrated = build_integrated_comparison(chart, numerology, palms)
+    copy = INTEGRATED_COPY[lang]
     lines.extend(["", "[b]" + t["integrated"] + "[/b]"])
-    lines.append(t["coverage_label"] + ": " + integrated["coverage"])
-    lines.append(t["agreement_rule_label"] + ": " + integrated["agreement_rule"])
+    lines.append(t["coverage_label"] + ": " + str(integrated["available_domains"]) + "/4 " + copy["coverage"])
+    lines.append(t["agreement_rule_label"] + ": " + copy["rule"])
     if integrated["shared_themes"]:
         lines.append(t["shared_themes_label"] + ":")
         for item in integrated["shared_themes"]:
-            lines.append("• " + item["label"] + " — " + ", ".join(item["domains"])
-                         + " (" + str(item["agreement_count"]) + "/3 domains)")
+            domain_names = [copy["domains"].get(name, name) for name in item["domains"]]
+            lines.append("• " + item["label"] + " — " + ", ".join(domain_names)
+                         + " (" + str(item["agreement_count"]) + "/3)")
     else:
         lines.append(t["no_shared_theme"])
     if integrated["single_domain_themes"]:
         lines.append(t["single_themes_label"] + ":")
         for item in integrated["single_domain_themes"][:12]:
-            lines.append("• " + item["label"] + " — " + ", ".join(item["domains"]))
+            domain_names = [copy["domains"].get(name, name) for name in item["domains"]]
+            lines.append("• " + item["label"] + " — " + ", ".join(domain_names))
     lines.append(t["evidence_trail_label"] + ":")
     for domain, details in integrated["domains"].items():
-        lines.append("• " + domain + ": " + ("; ".join(details["evidence"]) if details["evidence"] else "no usable input"))
-    lines.append("Interpretation limits:")
+        domain_name = copy["domains"].get(domain, domain)
+        evidence = "; ".join(details["evidence"]) if details["evidence"] else copy["missing"]
+        lines.append("• " + domain_name + ": " + evidence)
+    lines.append(copy["limits"])
     for limitation in integrated["limitations"]:
         lines.append("• " + limitation)
     return "\n".join(lines)
