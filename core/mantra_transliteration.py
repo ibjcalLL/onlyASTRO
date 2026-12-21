@@ -23,5 +23,7 @@ def transcribe_sanskrit(text, target_language):
     if code == "hi":
         return source
     if code == "bn":
-        return "".join(_DEVANAGARI_TO_BENGALI.get(char, char) for char in source)
+        converted = "".join(_DEVANAGARI_TO_BENGALI.get(char, char) for char in source)
+        # Bengali orthography commonly writes post-vocalic Sanskrit ya as য়.
+        return converted.replace("ায", "ায়")
     raise ValueError("target_language must be 'bn' or 'hi'")
