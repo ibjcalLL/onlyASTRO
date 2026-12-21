@@ -139,5 +139,44 @@ class SpecialComparativeReportTests(unittest.TestCase):
 
 
 
+    def test_malformed_strength_scores_and_dasha_periods_are_skipped_safely(self):
+        chart = {
+            "systems": {"Vimshottari Dasha": {"timeline": {
+                "active_mahadasha": {"lord": "Saturn", "start_utc": None},
+                "active_antardasha": "malformed",
+            }}},
+            "strength_rows": [
+                {"planet": "Saturn", "score": "high"},
+                {"planet": "Mars", "score": True},
+                {"planet": "Jupiter", "score": 2},
+            ],
+        }
+        report = build_special_comparative_report(chart, {}, {}, [], "en")
+        self.assertIsInstance(report, str)
+        self.assertIn("Jupiter", report)
+        self.assertNotIn("Current Antardasha", report)
+
+    def test_non_finite_strength_scores_do_not_crash_or_leak_nan(self):
+        chart = {"strength_rows": [{"planet": "Mars", "score": float("nan")}]}
+        report = build_special_comparative_report(chart, {}, {}, [], "en")
+        self.assertIsInstance(report, str)
+        self.assertNotIn("nan", report.lower())
+
+    def test_report_starts_with_four_domain_coverage_snapshot(self):
+        report = build_special_comparative_report(self.chart, self.numerology, self.palms, [], "en")
+        heading = "REPORT EVIDENCE COVERAGE AT A GLANCE"
+        self.assertIn(heading, report)
+        self.assertLess(report.index(heading), report.index("ASTROLOGY — METHOD-BY-METHOD COMPARISON"))
+        self.assertIn("Astronomy: missing", report)
+
+    def test_bengali_and_hindi_coverage_snapshot_is_localized(self):
+        bn = build_special_comparative_report({}, {}, {}, [], "bn")
+        hi = build_special_comparative_report({}, {}, {}, [], "hi")
+        self.assertIn("প্রতিবেদনের প্রমাণের পরিধি এক নজরে", bn)
+        self.assertIn("জ্যোতির্বিজ্ঞান: অনুপস্থিত", bn)
+        self.assertIn("रिपोर्ट साक्ष्य कवरेज एक नज़र में", hi)
+        self.assertIn("खगोल विज्ञान: अनुपलब्ध", hi)
+
+
 if __name__ == "__main__":
     unittest.main()
