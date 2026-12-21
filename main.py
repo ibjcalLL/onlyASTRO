@@ -845,7 +845,7 @@ class JyotiSangamApp(App):
     def _clear_session_history_prompt(self, *_):
         """Ask before clearing the in-memory report history."""
         body = BoxLayout(orientation="vertical", spacing=dp(12), padding=dp(14))
-        body.add_widget(Label(text="Clear all reports stored in this session? This cannot be undone.",
+        body.add_widget(Label(text="Clear all saved reports stored on this device? This cannot be undone.",
                               color=(.92,.94,1,1), halign="center", valign="middle"))
         actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
         popup = Popup(title="Clear session report history", content=body,
@@ -994,7 +994,7 @@ class JyotiSangamApp(App):
                 text="Reports are held in memory for the current app session. Clear the session history below; closing the app also clears it.",
                 color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
                 height=dp(52), halign="left", valign="middle"))
-            clear_history = Button(text="Clear session report history",
+            clear_history = Button(text="Clear local report history",
                                    size_hint_y=None, height=dp(46),
                                    background_normal="", background_color=(.52,.22,.24,1),
                                    color=(1,1,1,1), bold=True)
@@ -2749,7 +2749,7 @@ class JyotiSangamApp(App):
         self.history_output.text="\n\n".join(
             "[b]"+safe_markup(r.get("name",""))+" • "+r.get("date","")+"[/b]\n"+r.get("text","")
             for r in records
-        ) if records else "No reports in this session yet."
+        ) if records else "No saved reports on this device yet."
         self._switch_screen("history")
-        self.status.text=f"Showing {len(records)} session report(s)."
+        self.status.text=f"Showing {len(records)} saved report(s) from this device."
 if __name__=="__main__": JyotiSangamApp().run()
