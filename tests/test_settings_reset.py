@@ -19,3 +19,10 @@ def test_settings_reset_does_not_clear_reports_or_exported_files():
     assert "shutil.rmtree" not in reset
     assert "Restore default settings" in source
     assert "reset_preferences.bind(on_press=self._reset_preferences_prompt)" in source
+
+
+def test_reset_keeps_local_history_preference_and_saved_reports_untouched():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    reset = source.split("def _reset_preferences(self):", 1)[1].split("def _delete_exported_reports_prompt", 1)[0]
+    assert "save_report_history" not in reset
+    assert "clear_history" not in reset
