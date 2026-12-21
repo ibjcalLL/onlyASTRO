@@ -1,9 +1,35 @@
 """Localized, scope-specific report sections for JyotiSangam."""
 
 
+def _language(lang):
+    return lang if lang in ("en", "bn", "hi") else "en"
+
+
+def _strength_rows(chart):
+    """Keep finite numeric strength rows and provide safe display defaults."""
+    import math
+    if not isinstance(chart, dict):
+        return []
+    rows = chart.get("strength_rows", [])
+    if not isinstance(rows, (list, tuple)):
+        return []
+    clean = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        score = row.get("score", 0)
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+            continue
+        clean.append({"score": score, "planet": str(row.get("planet") or "Unknown planet"),
+                      "sign": str(row.get("sign") or "unknown sign"), "house": row.get("house", "unknown")})
+    return clean
+
+
 def build_astro_bullet(kind, row, lang):
     """Build one localized astrology bullet for any report scope."""
-    planet, sign, house = row["planet"], row["sign"], row["house"]
+    row = row if isinstance(row, dict) else {}
+    planet, sign, house = row.get("planet", "Unknown planet"), row.get("sign", "unknown sign"), row.get("house", "unknown")
+    lang = _language(lang)
     signs = {
         "bn": ["মেষ","বৃষ","মিথুন","কর্কট","সিংহ","কন্যা","তুলা","বৃশ্চিক","ধনু","মকর","কুম্ভ","মীন"],
         "hi": ["मेष","वृषभ","मिथुन","कर्क","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुंभ","मीन"],
@@ -41,10 +67,10 @@ def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
                "अंक ज्योतिष के मुख्य संकेत", "हस्तरेखा अवलोकन", "पारंपरिक उपाय",
                "यह चिंतनपरक सार है; निश्चित घटना, निदान या संभावना नहीं।"),
     }
+    lang = _language(lang)
     title, strong, growth, numbers, palm_title, remedy_title, note = labels[lang]
-    rows = chart.get("strength_rows", [])
-    positives = [row for row in rows if row.get("score", 0) >= 2][:2]
-    challenges = [row for row in rows if row.get("score", 0) <= -1][:2]
+    positives = [row for row in _strength_rows(chart) if row["score"] >= 2][:2]
+    challenges = [row for row in _strength_rows(chart) if row["score"] <= -1][:2]
     lines = ["[b][color=F4D27A]" + title + "[/color][/b]", "", "[b]" + strong + "[/b]"]
     lines.extend("• " + build_astro_bullet("strong", row, lang) for row in positives)
     if not positives:
