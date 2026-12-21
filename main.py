@@ -2550,7 +2550,7 @@ class JyotiSangamApp(App):
         verified_place = getattr(self, "_birthplace_verified", None)
         if verified_place and verified_place.get("display_name") == data.get("place", "").strip():
             data["birthplace_selection"] = dict(verified_place)
-                selected_scope = self.report_mode.selected_value
+        selected_scope = self.report_mode.selected_value
         try:
             from core.report_workflow import resolve_report_workflow
             workflow = resolve_report_workflow(
