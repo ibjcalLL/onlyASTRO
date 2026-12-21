@@ -1769,7 +1769,7 @@ class JyotiSangamApp(App):
                               color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
                               height=dp(76), halign="left", valign="middle"))
         note.height = dp(124)
-        generate = Button(text="Open Reports to Generate Kundali",
+        generate = Button(text="GENERATE KUNDALI",
                           size_hint_y=None, height=dp(50), background_normal="",
                           background_color=(.88,.70,.39,1), color=(.08,.08,.12,1), bold=True)
         generate.bind(on_press=self._open_kundali_report_setup)
@@ -1808,13 +1808,12 @@ class JyotiSangamApp(App):
 
     def _open_kundali_report_setup(self, *_):
         """Prepare the Reports dashboard without silently starting a calculation."""
-        self.report_mode.set_value("Details Report")
-        self.reading_type.set_value("Astrology")
-        self._update_report_mode(self.report_mode, "Details Report")
+        self.report_mode.set_value("Astrology")
+        self._update_report_mode(self.report_mode, "Astrology")
         self._kundali_mode_requested = True
-        self.generate_btn.text = "Generate Kundali Report"
+        self.generate_btn.text = "GENERATE KUNDALI"
         self._switch_screen("report")
-        self.status.text = "Kundali is ready to generate. Review the shared birth details, then select Generate Kundali Report."
+        self.status.text = "Kundali is ready. Review the shared birth details and selected Kundali sections, then select GENERATE KUNDALI."
 
     def build(self):
         self.title="JyotiSangam"
@@ -2032,21 +2031,26 @@ class JyotiSangamApp(App):
         self._add_brand_intro(report_box)
         report_setup = self._make_card(report_box, padding=dp(10), spacing=dp(5), color=(.16,.12,.30,1))
         report_setup.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]", markup=True, size_hint_y=None, height=dp(28), halign="center"))
-        self.report_mode=ReportModeSelector(values=("Overall Prediction","Details Report","Yearly Predictions - current year","Monthly Prediction - current year","Advanced Forecast - Next 5 year Prediction","Traditional Remedies & Guidance"),height=dp(46))
+        self.report_mode=ReportModeSelector(
+            values=("Overall Prediction","Details Prediction","Forecast Period Specific",
+                    "Astrology","Numerology","Palmistry","Integrated Forecast Reading",
+                    "Comparative Integrated Prediction","Traditional Remedies & Guidance"),
+            height=dp(46))
         self.report_mode.on_value_selected = self._update_report_mode
         report_setup.add_widget(self.report_mode)
-        self.report_type_panel=BoxLayout(orientation="vertical",spacing=dp(4),size_hint_y=None,height=dp(0))
-        self.report_type_panel.add_widget(Label(text="[b][color=F5D88B]TYPE OF READING[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="center"))
-        self.reading_type=ReportModeSelector(text="Integrated reading",values=("Integrated reading","Astrology","Numerology","Palmistry","Comparative Integrated Predictions"),height=dp(42),font_size="12sp")
-        self.report_type_panel.add_widget(self.reading_type)
-        self.reading_type.on_value_selected = self._update_reading_type
-        report_setup.add_widget(self.report_type_panel)
-        self.forecast_panel=BoxLayout(orientation="vertical",spacing=dp(4),size_hint_y=None,height=dp(0),opacity=0,disabled=True)
-        self.forecast_panel.add_widget(Label(text="[b][color=F5D88B]FORECAST YEAR / PERIOD[/color][/b]",markup=True,size_hint_y=None,height=dp(25),halign="center"))
-        current_year=datetime.now().year
-        self.forecast_year=ReportModeSelector(text=str(current_year),values=tuple(str(y) for y in range(current_year,current_year+6)),height=dp(40),font_size="12sp")
-        self.forecast_period=ReportModeSelector(text="Yearly",values=("Yearly","Monthly"),height=dp(40),font_size="12sp")
-        self.forecast_panel.add_widget(self.forecast_year); self.forecast_panel.add_widget(self.forecast_period)
+        self.forecast_panel=BoxLayout(orientation="vertical",spacing=dp(4),size_hint_y=None,
+                                      height=dp(0),opacity=0,disabled=True)
+        self.forecast_panel.add_widget(Label(
+            text="[b][color=F5D88B]SELECT FORECAST PERIOD[/color][/b]",
+            markup=True,size_hint_y=None,height=dp(25),halign="center"))
+        self.forecast_period=ReportModeSelector(
+            text="Yearly Prediction - Current Year",
+            values=("Yearly Prediction - Current Year",
+                    "Monthly Prediction - Current Year",
+                    "Advanced Forecast - Next 5 Years - Yearly Only",
+                    "Advanced Forecast - Next 5 Years (60 Months) - Monthly"),
+            height=dp(44),font_size="11sp")
+        self.forecast_panel.add_widget(self.forecast_period)
         report_setup.add_widget(self.forecast_panel)
         self._update_report_mode(self.report_mode, self.report_mode.selected_value)
         report_setup.add_widget(Label(text="[b][color=F5D88B]REPORT LANGUAGE[/color][/b]",markup=True,size_hint_y=None,height=dp(26),halign="center"))
@@ -2058,7 +2062,7 @@ class JyotiSangamApp(App):
         self.lang.bind(text=self._save_report_language)
         report_setup.add_widget(language_row)
         self._update_language_spinner_font(self.lang,self.lang.text)
-        self.generate_btn=Button(text="Generate Prediction Report",size_hint_y=None,height=dp(48),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="13sp")
+        self.generate_btn=Button(text="GENERATE REPORT",size_hint_y=None,height=dp(50),background_normal="",background_color=(.88,.70,.39,1),color=(.08,.08,.12,1),bold=True,font_size="14sp")
         self.generate_btn.bind(on_press=self.generate)
         report_setup.add_widget(self.generate_btn)
         report_setup.bind(minimum_height=report_setup.setter("height"))
@@ -2301,36 +2305,19 @@ class JyotiSangamApp(App):
     def _update_report_mode(self, spinner, value):
         self._kundali_mode_requested = False
         if hasattr(self, "generate_btn"):
-            self.generate_btn.text = "Generate Prediction Report"
-        detailed = value == "Details Report"
-        remedy_only = value == "Traditional Remedies & Guidance"
-        forecast = value in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
-        self.report_type_panel.height = dp(78) if detailed else dp(0)
-        self.report_type_panel.opacity = 1 if detailed else 0
-        self.report_type_panel.disabled = not detailed
-        self.forecast_panel.height = dp(116) if forecast else dp(0)
+            self.generate_btn.text = "GENERATE REPORT"
+        forecast = value == "Forecast Period Specific"
+        self.forecast_panel.height = dp(92) if forecast else dp(0)
         self.forecast_panel.opacity = 1 if forecast else 0
         self.forecast_panel.disabled = not forecast
-        if remedy_only:
-            # This top-level mode is separate from the five Details Report types.
-            self.reading_type.set_value("Traditional Remedies & Guidance")
-        elif not detailed:
-            self.reading_type.set_value("Integrated reading")
-        elif self.reading_type.selected_value not in self.reading_type.values:
-            # Returning from the separate remedy mode must restore a valid
-            # Details Report choice instead of leaving a hidden sixth value.
-            self.reading_type.set_value("Integrated reading")
-        if value in ("Yearly Predictions - current year", "Advanced Forecast - Next 5 year Prediction"):
-            self.forecast_period.set_value("Yearly")
-        elif value == "Monthly Prediction - current year":
-            self.forecast_period.set_value("Monthly")
         if hasattr(self, "status"):
-            self.status.text = "Report scope selected: " + value + "."
+            self.status.text = "Report type selected: " + value + "."
 
     def _update_reading_type(self, spinner, value):
+        # Compatibility callback for older callers; the new UI uses one selector.
         self._kundali_mode_requested = False
         if hasattr(self, "generate_btn"):
-            self.generate_btn.text = "Generate Prediction Report"
+            self.generate_btn.text = "GENERATE REPORT"
         if hasattr(self, "status"):
             self.status.text = "Reading type selected: " + value + "."
 
@@ -2564,18 +2551,25 @@ class JyotiSangamApp(App):
         if verified_place and verified_place.get("display_name") == data.get("place", "").strip():
             data["birthplace_selection"] = dict(verified_place)
         selected_scope = self.report_mode.selected_value
-        forecast_scope = selected_scope in ("Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction")
-        detailed_scope = selected_scope == "Details Report"
-        mode = "Overall prediction" if selected_scope == "Overall Prediction" else "Detailed report"
-        remedy_only_scope = selected_scope == "Traditional Remedies & Guidance"
-        reading_type = ("Traditional Remedies & Guidance" if remedy_only_scope else
-                        self.reading_type.selected_value if detailed_scope else "Integrated reading")
+        try:
+            from core.report_workflow import resolve_report_workflow
+            workflow = resolve_report_workflow(
+                selected_scope,
+                self.forecast_period.selected_value,
+                current_year=datetime.now().year,
+            )
+        except ValueError as exc:
+            self.status.text = str(exc)
+            return
+        mode = workflow["mode"]
+        reading_type = workflow["reading_type"]
+        forecast_scope = workflow["forecast_scope"]
         data["kundali_mode"] = bool(getattr(self, "_kundali_mode_requested", False))
         data["kundali_sections"] = self._selected_kundali_sections() if data["kundali_mode"] else []
         data["gender"] = self.gender.text if hasattr(self, "gender") else "Prefer not to say"
         data["report_scope"] = selected_scope
-        data["forecast_year"] = int(self.forecast_year.selected_value) if hasattr(self, "forecast_year") else datetime.now().year
-        data["forecast_period"] = self.forecast_period.selected_value.lower() if hasattr(self, "forecast_period") else "yearly"
+        data["forecast_year"] = workflow["forecast_year"]
+        data["forecast_period"] = workflow["forecast_period"]
         if data["kundali_mode"] and not data["kundali_sections"]:
             self.status.text = "Select at least one Kundali section before generating the report."
             return
@@ -2628,7 +2622,7 @@ class JyotiSangamApp(App):
         data["reading_type"] = reading_type
         data["report_mode"] = mode
         data["forecast_scope"] = forecast_scope
-        data["forecast_years"] = 5 if selected_scope == "Advanced Forecast - Next 5 year Prediction" else 1
+        data["forecast_years"] = workflow["forecast_years"]
         self.generate_btn.disabled = True
         astrology_required = (
             mode == "Overall prediction" or forecast_scope or
