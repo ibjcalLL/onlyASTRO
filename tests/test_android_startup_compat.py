@@ -29,7 +29,7 @@ def test_report_reading_choices_remain_available_after_spinner_fix():
 
 def test_gender_optional_palms_and_forecast_controls_exist():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    for choice in ("Male", "Female", "3rd Gender", "Transgender", "Generate Kundali Report", "Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction"):
+    for choice in ("Male", "Female", "3rd Gender", "Transgender", "GENERATE KUNDALI", "Yearly Predictions - current year", "Monthly Prediction - current year", "Advanced Forecast - Next 5 year Prediction"):
         assert choice in source
     assert "Add palm photographs (optional)" in source
     assert "self.palm_photo_enabled" in source
