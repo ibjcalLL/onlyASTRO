@@ -1451,7 +1451,7 @@ class JyotiSangamApp(App):
         intro.height = dp(126)
         for label, description, key in (
             ("All Yantras list", "Browse all 12 Yantras with a geometric study diagram, purpose, traditional usage and performing process.", "yantra"),
-            ("All Mantras list", "Browse Sanskrit, Bengali, Hindi-script and Roman presentations, purpose, traditional usage and chanting process, plus the 3×4 classification table.", "mantra"),
+            ("All Mantras list", "Browse exactly three presentations in order: Sanskrit original, Bengali-script transcription and English Roman transliteration; then purpose, traditional usage and chanting process, plus the 3×4 classification table.", "mantra"),
         ):
             card = self._make_card(content, color=(.10,.09,.21,1))
             card.add_widget(Label(text="[b][color=F5D88B]" + label.upper() + "[/color][/b]",

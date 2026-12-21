@@ -35,6 +35,8 @@ def calculate_ruling_planets(julian_day, ascendant_longitude, moon_longitude):
     list; it does not claim that every KP lineage uses identical tie-breaks.
     """
     values = (julian_day, ascendant_longitude, moon_longitude)
+    if any(isinstance(value, bool) for value in values):
+        raise ValueError("Julian day and both longitudes must be finite numbers.")
     try:
         jd, asc, moon = (float(value) for value in values)
     except (TypeError, ValueError):

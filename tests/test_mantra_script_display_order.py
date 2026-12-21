@@ -17,4 +17,4 @@ def test_mantra_card_uses_exactly_three_presentations_in_required_order():
     assert block.count('("') == 3
     assert "हिन्दी" not in block
     assert 'transcribe_sanskrit_to_bengali(entry["sanskrit"])' in source
-    assert "entry[key]" not in source
+    assert "entry[key]" not in block

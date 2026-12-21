@@ -231,8 +231,6 @@ def build_monthly_forecast_data(chart, birth_date, start_year=None, years=5):
         raise TypeError("Forecast years must be an integer.")
     if not 1 <= years <= 10:
         raise ValueError("Forecast years must be between 1 and 10.")
-    if forecast_kind not in ("both", "yearly", "monthly"):
-        raise ValueError("forecast_kind must be 'both', 'yearly' or 'monthly'.")
     if start_year is None:
         start_year = date.today().year + 1
     if isinstance(start_year, bool) or not isinstance(start_year, int):
@@ -315,6 +313,8 @@ def build_future_forecast(chart, birth_date, numerology=None, palms=None, remedi
     lang=lang if lang in TEXT else "en"
     if not isinstance(chart, dict):
         raise TypeError("Chart input must be a mapping.")
+    if forecast_kind not in ("both", "yearly", "monthly"):
+        raise ValueError("forecast_kind must be 'both', 'yearly' or 'monthly'.")
     numerology = numerology if isinstance(numerology, dict) else None
     palms = palms if isinstance(palms, dict) else {}
     remedies = remedies if isinstance(remedies, (list, tuple)) else []
