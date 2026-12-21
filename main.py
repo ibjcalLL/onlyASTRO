@@ -811,7 +811,7 @@ class JyotiSangamApp(App):
             "Name, date, time and birthplace entered for a reading are used to prepare the requested reading. "
             "Report history is stored on this device in app-private storage when local history is enabled; report text and display metadata are saved, "
             "with a bounded history of up to 20 records. Disable local history to clear the saved records; you can also clear history below. "
-            "PDF exports are stored separately. Clearing history does not delete PDF exports, "
+            "PDF exports are stored separately and are not removed when report history is cleared. Clearing history does not delete PDF exports, "
             "the report-language preference is saved in app configuration, and the local-history preference is saved there too.\\n\\n"
             "BIRTHPLACE LOOKUP\\n"
             "When you explicitly search worldwide places, the typed place query is sent over HTTPS "
@@ -991,7 +991,7 @@ class JyotiSangamApp(App):
                 text="[b][color=F5D88B]SESSION PRIVACY[/color][/b]",
                 markup=True, size_hint_y=None, height=dp(28), halign="left"))
             privacy_card.add_widget(Label(
-                text="Reports are held in memory for the current app session. Clear the session history below; closing the app also clears it.",
+                text="When local report history is enabled, report text and display metadata are stored on this device in app-private storage (up to 20 records). Turn the setting off to clear saved history, or use Clear local report history below. PDF exports are stored separately and are not deleted when history is cleared.",
                 color=(.84,.89,.97,1), font_size="11sp", size_hint_y=None,
                 height=dp(52), halign="left", valign="middle"))
             clear_history = Button(text="Clear local report history",
@@ -1096,7 +1096,7 @@ class JyotiSangamApp(App):
             text="[b][color=F5D88B]HOROSCOPE MATCHING • GUNA MILAN[/color][/b]",
             markup=True, size_hint_y=None, height=dp(34), font_size="15sp"))
         intro.add_widget(Label(
-            text="Enter both birth profiles separately. Select and verify each birthplace before calculation. The current stage calculates the eight Ashtakoota factors only.",
+            text="Enter both birth profiles separately and verify each birthplace. The result combines the eight Ashtakoota factors with separately labelled Manglik, Rajju, Vedha, Mahendra, Stree Deergha and D1/D9 seventh-house assessments. Review each convention and limitation; this is cultural guidance, not a decision rule.",
             color=(.86,.90,.97,1), font_size="11sp", size_hint_y=None,
             height=dp(62), halign="left", valign="middle"))
         intro.height = dp(112)
