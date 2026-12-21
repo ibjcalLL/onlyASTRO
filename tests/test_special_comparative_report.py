@@ -116,8 +116,6 @@ class SpecialComparativeReportTests(unittest.TestCase):
         self.assertIn("কোনো প্রতিকারের প্রস্তাব", report)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_malformed_strength_scores_and_dasha_periods_are_skipped_safely(self):
         chart = {
@@ -144,3 +142,6 @@ if __name__ == "__main__":
         chart = {"strength_rows": [{"planet": "Mars", "score": float("nan")}]}
         report = build_special_comparative_report(chart, {}, {}, [], "en")
         self.assertIn("No strongly challenging placement", report)
+
+if __name__ == "__main__":
+    unittest.main()
