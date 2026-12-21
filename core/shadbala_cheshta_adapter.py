@@ -39,3 +39,32 @@ def calculate_shadbala_with_cheshta_provenance(component_inputs, cheshta_bala_in
     result["method_note"] += " Cheshta Bala values were supplied externally with retained motion and formula provenance."
     result["limitations"].append("This adapter validates supplied Cheshta Bala values; it does not calculate planetary motion or the traditional formula.")
     return result
+
+
+def calculate_shadbala_with_derived_cheshta(component_inputs, cheshta_inputs, *,
+                                             convention, source_reference,
+                                             motion_source_reference):
+    """Integrate BPHS-formula Cheshta Bala with five supplied components."""
+    from core.cheshta_bala_formula import calculate_chart_cheshta_bala
+    from core.shadbala_engine import COMPONENTS, MINIMUM_RUPAS, calculate_shadbala
+
+    if not isinstance(component_inputs, dict) or set(component_inputs) != set(MINIMUM_RUPAS):
+        raise ValueError("component_inputs must contain exactly seven classical planets.")
+    cheshta = calculate_chart_cheshta_bala(
+        cheshta_inputs, convention=convention,
+        source_reference=source_reference,
+        motion_source_reference=motion_source_reference,
+    )
+    other_components = set(COMPONENTS) - {"cheshta_bala"}
+    completed = {}
+    for planet in MINIMUM_RUPAS:
+        values = component_inputs[planet]
+        if not isinstance(values, dict) or set(values) != other_components:
+            raise ValueError(f"{planet} must supply exactly the five non-Cheshta components.")
+        completed[planet] = dict(values)
+        completed[planet]["cheshta_bala"] = cheshta["planets"][planet]
+    result = calculate_shadbala(completed)
+    result["derived_components"] = {"cheshta_bala": cheshta}
+    result["method_note"] += " Cheshta Bala was calculated from BPHS Chapter 27 inputs; the other five components were supplied by the caller."
+    result["limitations"].append("Independent external Cheshta Bala reference fixtures and source review remain required for release acceptance.")
+    return result
