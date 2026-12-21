@@ -68,12 +68,33 @@ def build_integrated_forecast(
         + " (" + str(data.get("evidence_count", 0)) + " evidence items)"
         for name, data in coverage.items() if isinstance(data, dict)
     ]
+    # The production comparison engine supplies these summaries. Keep the
+    # bridge resilient to partial payloads from cached/older callers and tests.
+    available_count = sum(
+        1 for data in coverage.values()
+        if isinstance(data, dict) and data.get("available")
+    )
+    tradition_count = sum(
+        1 for name in ("Astrology", "Numerology", "Palmistry")
+        if isinstance(coverage.get(name), dict) and coverage[name].get("available")
+    )
+    coverage_summary = comparison.get(
+        "coverage", f"{available_count}/4 domains supplied usable evidence"
+    )
+    tradition_summary = comparison.get(
+        "tradition_coverage",
+        f"{tradition_count}/3 interpretive traditions supplied usable evidence",
+    )
+    agreement_rule = comparison.get(
+        "agreement_rule",
+        "Cross-domain themes require agreement from at least two distinct interpretive traditions.",
+    )
     prefix = "\n".join((
         "[b]" + title + "[/b]",
-        "• " + comparison["coverage"],
+        "• " + str(coverage_summary),
         *coverage_lines,
-        "• " + comparison["tradition_coverage"],
-        "• " + comparison["agreement_rule"],
+        "• " + str(tradition_summary),
+        "• " + str(agreement_rule),
         "[b]" + timing + "[/b]",
         "• " + note,
         "",
