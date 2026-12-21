@@ -1965,10 +1965,10 @@ class JyotiSangamApp(App):
         report_setup.add_widget(self.generate_btn)
         report_setup.bind(minimum_height=report_setup.setter("height"))
         report_actions=BoxLayout(size_hint_y=None,height=dp(38),spacing=dp(6))
-        copy=Button(text="Copy text",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
-        copy.bind(on_press=self.copy_report); report_actions.add_widget(copy)
-        pdf_button=Button(text="PDF (optional)",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
-        pdf_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(pdf_button)
+        self.copy_report_button=Button(text="Copy text",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1),disabled=True)
+        self.copy_report_button.bind(on_press=self.copy_report); report_actions.add_widget(self.copy_report_button)
+        self.pdf_export_button=Button(text="PDF (optional)",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1),disabled=True)
+        self.pdf_export_button.bind(on_press=lambda *_:self.export_report("pdf")); report_actions.add_widget(self.pdf_export_button)
         history_button=Button(text="Report history",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         history_button.bind(on_press=self.show_history); report_actions.add_widget(history_button)
         palm_button=Button(text="Palm observations",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
@@ -2719,6 +2719,8 @@ class JyotiSangamApp(App):
     def _show_report(self,text,data,chart,report,lang):
         # Calculation runs off the UI thread; only report display is scheduled here.
         self.generate_btn.disabled=False; self.report_text=text
+        self.copy_report_button.disabled = not bool(str(text).strip())
+        self.pdf_export_button.disabled = not bool(str(text).strip())
         # Normal Text View is compulsory; PDF export is optional. XML view is removed.
         native_shaping = self._display_report_text(text)
         self.status.text = (
