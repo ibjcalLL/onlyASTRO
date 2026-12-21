@@ -1,5 +1,5 @@
 import unittest
-from core.divisional_charts import divisional_sign
+from core.divisional_charts import SIGNS, divisional_sign
 
 class VargaDivisionBoundaryTests(unittest.TestCase):
     def test_longitude_wraps_at_full_circle(self):
