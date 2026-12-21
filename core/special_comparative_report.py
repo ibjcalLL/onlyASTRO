@@ -4,6 +4,8 @@ from core.integrated_engine import build_integrated_comparison
 HEADINGS = {
     "en": {
         "title": "UNIFIED SPECIAL COMPARATIVE RESULT & PREDICTION",
+        "astronomy_evidence": "ASTRONOMY — MEASURED POSITION EVIDENCE",
+        "astronomy_backend": "Astronomy calculation backend",
         "astro": "1. ASTROLOGY — METHOD-BY-METHOD COMPARISON",
         "astro_synthesis": "INTEGRATED ASTROLOGY SYNTHESIS",
         "num": "2. NUMEROLOGY — METHOD-BY-METHOD COMPARISON",
@@ -45,6 +47,8 @@ HEADINGS = {
     },
     "bn": {
         "title": "সমন্বিত বিশেষ তুলনামূলক ফলাফল ও পূর্বাভাস",
+        "astronomy_evidence": "জ্যোতির্বিজ্ঞান — পরিমাপকৃত গ্রহীয় অবস্থানের তথ্য",
+        "astronomy_backend": "জ্যোতির্বিজ্ঞান গণনার ব্যাকএন্ড",
         "astro": "১. জ্যোতিষ — পদ্ধতিভিত্তিক তুলনা",
         "astro_synthesis": "সমন্বিত জ্যোতিষ বিশ্লেষণ",
         "num": "২. সংখ্যাতত্ত্ব — পদ্ধতিভিত্তিক তুলনা",
@@ -86,6 +90,8 @@ HEADINGS = {
     },
     "hi": {
         "title": "एकीकृत विशेष तुलनात्मक परिणाम और भविष्य-दृष्टि",
+        "astronomy_evidence": "खगोल विज्ञान — मापे गए ग्रहों की स्थिति का साक्ष्य",
+        "astronomy_backend": "खगोल गणना बैकएंड",
         "astro": "१. ज्योतिष — पद्धति-वार तुलना",
         "astro_synthesis": "एकीकृत ज्योतिषीय संश्लेषण",
         "num": "२. अंक ज्योतिष — पद्धति-वार तुलना",
@@ -377,6 +383,26 @@ def build_special_comparative_report(chart, numerology, palms, remedies, lang="e
         combined_rows.append((domain, ", ".join(data["themes"]) or "No themes available",
                               "; ".join(data["evidence"]) or "No usable evidence"))
     sections.append(_table(combined_rows, labels, code))
+    astronomy = comparison["domains"].get("Astronomy", {})
+    positions = astronomy.get("positions", {})
+    if positions:
+        sections.extend(["", "[b]" + labels["astronomy_evidence"] + "[/b]"])
+        metadata = chart.get("astronomy", {})
+        metadata = metadata if isinstance(metadata, dict) else {}
+        backend = metadata.get("backend") or metadata.get("provenance")
+        if isinstance(backend, str) and backend.strip():
+            sections.append("• " + labels["astronomy_backend"] + ": " + _clean(backend.strip()[:160]))
+        for body, coordinates in sorted(positions.items()):
+            longitude = coordinates.get("longitude_deg")
+            latitude = coordinates.get("latitude_deg")
+            sections.append(
+                "• " + body + ": longitude " + f"{longitude:.6f}°"
+                + "; latitude " + f"{latitude:.6f}°"
+            )
+        sections.append(
+            "• These are coordinate outputs under the supplied calculation model; "
+            "they are not interpreted here as independent symbolic predictions."
+        )
     sections.extend(["", "[b]" + labels["combined_synthesis"] + "[/b]",
                       _integration_paragraphs(chart, numerology, palms, code)])
 
