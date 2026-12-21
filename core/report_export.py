@@ -264,9 +264,9 @@ def export_txt(report_text, metadata, output_path, language="en"):
     for key, value in sorted(clean_metadata.items()):
         if key != "title":
             header.append(str(key) + ": " + str(value))
-    content = "\\n".join(header) + "\\n\\n" + body
+    content = "\n".join(header) + "\n\n" + body
     with staged_output_path(output_path, suffix=".txt") as temporary:
-        with open(temporary, "w", encoding="utf-8", newline="\\n") as stream:
+        with open(temporary, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(normalize_unicode(content))
     return os.fspath(output_path)
 
