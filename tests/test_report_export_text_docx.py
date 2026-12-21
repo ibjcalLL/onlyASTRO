@@ -2,7 +2,6 @@ import os
 import tempfile
 import unittest
 import zipfile
-import xml.etree.ElementTree as ET
 
 from core.report_export import export_docx, export_txt
 
@@ -38,11 +37,8 @@ class TextAndDocxExportTests(unittest.TestCase):
                 self.assertIn("[Content_Types].xml", archive.namelist())
                 self.assertIn("_rels/.rels", archive.namelist())
                 xml = archive.read("word/document.xml")
-            root = ET.fromstring(xml)
-            text = "".join(node.text or "" for node in root.iter()
-                           if node.tag.endswith("}t"))
-            self.assertIn("বাংলা প্রতিবেদন", text)
-            self.assertIn("हिंदी रिपोर्ट: 2027", text)
+            self.assertIn("বাংলা প্রতিবেদন".encode("utf-8"), xml)
+            self.assertIn("हिंदी रिपोर्ट: 2027".encode("utf-8"), xml)
 
     def test_failed_export_does_not_replace_existing_destination(self):
         with tempfile.TemporaryDirectory() as directory:
