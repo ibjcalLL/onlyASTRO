@@ -185,9 +185,26 @@ jobs:
             --out bin/JyotiSangam-release-signed.apk \
             bin/jyotisangam-aligned.apk
 
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs bin/JyotiSangam-release-signed.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs bin/JyotiSangam-release-signed.apk \
+            | tee bin/APK_SIGNATURE_VERIFICATION.txt
+
+          # Independently export the certificate from the configured signing
+          # keystore and require the APK signer certificate to match exactly.
+          keytool -exportcert -keystore "$RUNNER_TEMP/jyotisangam-release.keystore" \
+            -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASSWORD \
+            -file "$RUNNER_TEMP/jyotisangam-release-cert.der"
+          EXPECTED_CERT_SHA256="$(sha256sum "$RUNNER_TEMP/jyotisangam-release-cert.der" | awk '{print tolower($1)}')"
+          ACTUAL_CERT_SHA256="$(sed -nE 's/.*Signer #1 certificate SHA-256 digest: ([0-9A-Fa-f]+).*/\1/p' bin/APK_SIGNATURE_VERIFICATION.txt | head -n 1 | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$ACTUAL_CERT_SHA256" ] || [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::APK signer certificate does not match the configured release keystore."
+            exit 1
+          fi
+          printf 'Expected signing certificate SHA-256: %s\nActual signing certificate SHA-256: %s\n' \
+            "$EXPECTED_CERT_SHA256" "$ACTUAL_CERT_SHA256" > bin/APK_SIGNER_CERTIFICATE.txt
+
           sha256sum bin/JyotiSangam-release-signed.apk | tee bin/SHA256SUMS.txt
-          rm -f bin/jyotisangam-aligned.apk "$RUNNER_TEMP/jyotisangam-release.keystore"
+          rm -f bin/jyotisangam-aligned.apk "$RUNNER_TEMP/jyotisangam-release.keystore" \
+            "$RUNNER_TEMP/jyotisangam-release-cert.der"
 
       - name: Scan signed release APK with ClamAV
         shell: bash
@@ -197,6 +214,37 @@ jobs:
           sudo systemctl stop clamav-freshclam.service 2>/dev/null || true
           sudo freshclam --stdout
           clamscan --infected --no-summary bin/JyotiSangam-release-signed.apk
+          sha256sum --check bin/SHA256SUMS.txt
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import hashlib
+
+          apk = Path("bin/JyotiSangam-release-signed.apk")
+          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+          recorded = Path("bin/SHA256SUMS.txt").read_text(encoding="utf-8").split()[0]
+          if digest != recorded:
+              raise SystemExit("APK changed after signature verification or malware scanning.")
+          cert = Path("bin/APK_SIGNER_CERTIFICATE.txt").read_text(encoding="utf-8")
+          cert_digest = next((line.split(": ", 1)[1] for line in cert.splitlines()
+                              if line.startswith("Actual signing certificate SHA-256: ")), "")
+          if len(cert_digest) != 64:
+              raise SystemExit("Verified signer certificate receipt is missing or malformed.")
+          receipt = {
+              "schema_version": 1,
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "commit": os.environ["GITHUB_SHA"],
+              "workflow_run_id": os.environ["GITHUB_RUN_ID"],
+              "artifact": apk.name,
+              "sha256": digest,
+              "signing_certificate_sha256": cert_digest,
+              "malware_scan": "passed",
+          }
+          Path("bin/RELEASE_VERIFICATION.json").write_text(
+              json.dumps(receipt, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
 
       - name: Upload signed release APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -205,5 +253,8 @@ jobs:
           path: |
             bin/JyotiSangam-release-signed.apk
             bin/SHA256SUMS.txt
+            bin/APK_SIGNATURE_VERIFICATION.txt
+            bin/APK_SIGNER_CERTIFICATE.txt
+            bin/RELEASE_VERIFICATION.json
           if-no-files-found: error
           retention-days: 30
