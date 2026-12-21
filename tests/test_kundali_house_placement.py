@@ -9,7 +9,8 @@ class HousePlacementTests(unittest.TestCase):
         self.assertEqual(whole_sign_house(0.0, 330.0), 2)
 
     def test_whole_sign_uses_sign_not_exact_degree(self):
-        self.assertEqual(whole_sign_house(59.99, 30.01), 2)
+        self.assertEqual(whole_sign_house(59.99, 30.01), 1)
+        self.assertEqual(whole_sign_house(60.01, 30.01), 2)
 
     def test_cusp_house_handles_wraparound(self):
         cusps = [330, 0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300]
