@@ -811,7 +811,7 @@ class JyotiSangamApp(App):
             "Name, date, time and birthplace entered for a reading are used to prepare the requested reading. "
             "Report history is stored on this device in app-private storage when local history is enabled; report text and display metadata are saved, "
             "with a bounded history of up to 20 records. Disable local history to clear the saved records; you can also clear history below. "
-            "PDF exports are stored separately. Clearing history does not delete PDF exports, "
+            "PDF exports are stored separately and are not removed when report history is cleared. Clearing history does not delete PDF exports, "
             "the report-language preference is saved in app configuration, and the local-history preference is saved there too.\\n\\n"
             "BIRTHPLACE LOOKUP\\n"
             "When you explicitly search worldwide places, the typed place query is sent over HTTPS "
