@@ -15,8 +15,16 @@ def atomic_write_bytes(path,data):
  return target
 def write_export_bundle(directory,files):
  if not isinstance(files,dict) or not files: raise ValueError("files must be a non-empty mapping")
- root=os.path.abspath(os.fspath(directory)); written=[]
+ root=os.path.abspath(os.fspath(directory))
+ # Validate the complete bundle before publishing any member.
+ prepared=[]
  for name,data in files.items():
-  if not isinstance(name,str) or not name or os.path.basename(name)!=name or name in (".",".."): raise ValueError("bundle filenames must be simple names")
+  if not isinstance(name,str) or not name or os.path.basename(name)!=name or name in (".",".."):
+   raise ValueError("bundle filenames must be simple names")
+  if not isinstance(data,(bytes,bytearray,memoryview)):
+   raise TypeError("bundle contents must be bytes-like")
+  prepared.append((name,bytes(data)))
+ written=[]
+ for name,data in prepared:
   written.append(atomic_write_bytes(os.path.join(root,name),data))
  return tuple(written)
