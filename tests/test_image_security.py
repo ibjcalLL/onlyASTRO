@@ -5,7 +5,6 @@ from pathlib import Path
 from PIL import Image
 
 from core.image_security import (
-    ALLOWED_IMAGE_FORMATS,
     MAX_IMAGE_BYTES,
     create_safe_image_preview,
 )
@@ -34,8 +33,8 @@ class SafePalmImageImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not a safe, valid image"):
             create_safe_image_preview(self.source, self.preview)
 
-    def test_rejects_svg_and_other_unapproved_formats(self):
-        self.source.write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    def test_rejects_unapproved_gif_format(self):
+        Image.new("RGB", (8, 8), "white").save(self.source, format="GIF")
         with self.assertRaisesRegex(ValueError, "JPEG, PNG or WebP"):
             create_safe_image_preview(self.source, self.preview)
 
