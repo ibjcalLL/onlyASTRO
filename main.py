@@ -1462,6 +1462,11 @@ class JyotiSangamApp(App):
                 card.add_widget(body)
             card.bind(minimum_height=card.setter("height"))
             card.height = dp(160)
+        empty_state = Label(
+            text="", color=(.84,.89,.97,1), font_size="12sp",
+            size_hint_y=None, height=dp(64), halign="center", valign="middle")
+        empty_state.bind(width=lambda inst,w:setattr(inst,"text_size",(max(1,w),None)))
+
         def filter_catalog(_field, query):
             matched = search_remedy_entries(
                 query,
@@ -1474,9 +1479,17 @@ class JyotiSangamApp(App):
                 )
             }
             listing.clear_widgets()
+            visible_count = 0
             for catalog_card, entry in catalog_cards:
                 if id(entry) in visible_ids:
                     listing.add_widget(catalog_card)
+                    visible_count += 1
+            if not visible_count:
+                empty_state.text = (
+                    "No Mantras match this search." if is_mantra
+                    else "No Yantras match this search."
+                )
+                listing.add_widget(empty_state)
 
         search.bind(text=filter_catalog)
         scroll.add_widget(listing)
