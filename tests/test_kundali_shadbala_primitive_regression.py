@@ -47,9 +47,13 @@ class ShadbalaPrimitiveRegressionTests(unittest.TestCase):
         for planet in PLANETS:
             self.assertAlmostEqual(result[planet]["virupas"], 0.0, places=4)
 
-    def test_dig_bala_is_maximum_at_supplied_strongest_bhava_midpoint(self):
-        result = calculate_dig_bala_from_bhava_midpoints(self.positions, self.midpoints)
+    def test_dig_bala_is_maximum_at_each_planets_strongest_midpoint(self):
+        strongest_house = {"Sun": 10, "Moon": 4, "Mars": 10, "Mercury": 1,
+                           "Jupiter": 1, "Venus": 4, "Saturn": 7}
         for planet in PLANETS:
+            midpoints = {house: (house - 1) * 30.0 for house in range(1, 13)}
+            midpoints[strongest_house[planet]] = self.positions[planet]
+            result = calculate_dig_bala_from_bhava_midpoints(self.positions, midpoints)
             self.assertAlmostEqual(result[planet]["virupas"], 60.0, places=4)
             self.assertEqual(result[planet]["method"],
                              "supplied_bhava_madhya_linear_angular_distance")
