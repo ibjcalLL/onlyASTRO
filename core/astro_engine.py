@@ -172,7 +172,14 @@ def _dignity_table(positions):
     return rows
 
 def calculate_chart(birth_utc,latitude,longitude):
- jd=julian_day(birth_utc); trop=planetary_longitudes(jd); asc_t=ascendant(jd,latitude,longitude); ay=ayanamsa(jd)
+ from core.precision_ephemeris import planetary_ecliptic_coordinates
+ from core.astronomy_engine_status import engine_runtime_info
+ jd=julian_day(birth_utc)
+ astronomy_positions=planetary_ecliptic_coordinates(jd)
+ trop={body: coordinates["longitude_deg"]
+       for body, coordinates in astronomy_positions.items()}
+ astronomy_metadata=engine_runtime_info()
+ asc_t=ascendant(jd,latitude,longitude); ay=ayanamsa(jd)
  sid={p:norm(v-ay) for p,v in trop.items()}; asc_s=norm(asc_t-ay); nk,pada,nlord,sub=nak_info(sid["Moon"])
  from core.dasha_engine import calculate_vimshottari_timeline
  dasha_timeline = calculate_vimshottari_timeline(
@@ -203,7 +210,24 @@ def calculate_chart(birth_utc,latitude,longitude):
  systems["KP-inspired"] = __import__("core.kp_engine", fromlist=["calculate_kp_layer"]).calculate_kp_layer(sid, asc_s, jd)
  systems["Vedic Divisional Charts"] = vargas
  systems["KP-inspired"]["second_sensitivity"] = __import__("core.kp_engine", fromlist=["compare_second_boundaries"]).compare_second_boundaries(sid, asc_s, jd, latitude, longitude)
- return {"julian_day":jd,"ayanamsa":round(ay,6),"ayanamsa_model":AYANAMSA_MODEL,"ascendant":asc_s,"positions":sid,"systems":systems,"strength_rows":_scores(sid,asc_s)}
+ return {
+     "julian_day": jd,
+     "ayanamsa": round(ay, 6),
+     "ayanamsa_model": AYANAMSA_MODEL,
+     "ascendant": asc_s,
+     "positions": sid,
+     "systems": systems,
+     "strength_rows": _scores(sid, asc_s),
+     "astronomy": {
+         "positions": astronomy_positions,
+         "julian_day_utc": jd,
+         "time_scale_note": (
+             "UTC is used as the UT1 proxy; TT conversion applies the "
+             "Astronomy Engine Delta-T model with DUT1 defaulting to zero."
+         ),
+         **astronomy_metadata,
+     },
+ }
 def synthesize(chart):
  rows=chart["strength_rows"]; pos=[r for r in rows if r["score"]>=2]; neg=[r for r in rows if r["score"]<=-1]
  strong=[f'{r["planet"]} has a supportive placement in {r["sign"]} (house {r["house"]}).' for r in pos[:4]] or ["The chart shows mixed placements; strengths may emerge through consistent effort and context."]
