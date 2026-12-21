@@ -740,8 +740,10 @@ class JyotiSangamApp(App):
         try:
             self.config.set("preferences", "report_language", language)
             self.config.write()
-            if hasattr(self, "settings_language_spinner") and self.settings_language_spinner.text != language:
-                self.settings_language_spinner.text = language
+            for selector_name in ("settings_language_spinner", "lang"):
+                selector = getattr(self, selector_name, None)
+                if selector is not None and selector.text != language:
+                    selector.text = language
         except Exception as exc:
             if hasattr(self, "status"):
                 self.status.text = "Could not save language preference: " + str(exc)[:100]
