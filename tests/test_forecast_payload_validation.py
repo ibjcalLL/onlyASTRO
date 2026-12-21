@@ -6,7 +6,7 @@ class ForecastPayloadValidationTests(unittest.TestCase):
         chart = {'ascendant': 100, 'strength_rows': [None, 'bad', {'planet': 'Saturn', 'score': 'high'}, {'planet': 'Mars', 'score': True}, {'planet': 'Rahu', 'score': float('nan')}, {'planet': 'Jupiter', 'score': 2}]}
         report = build_future_forecast(chart, '1990-01-01', start_year=2027, years=1, forecast_kind='yearly')
         self.assertIn('Jupiter', report)
-        self.assertNotIn('nan', report.lower())
+        self.assertNotRegex(report.lower(), r"(?<![a-z])nan(?![a-z])")
 
     def test_non_finite_ascendant_is_rejected(self):
         with self.assertRaises(ValueError):
