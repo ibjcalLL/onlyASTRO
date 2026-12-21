@@ -43,7 +43,9 @@ def test_local_report_history_preference_is_loaded_and_persisted():
     assert '"save_report_history": "true"' in text
     assert 'self._save_report_history = str(self.config.get("preferences", "save_report_history"))' in text
     assert 'self.save_history_checkbox.bind(active=self._set_report_history_enabled)' in text
-    assert 'self.config.set("preferences", "save_report_history", "true" if enabled else "false")' in text
+    assert "apply_history_preference(" in text
+    helper = (Path(__file__).resolve().parents[1] / "core/report_history_preferences.py").read_text(encoding="utf-8")
+    assert 'config.set("preferences", "save_report_history", "true" if enabled else "false")' in helper
     assert 'if self._save_report_history:' in text
     assert 'clear_history(self._report_history_path)' in text
 
