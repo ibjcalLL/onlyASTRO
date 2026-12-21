@@ -3,6 +3,7 @@ import unittest
 
 from core.kundali_house_system_bridge import (
     calculate_placidus_dig_bala,
+    placidus_sidereal_bhava_madhyas,
     tropical_cusps_to_sidereal,
 )
 
@@ -26,6 +27,19 @@ class SiderealHouseBridgeTests(unittest.TestCase):
     def test_non_finite_ayanamsha_is_rejected(self):
         with self.assertRaises(ValueError):
             tropical_cusps_to_sidereal(self.tropical, float("nan"))
+
+
+    def test_placidus_cusps_form_one_valid_cycle_and_preserve_opposites(self):
+        from core.kundali_house_geometry import validate_house_cusps
+        result = placidus_sidereal_bhava_madhyas(
+            2451545.0, 22.5726, 88.3639, 24.0
+        )
+        cusps = result["cusps"]
+        geometry = validate_house_cusps([cusps[h] for h in range(1, 13)])
+        self.assertTrue(geometry["valid"], geometry["errors"])
+        for first, opposite in ((1, 7), (2, 8), (3, 9), (4, 10), (5, 11), (6, 12)):
+            separation = (cusps[opposite] - cusps[first]) % 360.0
+            self.assertAlmostEqual(separation, 180.0, places=6)
 
     def test_placidus_dig_bala_returns_sidereal_bhava_inputs(self):
         positions = {"Sun": 10.0, "Moon": 33.0, "Mars": 298.0,
