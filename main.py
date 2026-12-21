@@ -1642,6 +1642,21 @@ class JyotiSangamApp(App):
         selection_actions.add_widget(select_all)
         selection_actions.add_widget(select_none)
         content.add_widget(selection_actions)
+        group_actions = BoxLayout(orientation="horizontal", spacing=dp(8),
+                                  size_hint_y=None, height=dp(42))
+        select_chart_sections = Button(
+            text="Chart sections (8)", background_normal="",
+            background_color=(.20,.31,.47,1), color=(1,1,1,1), font_size="10sp")
+        select_life_sections = Button(
+            text="Life reports (8)", background_normal="",
+            background_color=(.20,.31,.47,1), color=(1,1,1,1), font_size="10sp")
+        select_chart_sections.bind(
+            on_press=lambda *_: self._set_kundali_section_group(technical_keys))
+        select_life_sections.bind(
+            on_press=lambda *_: self._set_kundali_section_group(area_keys))
+        group_actions.add_widget(select_chart_sections)
+        group_actions.add_widget(select_life_sections)
+        content.add_widget(group_actions)
         self.kundali_selection_status = Label(
             text="16 of 16 sections selected • Choose the sections to include.",
             color=(.78,.84,.94,1), size_hint_y=None, height=dp(30), font_size="11sp")
@@ -1674,6 +1689,14 @@ class JyotiSangamApp(App):
     def _set_kundali_sections(self, active):
         for check in getattr(self, "kundali_section_checks", {}).values():
             check.active = bool(active)
+        self._refresh_kundali_selection_status()
+
+    def _set_kundali_section_group(self, selected_keys):
+        """Select one named group of Kundali sections and clear the other group."""
+        selected = set(selected_keys)
+        checks = getattr(self, "kundali_section_checks", {})
+        for key, check in checks.items():
+            check.active = key in selected
         self._refresh_kundali_selection_status()
 
     def _selected_kundali_sections(self):
