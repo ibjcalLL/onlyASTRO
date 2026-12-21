@@ -160,7 +160,8 @@ class IntegratedComparisonTests(unittest.TestCase):
         result = build_integrated_comparison({}, None, {})
         self.assertEqual(result["available_domains"], 0)
         self.assertEqual(result["shared_themes"], [])
-        self.assertIn("0/3", result["coverage"])
+        self.assertIn("0/4", result["coverage"])
+        self.assertIn("3/3 interpretive traditions", result["tradition_coverage"])
 
     def test_report_contains_auditable_integrated_section(self):
         from core.unified_reading import build_unified_section
@@ -169,7 +170,11 @@ class IntegratedComparisonTests(unittest.TestCase):
         palms = {"left":{"hand_shape":"Air"}, "right":{"hand_shape":"Air"}}
         report = build_unified_section(chart, numerology, palms, [])
         self.assertIn("COMPARATIVE COMBINED INTEGRATED ANALYSIS", report)
-        self.assertIn("Evidence coverage: 3/3", report)
+        self.assertIn("Evidence coverage: 3/4", report)
+        self.assertIn("Astronomy: no usable input", report)
+        self.assertIn("Astrology:", report)
+        self.assertIn("Numerology:", report)
+        self.assertIn("Palmistry:", report)
         self.assertIn("communication", report)
         self.assertIn("not probabilities", report)
 
