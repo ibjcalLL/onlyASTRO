@@ -203,10 +203,15 @@ def _astronomy_domain(chart):
                       if isinstance(item, dict) and item), {})
     valid = {}
     for body, coordinates in positions.items():
-        if not isinstance(body, str) or not isinstance(coordinates, dict):
+        if not isinstance(body, str):
             continue
-        longitude = coordinates.get("longitude_deg", coordinates.get("longitude"))
-        latitude = coordinates.get("latitude_deg", coordinates.get("latitude", 0.0))
+        if isinstance(coordinates, (int, float)) and not isinstance(coordinates, bool):
+            longitude, latitude = coordinates, 0.0
+        elif isinstance(coordinates, dict):
+            longitude = coordinates.get("longitude_deg", coordinates.get("longitude"))
+            latitude = coordinates.get("latitude_deg", coordinates.get("latitude", 0.0))
+        else:
+            continue
         if (isinstance(longitude, bool) or not isinstance(longitude, (int, float))
                 or isinstance(latitude, bool) or not isinstance(latitude, (int, float))):
             continue
