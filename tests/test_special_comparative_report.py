@@ -118,3 +118,29 @@ class SpecialComparativeReportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_malformed_strength_scores_and_dasha_periods_are_skipped_safely(self):
+        chart = {
+            "systems": {
+                "Vimshottari Dasha": {
+                    "timeline": {
+                        "active_mahadasha": {"lord": "Saturn", "start_utc": None},
+                        "active_antardasha": "malformed",
+                    }
+                }
+            },
+            "strength_rows": [
+                {"planet": "Saturn", "score": "high"},
+                {"planet": "Mars", "score": True},
+                {"planet": "Jupiter", "score": 2},
+            ],
+        }
+        report = build_special_comparative_report(chart, {}, {}, [], "en")
+        self.assertIn("Jupiter", report)
+        self.assertNotIn("Saturn (None", report)
+        self.assertNotIn("Current Antardasha", report)
+
+    def test_non_finite_strength_scores_are_skipped(self):
+        chart = {"strength_rows": [{"planet": "Mars", "score": float("nan")}]}
+        report = build_special_comparative_report(chart, {}, {}, [], "en")
+        self.assertIn("No strongly challenging placement", report)
