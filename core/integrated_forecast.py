@@ -53,10 +53,20 @@ def build_integrated_forecast(
                "available": "उपलब्ध", "missing": "अनुपलब्ध"},
     }
     names = domain_labels.get(lang, domain_labels["en"])
+    coverage = comparison.get("domain_coverage")
+    if not isinstance(coverage, dict):
+        raw_domains = comparison.get("domains", {})
+        coverage = {
+            name: {
+                "available": bool(data.get("available")) if isinstance(data, dict) else False,
+                "evidence_count": data.get("evidence_count", 0) if isinstance(data, dict) else 0,
+            }
+            for name, data in raw_domains.items()
+        } if isinstance(raw_domains, dict) else {}
     coverage_lines = [
-        "• " + names[name] + ": " + names["available" if data["available"] else "missing"]
-        + " (" + str(data["evidence_count"]) + " evidence items)"
-        for name, data in comparison["domain_coverage"].items()
+        "• " + names.get(name, name) + ": " + names["available" if data.get("available") else "missing"]
+        + " (" + str(data.get("evidence_count", 0)) + " evidence items)"
+        for name, data in coverage.items() if isinstance(data, dict)
     ]
     prefix = "\n".join((
         "[b]" + title + "[/b]",
