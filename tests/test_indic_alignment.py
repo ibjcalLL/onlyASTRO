@@ -26,6 +26,12 @@ class IndicAlignmentTests(unittest.TestCase):
         self.assertIn("prebase_or_split_vowel_sign", [item.role for item in bengali])
         self.assertIn("prebase_vowel_sign", [item.role for item in devanagari])
 
+    def test_spacing_vowel_signs_are_classified_separately(self):
+        bengali = analyse_codepoints("কা")
+        devanagari = analyse_codepoints("का")
+        self.assertIn("spacing_vowel_sign", [item.role for item in bengali])
+        self.assertIn("spacing_vowel_sign", [item.role for item in devanagari])
+
     def test_marks_and_joiners_remain_attached(self):
         for sample in ("ক্\u200dষ", "क्\u200dष", "কাঁ", "हिंदी"):
             clusters = grapheme_clusters(sample)
