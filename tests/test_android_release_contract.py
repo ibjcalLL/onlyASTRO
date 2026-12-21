@@ -61,3 +61,13 @@ def test_release_artifact_includes_apk_verification_receipts():
         "bin/APK_MANIFEST_AUDIT.txt",
     ):
         assert receipt in artifact
+
+
+def test_signed_release_binds_apk_to_configured_keystore_certificate():
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "keytool -exportcert" in release
+    assert "Signer #1 certificate SHA-256 digest" in release
+    assert "APK signer certificate does not match" in release
+    assert "sha256sum --check bin/SHA256SUMS.txt" in release
+    assert "RELEASE_VERIFICATION.json" in release
+    assert "APK_SIGNER_CERTIFICATE.txt" in release
