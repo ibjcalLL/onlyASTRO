@@ -36,3 +36,18 @@ def test_clear_history_atomically_persists_empty_records(tmp_path):
 
 def test_oversized_report_record_is_not_persisted():
     assert normalize_history([{"name": "A", "date": "today", "text": "x" * 500_001}]) == []
+
+def test_history_round_trip_preserves_safe_report_generation_metadata(tmp_path):
+    path = tmp_path / "history.json"
+    record = {
+        "name": "Test", "date": "2026-12-21", "text": "Report",
+        "metadata": {"report_scope": "Details Report", "reading_type": "Comparative Integrated Predictions",
+                     "forecast_year": 2027, "unexpected": object()},
+    }
+    save_history(path, [record])
+    loaded = load_history(path)
+    assert loaded[0]["metadata"] == {
+        "report_scope": "Details Report",
+        "reading_type": "Comparative Integrated Predictions",
+        "forecast_year": "2027",
+    }
