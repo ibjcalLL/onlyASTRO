@@ -286,16 +286,16 @@ def export_docx(report_text, metadata, output_path, language="en"):
     )
     paragraphs = []
     title = clean_metadata.get("title") or "JyotiSangam Personal Forecast Report"
-    paragraphs.append("<w:p><w:pPr><w:pStyle w:val=\\"Title\\"/></w:pPr><w:r><w:t xml:space=\\"preserve\\">" + html_escape(title) + "</w:t></w:r></w:p>")
+    paragraphs.append('<w:p><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t xml:space="preserve">' + html_escape(title) + '</w:t></w:r></w:p>')
     for key, value in sorted(clean_metadata.items()):
         if key == "title":
             continue
         text = str(key) + ": " + str(value)
-        paragraphs.append("<w:p><w:r><w:t xml:space=\\"preserve\\">" + html_escape(text) + "</w:t></w:r></w:p>")
+        paragraphs.append('<w:p><w:r><w:t xml:space="preserve">' + html_escape(text) + '</w:t></w:r></w:p>')
     paragraphs.append("<w:p/>")
     for line in plain_report(report_text).splitlines():
         if line:
-            paragraphs.append("<w:p><w:r><w:t xml:space=\\"preserve\\">" + html_escape(line) + "</w:t></w:r></w:p>")
+            paragraphs.append('<w:p><w:r><w:t xml:space="preserve">' + html_escape(line) + '</w:t></w:r></w:p>')
         else:
             paragraphs.append("<w:p/>")
     document_xml = (
