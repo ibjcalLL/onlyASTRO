@@ -34,6 +34,7 @@ from core.forecast_engine import build_future_forecast
 from core.integrated_forecast import build_integrated_forecast
 from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report, build_astro_bullet
 from core.output_localization import localize_report_output
+from core.mantra_transliteration import transcribe_sanskrit
 from core.report_export import export_pdf
 from core.special_comparative_report import build_special_comparative_report
 from core.traditional_remedy_report import build_traditional_remedy_report
@@ -1511,10 +1512,15 @@ class JyotiSangamApp(App):
                 markup=True, size_hint_y=None, height=dp(34), font_size="14sp",
                 halign="left", valign="middle"))
             if is_mantra:
-                for label, key, font in (
-                    ("SANSKRIT (DEVANAGARI)", "sanskrit", "JyotiSanskrit"),
-                    ("বাংলা (BENGALI)", "bengali", "JyotiBengali"),
-                    ("ENGLISH ROMAN TRANSLITERATION", "roman", "JyotiLatin"),
+                # Sanskrit is authoritative; Bengali is script transcription,
+                # while Hindi retains Devanagari rather than translating the mantra.
+                mantra_bengali = entry.get("bengali") or transcribe_sanskrit(entry["sanskrit"], "bn")
+                mantra_hindi = transcribe_sanskrit(entry["sanskrit"], "hi")
+                for label, value, key, font in (
+                    ("SANSKRIT (DEVANAGARI)", entry["sanskrit"], "sanskrit", "JyotiSanskrit"),
+                    ("বাংলা (BENGALI SCRIPT TRANSCRIPTION)", mantra_bengali, "bengali", "JyotiBengali"),
+                    ("हिन्दी (DEVANAGARI TRANSCRIPTION)", mantra_hindi, "hindi_script", "JyotiDevanagari"),
+                    ("ENGLISH ROMAN TRANSLITERATION", entry["roman"], "roman", "JyotiLatin"),
                 ):
                     card.add_widget(Label(
                         text="[b][color=E8C879]" + label + "[/color][/b]",
