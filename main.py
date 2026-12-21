@@ -35,7 +35,8 @@ from core.integrated_forecast import build_integrated_forecast
 from core.report_modes import build_overall_prediction, build_numerology_report, build_palmistry_report, build_astro_bullet
 from core.output_localization import localize_report_output
 from core.mantra_transliteration import transcribe_sanskrit_to_bengali
-from core.report_export import export_pdf
+from core.report_export import export_pdf, export_txt, export_docx
+from core.android_report_delivery import save_to_downloads, share_report_text
 from core.special_comparative_report import build_special_comparative_report
 from core.traditional_remedy_report import build_traditional_remedy_report
 from core.kundali_report import build_kundali_report
@@ -2087,6 +2088,17 @@ class JyotiSangamApp(App):
         palm_button=Button(text="Palm observations",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1))
         palm_button.bind(on_press=lambda *_: self._switch_screen("palm_observations")); report_actions.add_widget(palm_button)
         report_box.add_widget(report_actions)
+        report_delivery_row=BoxLayout(size_hint_y=None,height=dp(38),spacing=dp(6))
+        self.txt_export_button=Button(text="Download TXT",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1),disabled=True)
+        self.txt_export_button.bind(on_press=lambda *_:self.export_report("txt"))
+        self.docx_export_button=Button(text="Download DOCX",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1),disabled=True)
+        self.docx_export_button.bind(on_press=lambda *_:self.export_report("docx"))
+        self.share_report_button=Button(text="Share report",font_size="10sp",background_normal="",background_color=(.14,.28,.43,1),disabled=True)
+        self.share_report_button.bind(on_press=self.share_report)
+        report_delivery_row.add_widget(self.txt_export_button)
+        report_delivery_row.add_widget(self.docx_export_button)
+        report_delivery_row.add_widget(self.share_report_button)
+        report_box.add_widget(report_delivery_row)
         report_card=self._make_card(report_box,padding=dp(12),spacing=dp(4),color=(.10,.09,.21,1))
         report_card.add_widget(Label(text="[b][color=F5D88B]REPORT • NORMAL TEXT VIEW[/color][/b]",markup=True,
                                      size_hint_y=None,height=dp(28),font_size="12sp",halign="left"))
@@ -2823,8 +2835,12 @@ class JyotiSangamApp(App):
     def _show_report(self,text,data,chart,report,lang):
         # Calculation runs off the UI thread; only report display is scheduled here.
         self.generate_btn.disabled=False; self.generate_kundali_btn.disabled=False; self.report_text=text
-        self.copy_report_button.disabled = not bool(str(text).strip())
-        self.pdf_export_button.disabled = not bool(str(text).strip())
+        has_report = bool(str(text).strip())
+        self.copy_report_button.disabled = not has_report
+        self.pdf_export_button.disabled = not has_report
+        self.txt_export_button.disabled = not has_report
+        self.docx_export_button.disabled = not has_report
+        self.share_report_button.disabled = not has_report
         # Normal Text View is compulsory; PDF export is optional. XML view is removed.
         native_shaping = self._display_report_text(text)
         self.status.text = (
@@ -2935,20 +2951,50 @@ class JyotiSangamApp(App):
         if not self.report_text:
             self.status.text = "Generate a report before exporting."
             return
+        exporters = {
+            "pdf": (export_pdf, "application/pdf"),
+            "txt": (export_txt, "text/plain; charset=utf-8"),
+            "docx": (export_docx, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        }
+        if format_name not in exporters:
+            self.status.text = "Unsupported report format."
+            return
+        exporter, mime_type = exporters[format_name]
         folder = os.path.join(self.user_data_dir, "reports")
         os.makedirs(folder, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        safe_name = "".join(ch for ch in self.last_report_metadata.get("name", "report") if ch.isalnum() or ch in "-_")[:40] or "report"
-        path = os.path.join(folder, "JyotiSangam_" + safe_name + "_" + stamp + "." + format_name)
-        if format_name == "pdf":
-            try:
-                export_pdf(self.report_text, self.last_report_metadata, path, self.last_report_metadata.get("language", "en"))
-                self.status.text = "PDF saved: " + path
-            except Exception as exc:
-                # A failed optional PDF export must never replace the readable report.
-                self.status.text = "PDF export unavailable; normal Text View remains displayed: " + str(exc)[:120]
-        else:
-            self.status.text = "Unsupported report format."
+        safe_name = "".join(
+            ch for ch in self.last_report_metadata.get("name", "report")
+            if ch.isalnum() or ch in "-_"
+        )[:40] or "report"
+        filename = "JyotiSangam_" + safe_name + "_" + stamp + "." + format_name
+        path = os.path.join(folder, filename)
+        try:
+            exporter(
+                self.report_text, self.last_report_metadata, path,
+                self.last_report_metadata.get("language", "en"),
+            )
+        except Exception as exc:
+            self.status.text = format_name.upper() + " export failed; report remains available in Text View: " + str(exc)[:120]
+            return
+        try:
+            destination = save_to_downloads(path, filename, mime_type)
+            self.status.text = format_name.upper() + " downloaded to " + destination
+        except RuntimeError:
+            self.status.text = format_name.upper() + " saved in app-private reports storage: " + path
+        except Exception as exc:
+            self.status.text = format_name.upper() + " saved privately, but Downloads delivery failed: " + str(exc)[:100]
+
+    def share_report(self, *_):
+        if not self.report_text:
+            self.status.text = "Generate a report before sharing."
+            return
+        from core.report_export import plain_report
+        try:
+            share_report_text(plain_report(self.report_text))
+            self.status.text = "Android share sheet opened with the readable report text."
+        except Exception as exc:
+            self.status.text = "Report sharing unavailable: " + str(exc)[:120]
 
     def copy_report(self,*_):
         if self.report_text:
