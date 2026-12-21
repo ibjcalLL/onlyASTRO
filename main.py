@@ -2494,15 +2494,9 @@ class JyotiSangamApp(App):
                     raise ValueError("Android image access is unavailable. Please choose the image again.") from exc
         if total <= 0:
             raise ValueError("The selected image is empty.")
-        # Verify/decode and normalize common image formats so the in-app preview is reliable.
-        try:
-            from PIL import Image as PILImage
-            with PILImage.open(destination) as image:
-                image.seek(0)
-                image.convert("RGB").save(destination + ".preview.jpg", "JPEG", quality=90)
-            preview_path = destination + ".preview.jpg"
-        except Exception:
-            preview_path = destination
+        # Reject malformed or non-image input instead of passing it through.
+        from core.image_security import create_safe_image_preview
+        preview_path = create_safe_image_preview(destination, destination + ".preview.jpg")
         extension = mimetypes.guess_extension(mime) if mime else ""
         if not extension:
             extension = os.path.splitext(source.split("?", 1)[0])[1].lower()
