@@ -18,9 +18,10 @@ def test_kundali_opens_report_dashboard_without_auto_generating():
     text = source()
     assert 'def _open_kundali_report_setup(self, *_):' in text
     method = text.split("def _open_kundali_report_setup", 1)[1].split("def build(self):", 1)[0]
-    assert 'self._kundali_mode_requested = True' in method
-    assert 'self.generate_btn.text = "GENERATE KUNDALI"' in method
-    assert "self.generate()" not in method
+    assert 'self._kundali_mode_requested = False' in method
+    assert "self.report_mode.set_value" not in method
+    assert 'text="GENERATE KUNDALI"' in text
+    assert "def _generate_kundali(self, *_):" in text
 
 
 def test_all_nine_report_choices_and_four_forecast_periods_are_wired():
@@ -46,7 +47,7 @@ def test_all_nine_report_choices_and_four_forecast_periods_are_wired():
 def test_report_and_kundali_generation_remain_distinct_branches():
     text = source()
     generate = text.split("    def generate(self,*_):", 1)[1].split("    def _calculate(", 1)[0]
-    assert 'data["kundali_mode"] = bool(getattr(self, "_kundali_mode_requested", False))' in generate
+    assert 'data["kundali_mode"] = workflow["action"] == "kundali"' in generate
     assert 'elif data.get("kundali_mode"):' in generate
     assert "section = build_kundali_report(" in generate
     assert "section = build_future_forecast(" in generate
