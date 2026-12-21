@@ -124,7 +124,8 @@ if __name__ == "__main__":
         heading = "REPORT EVIDENCE COVERAGE AT A GLANCE"
         self.assertIn(heading, report)
         self.assertLess(report.index(heading), report.index("ASTROLOGY — METHOD-BY-METHOD COMPARISON"))
-        for domain in ("Astronomy", "Astrology", "Numerology", "Palmistry"):
+        self.assertIn("Astronomy: missing", report)
+        for domain in ("Astrology", "Numerology", "Palmistry"):
             self.assertIn(domain + ": available", report)
 
     def test_bengali_and_hindi_coverage_snapshot_is_localized(self):
