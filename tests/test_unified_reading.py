@@ -195,3 +195,27 @@ class IntegratedComparisonTests(unittest.TestCase):
         communication = next(x for x in result["shared_themes"] if x["theme"] == "communication")
         self.assertEqual(communication["agreement_count"], 3)
         self.assertEqual(set(communication["domains"]), {"Astrology","Numerology","Palmistry"})
+
+
+    def test_cross_domain_tension_is_auditable_without_calling_it_contradiction(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison(
+            {"strength_rows": [{"planet": "Saturn", "score": 2}]}, {},
+            {"left": {"fate_line": "faint"}, "right": {}},
+        )
+        tension = next(item for item in result["tensions"] if set(item["themes"]) == {"discipline", "flexibility"})
+        self.assertEqual(tension["domains"]["discipline"], ["Astrology"])
+        self.assertEqual(tension["domains"]["flexibility"], ["Palmistry"])
+        self.assertIn("not a logical contradiction", tension["note"])
+
+    def test_duplicate_numerology_methods_do_not_inflate_theme_agreement(self):
+        from core.integrated_engine import build_integrated_comparison
+        result = build_integrated_comparison(
+            {},
+            {"Pythagorean": {"life_path": 5, "expression": 5}, "Chaldean": {"name_number": 5}, "Native Bengali numerology": {"encoded_number": 5}},
+            {},
+        )
+        communication = next(item for item in result["single_domain_themes"] if item["theme"] == "communication")
+        self.assertEqual(communication["domains"], ["Numerology"])
+        self.assertTrue(result["domains"]["Numerology"]["available"])
+        self.assertEqual(result["available_domains"], 1)
