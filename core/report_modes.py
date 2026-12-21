@@ -5,6 +5,61 @@ def _language(lang):
     return lang if lang in ("en", "bn", "hi") else "en"
 
 
+
+
+_FIELD_LABELS = {
+    "life_path": {"bn": "জীবনপথ সংখ্যা", "hi": "जीवन पथ अंक"},
+    "birth_number": {"bn": "জন্ম সংখ্যা", "hi": "जन्मांक"},
+    "moolank": {"bn": "মূলাঙ্ক", "hi": "मूलांक"},
+    "bhagyank": {"bn": "ভাগ্যাঙ্ক", "hi": "भाग्यांक"},
+    "personal_year": {"bn": "ব্যক্তিগত বছর", "hi": "व्यक्तिगत वर्ष"},
+    "personal_month": {"bn": "ব্যক্তিগত মাস", "hi": "व्यक्तिगत माह"},
+    "expression": {"bn": "অভিব্যক্তি সংখ্যা", "hi": "अभिव्यक्ति अंक"},
+    "soul_urge": {"bn": "আত্মপ্রেরণা সংখ্যা", "hi": "आत्म-प्रेरणा अंक"},
+    "personality": {"bn": "ব্যক্তিত্ব সংখ্যা", "hi": "व्यक्तित्व अंक"},
+    "maturity": {"bn": "পরিপক্বতা সংখ্যা", "hi": "परिपक्वता अंक"},
+    "pinnacles": {"bn": "শিখর চক্র", "hi": "शिखर चक्र"},
+    "challenges": {"bn": "চ্যালেঞ্জ", "hi": "चुनौतियाँ"},
+    "name_number": {"bn": "নাম সংখ্যা", "hi": "नाम अंक"},
+    "method": {"bn": "পদ্ধতি", "hi": "पद्धति"},
+    "hand_shape": {"bn": "হাতের আকৃতি", "hi": "हाथ का आकार"},
+    "life_line": {"bn": "জীবনরেখা", "hi": "जीवन रेखा"},
+    "head_line": {"bn": "মস্তিষ্করেখা", "hi": "मस्तिष्क रेखा"},
+    "heart_line": {"bn": "হৃদয়রেখা", "hi": "हृदय रेखा"},
+    "fate_line": {"bn": "ভাগ্যরেখা", "hi": "भाग्य रेखा"},
+    "thumb": {"bn": "বুড়ো আঙুল", "hi": "अंगूठा"},
+    "fingers": {"bn": "আঙুল", "hi": "उँगलियाँ"},
+}
+_METHOD_LABELS = {
+    "Pythagorean": {"bn": "পাইথাগোরীয়", "hi": "पाइथागोरियन"},
+    "Chaldean": {"bn": "ক্যালডীয়", "hi": "कैल्डियन"},
+    "Indian Ank Jyotish": {"bn": "ভারতীয় অঙ্ক জ্যোতিষ", "hi": "भारतीय अंक ज्योतिष"},
+}
+
+
+def _display_label(value, lang):
+    """Translate known report field/method labels; preserve unknown user data."""
+    raw = str(value)
+    if lang == "en":
+        return raw.replace("_", " ").title()
+    return (_FIELD_LABELS.get(raw, {}).get(lang)
+            or _METHOD_LABELS.get(raw, {}).get(lang)
+            or raw.replace("_", " ").title())
+
+
+def _localized_planet(value, lang):
+    names = {
+        "Sun": {"bn": "সূর্য", "hi": "सूर्य"},
+        "Moon": {"bn": "চন্দ্র", "hi": "चन्द्र"},
+        "Mars": {"bn": "মঙ্গল", "hi": "मंगल"},
+        "Mercury": {"bn": "বুধ", "hi": "बुध"},
+        "Jupiter": {"bn": "বৃহস্পতি", "hi": "बृहस्पति"},
+        "Venus": {"bn": "শুক্র", "hi": "शुक्र"},
+        "Saturn": {"bn": "শনি", "hi": "शनि"},
+    }
+    return names.get(str(value), {}).get(lang, value)
+
+
 def _strength_rows(chart):
     """Keep finite numeric strength rows and provide safe display defaults."""
     import math
@@ -89,7 +144,7 @@ def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
             chosen = {k: v for k, v in values.items()
                       if k in ("life_path", "birth_number", "moolank", "bhagyank", "personal_year")}
             if chosen:
-                lines.append("• " + method + ": " + ", ".join(f"{k.replace('_',' ')}={v}" for k, v in chosen.items()))
+                lines.append("• " + _display_label(method, lang) + ": " + ", ".join(f"{_display_label(k, lang)}={v}" for k, v in chosen.items()))
     else:
         lines.append("• " + {"en":"Numerology values are unavailable.",
                              "bn":"সংখ্যাতত্ত্বের তথ্য উপলব্ধ নয়।",
@@ -98,14 +153,14 @@ def build_overall_prediction(chart, numerology, palms, remedies, lang="en"):
     hand_labels = {"en":("Left hand","Right hand"),"bn":("বাম হাত","ডান হাত"),
                    "hi":("बायाँ हाथ","दायाँ हाथ")}[lang]
     for hand, label in zip(("left","right"), hand_labels):
-        observed = [f"{k.replace('_',' ')}: {v}" for k, v in (palms or {}).get(hand, {}).items()
+        observed = [f"{_display_label(k, lang)}: {v}" for k, v in (palms or {}).get(hand, {}).items()
                     if v not in ("not_observed","unclear",None,"",[])]
         lines.append("• " + label + ": " + ("; ".join(observed) if observed else
                      {"en":"not observed","bn":"পর্যবেক্ষণ করা হয়নি","hi":"अवलोकन नहीं किया"}[lang]))
     lines.extend(["", "[b]" + remedy_title + "[/b]"])
     for item in (remedies or [])[:2]:
         mantra = item.get("mantra", ("", "", "", ""))
-        lines.append("• " + item.get("planet", "Traditional focus") + " — " + item.get("yantra", ""))
+        lines.append("• " + _localized_planet(item.get("planet", "Traditional focus"), lang) + " — " + item.get("yantra", ""))
         if mantra:
             lines.append("  " + str(mantra[0]) + " / " + str(mantra[2]))
     lines.extend(["", note])
@@ -120,7 +175,7 @@ def build_numerology_report(numerology, lang="en"):
             "bn":"সংখ্যাতত্ত্বের তথ্য উপলব্ধ নয়।","hi":"अंक ज्योतिष की जानकारी उपलब्ध नहीं है।"}[lang]
     lines = ["[b][color=F4D27A]" + headings[lang] + "[/color][/b]"]
     for method, values in numerology.items():
-        lines.extend(["", "[b]" + method + "[/b]"])
+        lines.extend(["", "[b]" + _display_label(method, lang) + "[/b]"])
         if isinstance(values, list):
             lines.extend("• " + str(value) for value in values)
             continue
@@ -134,7 +189,7 @@ def build_numerology_report(numerology, lang="en"):
                 value = ", ".join(f"{k}: {v}" for k, v in value.items())
             elif isinstance(value, list):
                 value = ", ".join(map(str, value))
-            lines.append("• " + key.replace("_", " ").title() + ": " + str(value))
+            lines.append("• " + _display_label(key, lang) + ": " + str(value))
     lines.extend(["", {"en":"Traditional numerology interpretation; not a scientific prediction.",
         "bn":"ঐতিহ্যগত সংখ্যাতত্ত্বের ব্যাখ্যা; বৈজ্ঞানিক ভবিষ্যদ্বাণী নয়।",
         "hi":"पारंपरिक अंक ज्योतिष व्याख्या; वैज्ञानिक भविष्यवाणी नहीं।"}[lang]])
@@ -143,6 +198,7 @@ def build_numerology_report(numerology, lang="en"):
 
 def build_palmistry_report(palms, lang="en", photo_paths=None):
     """Build a descriptive bilateral report with explicit method/provenance limits."""
+    lang = _language(lang)
     headings = {"en":"DETAILED PALMISTRY REPORT","bn":"বিস্তারিত হস্তরেখা প্রতিবেদন",
                 "hi":"विस्तृत हस्तरेखा रिपोर्ट"}
     labels = {"en":("Left hand","Right hand"),"bn":("বাম হাত","ডান হাত"),
@@ -164,19 +220,41 @@ def build_palmistry_report(palms, lang="en", photo_paths=None):
                 "bn":"কোনো স্পষ্ট পর্যবেক্ষণ দেওয়া হয়নি।",
                 "hi":"कोई स्पष्ट अवलोकन दर्ज नहीं है।"}[lang])
         if clean["morphology"]:
-            lines.append("Measured morphology (user-entered; use consistent units): " +
-                         "; ".join(k.replace("_"," ") + "=" + str(v) for k,v in clean["morphology"].items()))
+            morphology_label = {"en": "Measured morphology (user-entered; use consistent units): ",
+                "bn": "পরিমাপ করা হাতের গঠন (ব্যবহারকারীর দেওয়া তথ্য; একই একক ব্যবহার করুন): ",
+                "hi": "मापी गई हस्त-आकृति (उपयोगकर्ता द्वारा दर्ज; समान इकाइयों का उपयोग करें): "}[lang]
+            lines.append(morphology_label +
+                         "; ".join(_display_label(k, lang) + "=" + str(v) for k,v in clean["morphology"].items()))
         photo = photo_paths.get(hand)
         if photo:
             quality = analyze_palm_photo(photo)
-            lines.append("Photo quality: " + quality["exposure"] + " exposure; " +
-                         quality["sharpness"] + "; " + quality["contrast"] + " contrast.")
-            lines.append("Image analysis scope: " + quality["recognition_scope"] + ".")
-    lines.extend(["", "[b]SCHOOL-SPECIFIC INTERPRETIVE LENSES[/b]"])
+            photo_label = {"en": "Photo quality: ", "bn": "ছবির গুণমান: ", "hi": "फोटो की गुणवत्ता: "}[lang]
+            exposure = {"en": " exposure; ", "bn": " এক্সপোজার; ", "hi": " एक्सपोज़र; "}[lang]
+            contrast = {"en": " contrast.", "bn": " কনট্রাস্ট।", "hi": " कॉन्ट्रास्ट।"}[lang]
+            scope_label = {"en": "Image analysis scope: ", "bn": "ছবি বিশ্লেষণের সীমা: ", "hi": "छवि विश्लेषण का दायरा: "}[lang]
+            lines.append(photo_label + quality["exposure"] + exposure + quality["sharpness"] + "; " + quality["contrast"] + contrast)
+            lines.append(scope_label + quality["recognition_scope"] + ".")
+    school_heading = {"en": "SCHOOL-SPECIFIC INTERPRETIVE LENSES",
+        "bn": "পদ্ধতিভিত্তিক ব্যাখ্যার দৃষ্টিভঙ্গি", "hi": "पद्धति-विशिष्ट व्याख्यात्मक दृष्टिकोण"}[lang]
+    lines.extend(["", "[b]" + school_heading + "[/b]"])
     for school, details in school_specific_lenses((palms or {}).get("left", {})).items():
-        lines.append("• " + school + ": " + details["focus"] + ". " + details["limit"] + ".")
-    lines.extend(["", "Fingerprint classification is a manually selected fingertip-ridge category. " +
-                  "A palm photograph cannot reliably classify fingerprints; use a separate, clear fingertip image and confirm the pattern manually.",
-                  "Image processing checks photo quality and crease-like texture only. It does not automatically identify the life, head, heart or fate line.",
-                  "Palmistry is a cultural/reflective tradition, not a scientifically validated way to predict events or assess health, lifespan, character or criminality."])
+        lines.append("• " + _display_label(school, lang) + ": " + details["focus"] + ". " + details["limit"] + ".")
+    cautions = {
+        "en": [
+            "Fingerprint classification is a manually selected fingertip-ridge category. A palm photograph cannot reliably classify fingerprints; use a separate, clear fingertip image and confirm the pattern manually.",
+            "Image processing checks photo quality and crease-like texture only. It does not automatically identify the life, head, heart or fate line.",
+            "Palmistry is a cultural/reflective tradition, not a scientifically validated way to predict events or assess health, lifespan, character or criminality.",
+        ],
+        "bn": [
+            "আঙুলের ছাপের শ্রেণিবিন্যাস ব্যবহারকারী-নির্বাচিত আঙুলের রেখার ধরন। হাতের তালুর ছবি দিয়ে নির্ভরযোগ্যভাবে আঙুলের ছাপ শ্রেণিবিন্যাস করা যায় না; আলাদা পরিষ্কার আঙুলের ছবি নিয়ে ধরনটি হাতে যাচাই করুন।",
+            "ছবি প্রক্রিয়াকরণ কেবল ছবির গুণমান ও ভাঁজের মতো গঠন পরীক্ষা করে। এটি স্বয়ংক্রিয়ভাবে জীবনরেখা, মস্তিষ্করেখা, হৃদয়রেখা বা ভাগ্যরেখা শনাক্ত করে না।",
+            "হস্তরেখা একটি সাংস্কৃতিক ও আত্মপর্যালোচনামূলক পরম্পরা; ঘটনা, স্বাস্থ্য, আয়ু, চরিত্র বা অপরাধপ্রবণতা নির্ধারণের বৈজ্ঞানিকভাবে যাচাইকৃত পদ্ধতি নয়।",
+        ],
+        "hi": [
+            "अंगुली-छाप वर्गीकरण उँगली की धारियों की उपयोगकर्ता-द्वारा चुनी गई श्रेणी है। हथेली की तस्वीर से अंगुली-छाप का विश्वसनीय वर्गीकरण नहीं किया जा सकता; अलग स्पष्ट उँगली की तस्वीर लेकर पैटर्न की मैन्युअल पुष्टि करें।",
+            "छवि प्रसंस्करण केवल फोटो की गुणवत्ता और रेखाओं जैसी बनावट जाँचता है। यह जीवन, मस्तिष्क, हृदय या भाग्य रेखा की स्वचालित पहचान नहीं करता।",
+            "हस्तरेखा एक सांस्कृतिक और आत्मचिंतनपरक परंपरा है; घटनाओं, स्वास्थ्य, आयु, चरित्र या अपराध का आकलन करने की वैज्ञानिक रूप से प्रमाणित विधि नहीं।",
+        ],
+    }
+    lines.extend([""] + cautions[lang])
     return "\n".join(lines)
