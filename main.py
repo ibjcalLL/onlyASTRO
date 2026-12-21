@@ -2321,8 +2321,6 @@ class JyotiSangamApp(App):
     def _update_reading_type(self, spinner, value):
         # Compatibility callback for older callers; the new UI uses one selector.
         self._kundali_mode_requested = False
-        if hasattr(self, "generate_btn"):
-            self.generate_btn.text = "GENERATE REPORT"
         if hasattr(self, "status"):
             self.status.text = "Reading type selected: " + value + "."
 
