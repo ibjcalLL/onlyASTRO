@@ -275,6 +275,14 @@ class BirthplaceSelector(Button):
 
         def populate(query=""):
             results.clear_widgets()
+            query = str(query or "").strip()
+            if len(query) < 3:
+                results.add_widget(Label(
+                    text="Type at least 3 characters to see matching Indian places, or use Search worldwide places.",
+                    color=(.82, .86, .94, 1), size_hint_y=None, height=dp(58),
+                    halign="center", valign="middle",
+                ))
+                return
             try:
                 from core.places import list_indian_birthplaces
                 matches = list_indian_birthplaces(query=query, limit=100)
@@ -1209,6 +1217,7 @@ class JyotiSangamApp(App):
                 else:
                     field = TextInput(
                         text="", hint_text=hint, multiline=False, write_tab=False,
+                        readonly=(key == "place"),
                         size_hint_y=None, height=dp(44), font_size="12sp",
                         background_normal="", background_active="",
                         background_color=(.16,.17,.32,1),
