@@ -145,6 +145,16 @@ jobs:
           source = source.replace(old_version, "version = '13.1.0'", 1)
           source = source.replace(old_url, fixed_url, 1)
           source = source.replace(old_patch_list, "    patches = []", 1)
+          # The pinned recipe imports join but not pathlib.Path. The injected
+          # Android-only override uses Path to edit Pillow's setup.py.
+          import_anchor = "from os.path import join\n"
+          if source.count(import_anchor) != 1:
+              raise SystemExit("Pinned Pillow recipe import context changed; refusing unsafe patch.")
+          source = source.replace(
+              import_anchor,
+              import_anchor + "from pathlib import Path\\n",
+              1,
+          )
           method = '''
               def apply_patches(self, arch):
                   # The bundled 11.3.0 patch no longer applies to Pillow 13.1.0.
