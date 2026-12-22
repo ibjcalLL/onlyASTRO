@@ -167,13 +167,13 @@ jobs:
                   replacements = (
                       (
                           """            if root is None and root_name in os.environ:
-                              root_prefix = os.environ[root_name]
-                              root = (
-                                  os.path.join(root_prefix, "lib"),
-                                  os.path.join(root_prefix, "include"),
-                              )""",
+                         root_prefix = os.environ[root_name]
+                         root = (
+                             os.path.join(root_prefix, "lib"),
+                             os.path.join(root_prefix, "include"),
+                         )""",
                           """            if root is None and root_name in os.environ:
-                              root = tuple(os.environ[root_name].split(os.path.pathsep))""",
+                         root = tuple(os.environ[root_name].split(os.path.pathsep))""",
                       ),
                       ("        if self.disable_platform_guessing:", "        if True:  # Android: disable host platform guessing."),
                       ("        if not self.disable_platform_guessing:", "        if False:  # Android: disable host platform directories."),
