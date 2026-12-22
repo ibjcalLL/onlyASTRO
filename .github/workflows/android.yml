@@ -128,6 +128,26 @@ jobs:
           git clone --no-checkout https://github.com/T-Dynamos/python-for-android.git "$P4A_DIR"
           git -C "$P4A_DIR" fetch --depth 1 origin "$P4A_COMMIT"
           git -C "$P4A_DIR" checkout --detach FETCH_HEAD
+          # The Pillow 13.1.0 fix is committed upstream but the release is not
+          # yet present on PyPI. Build Android from that exact reviewed commit.
+          python - "$P4A_DIR/pythonforandroid/recipes/Pillow/__init__.py" <<'PY'
+          import sys
+          from pathlib import Path
+
+          recipe = Path(sys.argv[1])
+          source = recipe.read_text(encoding="utf-8")
+          old_version = "version = '11.3.0'"
+          old_url = "url = 'https://github.com/python-pillow/Pillow/archive/{version}.tar.gz'"
+          fixed_url = "url = 'https://github.com/python-pillow/Pillow/archive/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08.tar.gz'"
+          if old_version not in source or old_url not in source:
+              raise SystemExit("Pinned python-for-android Pillow recipe changed; review the source override.")
+          source = source.replace(old_version, "version = '13.1.0'", 1)
+          source = source.replace(old_url, fixed_url, 1)
+          recipe.write_text(source, encoding="utf-8")
+          if fixed_url not in recipe.read_text(encoding="utf-8"):
+              raise SystemExit("Pillow recipe did not pin the verified upstream fix commit.")
+          print("Pinned Android Pillow recipe to upstream fix commit f1d7ae17507a.")
+          PY
           # The pinned p4a ReportLab recipe uses hg.reportlab.com, which
           # returns HTTP 403 in GitHub Actions. Pin the same ReportLab release
           # used by requirements.txt to its PyPI sdist and verify its digest.
