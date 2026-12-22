@@ -7,7 +7,8 @@ tzdata==2025.2
 # Android-compatible offline coordinate-to-IANA-timezone polygon resolver.
 timezonefinder==4.4.1
 astronomy-engine==2.1.19
-Pillow==13.0.0
+# GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940: fixed upstream in Pillow 13.1.0.
+Pillow==13.1.0
 indic-transliteration==2.3.117
 # Runtime dependencies required by indic-transliteration.sanscript.
 regex
