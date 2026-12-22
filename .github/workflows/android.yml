@@ -234,6 +234,7 @@ jobs:
               "astronomy-engine==2.1.19",
               "indic-transliteration==2.3.117",
               "regex",
+              "toml",
           )
           missing = [item for item in required if item not in line]
           if missing:
