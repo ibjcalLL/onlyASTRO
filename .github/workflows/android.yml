@@ -235,6 +235,7 @@ jobs:
               "indic-transliteration==2.3.117",
               "regex",
               "toml",
+              "tqdm==4.67.1",
           )
           missing = [item for item in required if item not in line]
           if missing:

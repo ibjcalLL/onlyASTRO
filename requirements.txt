@@ -12,3 +12,4 @@ indic-transliteration==2.3.117
 # Runtime dependencies required by indic-transliteration.sanscript.
 regex
 toml
+tqdm==4.67.1
