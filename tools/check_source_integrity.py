@@ -24,7 +24,6 @@ TEXT_SUFFIXES = {
     ".properties", ".kt", ".java", ".sql", ".csv", ".tsv", ".env",
     ".gitignore", ".gitattributes",
 }
-MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024
 
 
 def tracked_files(root: Path = ROOT) -> list[Path]:
@@ -113,7 +112,7 @@ class DuplicateLiteralKeyVisitor(ast.NodeVisitor):
 def audit(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     for path in tracked_files(root):
-        if not path.is_file() or path.stat().st_size > MAX_TEXT_FILE_BYTES:
+        if not path.is_file():
             continue
         # Include extensionless and uncommon text files too. UTF-8 decoding
         # plus a NUL-byte guard excludes binary data without relying on suffix.
