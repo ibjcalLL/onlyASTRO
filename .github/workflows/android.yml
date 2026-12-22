@@ -147,7 +147,7 @@ jobs:
           source = source.replace(old_patch_list, "    patches = []", 1)
           # The pinned recipe imports join but not pathlib.Path. The injected
           # Android-only override uses Path to edit Pillow's setup.py.
-          import_anchor = "from os.path import join\\n"
+          import_anchor = "from os.path import join\n"
           if source.count(import_anchor) != 1:
               raise SystemExit("Pinned Pillow recipe import context changed; refusing unsafe patch.")
           source = source.replace(
