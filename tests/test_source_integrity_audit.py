@@ -73,3 +73,10 @@ def test_audit_passes_clean_tracked_sources_and_ignores_binary_assets(tmp_path):
         "assets/sample.bin": "binary-placeholder",
     })
     assert audit(root) == []
+
+
+def test_audit_scans_large_tracked_text_files_without_size_cutoff(tmp_path):
+    # A conflict block beyond the former 2 MiB cutoff must still be detected.
+    large_text = "# padding\\n" * 300_000 + "<<<<<<< HEAD\\nours\\n=======\\ntheirs\\n>>>>>>> branch\\n"
+    root = _repo(tmp_path, {"large_source.txt": large_text})
+    assert any("unresolved merge-conflict block" in item for item in audit(root))
