@@ -138,15 +138,68 @@ jobs:
           source = recipe.read_text(encoding="utf-8")
           old_version = "version = '11.3.0'"
           old_url = "url = 'https://github.com/python-pillow/Pillow/archive/{version}.tar.gz'"
+          old_patch_list = '    patches = ["setup.py.patch"]'
           fixed_url = "url = 'https://github.com/python-pillow/Pillow/archive/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08.tar.gz'"
-          if old_version not in source or old_url not in source:
+          if old_version not in source or old_url not in source or old_patch_list not in source:
               raise SystemExit("Pinned python-for-android Pillow recipe changed; review the source override.")
           source = source.replace(old_version, "version = '13.1.0'", 1)
           source = source.replace(old_url, fixed_url, 1)
+          source = source.replace(old_patch_list, "    patches = []", 1)
+          method = '''
+              def apply_patches(self, arch):
+                  # The bundled 11.3.0 patch no longer applies to Pillow 13.1.0.
+                  # Reapply its Android-specific build isolation changes against
+                  # exact, verified 13.1.0 source blocks instead of fuzzy patching.
+                  super().apply_patches(arch)
+                  setup_py = join(self.get_build_dir(arch.arch), "setup.py")
+                  path = Path(setup_py)
+                  text = path.read_text(encoding="utf-8")
+                  replacements = (
+                      (
+                          """            if root is None and root_name in os.environ:
+                          root_prefix = os.environ[root_name]
+                          root = (
+                              os.path.join(root_prefix, "lib"),
+                              os.path.join(root_prefix, "include"),
+                          )""",
+                          """            if root is None and root_name in os.environ:
+                          root = tuple(os.environ[root_name].split(os.path.pathsep))""",
+                      ),
+                      (
+                          """        if not sysconfig.is_python_build():
+                          _add_directory(
+                              library_dirs,
+                              (sys.prefix == sys.base_prefix and sysconfig.get_config_var("LIBDIR"))
+                              or os.path.join(sys.prefix, "lib"),
+                          )
+                          _add_directory(
+                              include_dirs,
+                              (
+                                  sys.prefix == sys.base_prefix
+                                  and sysconfig.get_config_var("INCLUDEDIR")
+                              )
+                              or os.path.join(sys.prefix, "include"),
+                          )""",
+                          "",
+                      ),
+                      ("        if self.disable_platform_guessing:", "        if True:  # Android: disable host platform guessing."),
+                      ("        if not self.disable_platform_guessing:", "        if False:  # Android: disable host platform directories."),
+                  )
+                  for before, after in replacements:
+                      if text.count(before) != 1:
+                          raise RuntimeError("Pillow 13.1.0 setup.py context changed; refusing unsafe patch.")
+                      text = text.replace(before, after, 1)
+                  path.write_text(text, encoding="utf-8")
+                  print("Applied verified Android-only Pillow 13.1.0 setup.py adjustments.")
+          '''
+          anchor = "    def get_recipe_env(self, arch, **kwargs):"
+          if source.count(anchor) != 1:
+              raise SystemExit("Pillow recipe method insertion point changed.")
+          source = source.replace(anchor, method + "\\n" + anchor, 1)
           recipe.write_text(source, encoding="utf-8")
-          if fixed_url not in recipe.read_text(encoding="utf-8"):
-              raise SystemExit("Pillow recipe did not pin the verified upstream fix commit.")
-          print("Pinned Android Pillow recipe to upstream fix commit f1d7ae17507a.")
+          if fixed_url not in source or "patches = []" not in source or "def apply_patches(self, arch):" not in source:
+              raise SystemExit("Pillow recipe compatibility override was not applied.")
+          print("Pinned Android Pillow recipe to upstream fix commit f1d7ae17507a with exact-source Android adjustments.")
           PY
           # The pinned p4a ReportLab recipe uses hg.reportlab.com, which
           # returns HTTP 403 in GitHub Actions. Pin the same ReportLab release
