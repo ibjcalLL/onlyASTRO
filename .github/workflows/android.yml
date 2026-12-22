@@ -152,7 +152,7 @@ jobs:
               raise SystemExit("Pinned Pillow recipe import context changed; refusing unsafe patch.")
           source = source.replace(
               import_anchor,
-              import_anchor + "from pathlib import Path\\n",
+              import_anchor + "from pathlib import Path\n",
               1,
           )
           method = '''
