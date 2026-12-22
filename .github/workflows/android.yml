@@ -175,6 +175,24 @@ jobs:
                           """            if root is None and root_name in os.environ:
                           root = tuple(os.environ[root_name].split(os.path.pathsep))""",
                       ),
+                      (
+                          """def _find_library_dirs_ldconfig() -> list[str]:
+                      # Based on ctypes.util from Python 2""",
+                          """def _find_library_dirs_ldconfig() -> list[str]:
+                      # Android cross-compiles must never inspect host ldconfig paths.
+                      if os.environ.get("ANDROID_ROOT") or os.environ.get("_PYTHON_HOST_PLATFORM"):
+                          return []
+                      # Based on ctypes.util from Python 2""",
+                      ),
+                      (
+                          """def _cmd_exists(cmd: str) -> bool:
+                      if "PATH" not in os.environ:""",
+                          """def _cmd_exists(cmd: str) -> bool:
+                      # Host pkg-config metadata can inject x86_64 headers into Android builds.
+                      if os.environ.get("ANDROID_ROOT") or os.environ.get("_PYTHON_HOST_PLATFORM"):
+                          return False
+                      if "PATH" not in os.environ:""",
+                      ),
                       ("        if self.disable_platform_guessing:", "        if True:  # Android: disable host platform guessing."),
                       ("        if not self.disable_platform_guessing:", "        if False:  # Android: disable host platform directories."),
                   )
