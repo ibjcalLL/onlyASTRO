@@ -13,17 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Explicit text formats plus content-based UTF-8 detection cover source,
-# configuration, documentation, manifests, and scripts without scanning
-# binary assets such as fonts and images as text.
-TEXT_SUFFIXES = {
-    ".py", ".pyi", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".spec",
-    ".json", ".json5", ".jsonl", ".md", ".rst", ".txt", ".sh", ".bash",
-    ".zsh", ".html", ".htm", ".css", ".scss", ".sass", ".js", ".mjs",
-    ".cjs", ".ts", ".tsx", ".jsx", ".xml", ".svg", ".gradle",
-    ".properties", ".kt", ".java", ".sql", ".csv", ".tsv", ".env",
-    ".gitignore", ".gitattributes",
-}
+# Text files are identified by valid UTF-8 content and the absence of NUL bytes.
 
 
 def tracked_files(root: Path = ROOT) -> list[Path]:
