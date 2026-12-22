@@ -195,7 +195,7 @@ jobs:
           anchor = "    def get_recipe_env(self, arch, **kwargs):"
           if source.count(anchor) != 1:
               raise SystemExit("Pillow recipe method insertion point changed.")
-          source = source.replace(anchor, method + "\\n" + anchor, 1)
+          source = source.replace(anchor, method + "\n" + anchor, 1)
           recipe.write_text(source, encoding="utf-8")
           if fixed_url not in source or "patches = []" not in source or "def apply_patches(self, arch):" not in source:
               raise SystemExit("Pillow recipe compatibility override was not applied.")
