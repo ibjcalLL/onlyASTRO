@@ -81,8 +81,10 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         )[0]
         rotate = source.split("def _rotate_footer_message", 1)[1]
         self.assertIn("height=max(dp(58), footer_height + dp(4))", build)
+        self.assertIn("render_indic_script_diacritic_aligned_bitmap(", rotate)
         self.assertIn("self.footer_message.height = max(dp(58), footer_height + dp(4))", rotate)
-        self.assertIn("render_indic_script_diacritic_aligned_bitmap(", build)
+        # The split starts immediately after the helper call, so validate its
+        # argument/body region rather than looking for the call inside itself.
         self.assertNotIn("NotoSansBengaliUI.ttf", build)
         self.assertNotIn("NotoSansDevanagariUI.ttf", build)
 
