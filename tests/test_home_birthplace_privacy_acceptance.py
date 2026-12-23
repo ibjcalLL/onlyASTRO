@@ -1,10 +1,11 @@
 from pathlib import Path
 
 
-def test_home_explains_exact_birthplace_selection_and_manual_fallback():
+def test_home_birthplace_form_keeps_search_and_selector_without_overflowing_guidance():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert "Select the actual town, village or city of birth" in source
-    assert "Select the exact match before chart calculation." in source
+    assert "Choose Birthplace from List" in source
+    assert "Select the actual town, village or city of birth" not in source
+    assert "Select the exact match before chart calculation." not in source
     assert "You can enter the birthplace manually." in source
 
 
