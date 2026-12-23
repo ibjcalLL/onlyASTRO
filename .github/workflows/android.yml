@@ -188,7 +188,7 @@ jobs:
                   # AST locations avoid indentation-sensitive source snippets.
                   tree = ast.parse(text)
                   lines = text.splitlines(keepends=True)
-                  targets = {"_find_library_dirs_ldconfig": "    return []\n", "_cmd_exists": "    return False\n"}
+                  targets = {"_find_library_dirs_ldconfig": "    return []" + chr(10), "_cmd_exists": "    return False" + chr(10)}
                   found = {name: [] for name in targets}
                   for node in ast.walk(tree):
                       if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in targets:
@@ -200,7 +200,7 @@ jobs:
                       if node.col_offset != 0:
                           raise RuntimeError("Pillow helper is no longer top-level: " + name)
                       lines[node.lineno - 1:node.end_lineno] = [
-                          "def " + name + ("() -> list[str]:\n" if name == "_find_library_dirs_ldconfig" else "(cmd: str) -> bool:\n"),
+                          "def " + name + (("() -> list[str]:" if name == "_find_library_dirs_ldconfig" else "(cmd: str) -> bool:") + chr(10)),
                           targets[name],
                       ]
                   text = "".join(lines)
