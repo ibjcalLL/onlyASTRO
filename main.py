@@ -28,6 +28,7 @@ from core.places import local_to_utc, resolve_birthplace
 from core.report_policy import missing_report_fields
 from core.script_fonts import apply_script_fonts
 from core.unicode_text import normalize_unicode
+from core.indic_script_diacritic_aligner import render_indic_script_diacritic_aligned_bitmap
 from core.localization import t, normalize_language
 from core.unified_reading import calculate_report_inputs, build_unified_section, build_cross_system_remedies
 from core.forecast_engine import build_future_forecast
@@ -974,13 +975,9 @@ class JyotiSangamApp(App):
                     os.makedirs(native_dir, exist_ok=True)
                     safe_key = "".join(ch for ch in name + "_" + heading if ch.isalnum())[:48]
                     native_path = os.path.join(native_dir, safe_key + ".png")
-                    native_height = render_android_text_bitmap(
+                    native_height = render_indic_script_diacritic_aligned_bitmap(
                         description, native_path, max(240, int(Window.width - dp(76))),
                         font_size_sp=12, text_color="#DCE6F7",
-                        script_font_overrides={
-                            "Bengali": "NotoSansBengaliUI.ttf",
-                            "Devanagari": "NotoSansDevanagariUI.ttf",
-                        },
                     )
                     body = Image(source=native_path, size_hint_y=None,
                                  height=max(dp(40), native_height), allow_stretch=True,
@@ -2069,14 +2066,10 @@ class JyotiSangamApp(App):
             if platform == "android":
                 from core.android_text_renderer import render_android_text_bitmap
                 footer_path = os.path.join(self.user_data_dir, "native_text", "footer_0.png")
-                footer_height = render_android_text_bitmap(
+                footer_height = render_indic_script_diacritic_aligned_bitmap(
                     self.footer_messages[0], footer_path,
                     max(240, int(Window.width - dp(48))),
                     font_size_sp=11, text_color="#FFE08C",
-                    script_font_overrides={
-                        "Bengali": "NotoSansBengaliUI.ttf",
-                        "Devanagari": "NotoSansDevanagariUI.ttf",
-                    },
                 )
                 self.footer_message = Image(
                     source=footer_path, size_hint_y=None,
@@ -2119,13 +2112,9 @@ class JyotiSangamApp(App):
                     from core.android_text_renderer import render_android_text_bitmap
                     path = os.path.join(self.user_data_dir, "native_text",
                                         "footer_" + str(self.footer_message_index) + ".png")
-                    footer_height = render_android_text_bitmap(
+                    footer_height = render_indic_script_diacritic_aligned_bitmap(
                         message, path, max(240, int(Window.width - dp(48))),
                         font_size_sp=11, text_color="#FFE08C",
-                        script_font_overrides={
-                            "Bengali": "NotoSansBengaliUI.ttf",
-                            "Devanagari": "NotoSansDevanagariUI.ttf",
-                        },
                     )
                     self.footer_message.source = path
                     self.footer_message.height = max(dp(58), footer_height + dp(4))

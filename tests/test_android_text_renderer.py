@@ -68,7 +68,7 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
 
         source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
         self.assertIn(
-            '"Bengali": "NotoSansBengaliUI.ttf"',
+            "render_indic_script_diacritic_aligned_bitmap(",
             source,
         )
 
@@ -76,14 +76,17 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         from pathlib import Path
 
         source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-        build = source.split("footer_height = render_android_text_bitmap(", 1)[1].split(
+        build = source.split("footer_height = render_indic_script_diacritic_aligned_bitmap(", 1)[1].split(
             "self.footer_message_native = True", 1
         )[0]
         rotate = source.split("def _rotate_footer_message", 1)[1]
         self.assertIn("height=max(dp(58), footer_height + dp(4))", build)
+        self.assertIn("render_indic_script_diacritic_aligned_bitmap(", rotate)
         self.assertIn("self.footer_message.height = max(dp(58), footer_height + dp(4))", rotate)
-        self.assertIn('"Bengali": "NotoSansBengaliUI.ttf"', build)
-        self.assertIn('"Devanagari": "NotoSansDevanagariUI.ttf"', build)
+        # The split starts immediately after the helper call, so validate its
+        # argument/body region rather than looking for the call inside itself.
+        self.assertNotIn("NotoSansBengaliUI.ttf", build)
+        self.assertNotIn("NotoSansDevanagariUI.ttf", build)
 
     def test_footer_bengali_script_override_keeps_full_message_in_one_run(self):
         footer = "সব একসাথে: জ্যোতিষ, সংখ্যাতত্ত্ব, হস্তরেখা"
@@ -99,7 +102,7 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         from pathlib import Path
 
         source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-        self.assertIn('"Devanagari": "NotoSansDevanagariUI.ttf"', source)
+        self.assertIn("render_indic_script_diacritic_aligned_bitmap(", source)
 
         hindi = "सब एक साथ: ज्योतिष, अंक-ज्योतिष, हस्तरेखा"
         runs = script_font_runs(
@@ -140,3 +143,28 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IndicScriptDiacriticAlignerTests(unittest.TestCase):
+    def test_aligner_uses_full_noto_faces_for_bengali_and_devanagari(self):
+        from core.indic_script_diacritic_aligner import INDIC_UI_FONT_OVERRIDES
+
+        self.assertEqual(INDIC_UI_FONT_OVERRIDES["Bengali"], "NotoSansBengali.ttf")
+        self.assertEqual(INDIC_UI_FONT_OVERRIDES["Devanagari"], "NotoSansDevanagari.ttf")
+
+    def test_aligner_normalizes_text_and_delegates_to_android_shaper(self):
+        from unittest.mock import patch
+        from core.indic_script_diacritic_aligner import render_indic_script_diacritic_aligned_bitmap
+
+        with patch("core.android_text_renderer.render_android_text_bitmap", return_value=73) as renderer:
+            height = render_indic_script_diacritic_aligned_bitmap(
+                "বাংলা हिन्दी", "indic-preview.png", 360, font_size_sp=12
+            )
+
+        self.assertEqual(height, 73)
+        args, kwargs = renderer.call_args
+        self.assertEqual(args[1], "indic-preview.png")
+        self.assertEqual(args[2], 360)
+        self.assertEqual(kwargs["font_size_sp"], 12)
+        self.assertEqual(kwargs["script_font_overrides"]["Bengali"], "NotoSansBengali.ttf")
+        self.assertEqual(kwargs["script_font_overrides"]["Devanagari"], "NotoSansDevanagari.ttf")
