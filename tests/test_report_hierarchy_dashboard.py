@@ -35,12 +35,14 @@ def test_brand_intro_is_shared_without_creating_extra_top_level_dashboards():
     assert '_build_info_dashboard("insights","INTEGRATED INSIGHTS"' not in text
 
 
-def test_report_selector_uses_scrollable_modal_and_exact_nine_choices():
+def test_report_selector_uses_native_spinner_and_exact_nine_choices():
     text = source()
-    assert "class ReportModeSelector(Button):" in text
-    assert "def open_options(self, *_):" in text
-    assert "popup_height = min(" in text
-    assert "options.add_widget(item)" in text
+    assert "class ReportModeSelector(Spinner):" in text
+    assert "def _on_spinner_text(self, _spinner, value):" in text
+    assert "def set_value(self, value, notify=False):" in text
+    assert "option_cls" in text
+    assert "dropdown_width" in text
+    assert "sync_height" in text
     assert 'values=("Overall Prediction","Details Prediction","Forecast Period Specific",' in text
     assert '"Comparative Integrated Prediction","Traditional Remedies & Guidance")' in text
 
