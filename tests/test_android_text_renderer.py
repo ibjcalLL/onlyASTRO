@@ -161,7 +161,7 @@ class IndicScriptDiacriticAlignerTests(unittest.TestCase):
 
         self.assertEqual(height, 73)
         args, kwargs = renderer.call_args
-        self.assertEqual(args[1], "/tmp/indic-preview.png")
+        self.assertEqual(args[1], "indic-preview.png")
         self.assertEqual(args[2], 360)
         self.assertEqual(kwargs["font_size_sp"], 12)
         self.assertEqual(kwargs["script_font_overrides"]["Bengali"], "NotoSansBengali.ttf")
