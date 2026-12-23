@@ -406,15 +406,19 @@ class BirthplaceSelector(Button):
         popup.open()
 
 
-class ReportModeSelector(Button):
-    """Reliable Android-safe single-choice selector backed by a modal Popup."""
+class ReportModeSelector(Spinner):
+    """Native Kivy dropdown selector for Android-safe report choices.
+
+    Using Spinner's platform-tested DropDown avoids the custom Popup/ScrollView
+    sizing path that could expose only the first report choice on some devices.
+    The selected_value and on_value_selected interface is retained so existing
+    report workflow callbacks remain unchanged.
+    """
     def __init__(self, values=(), **kwargs):
         self.values = tuple(str(value) for value in values)
-        self._options_popup = None
         self.on_value_selected = None
         initial = str(kwargs.pop("text", self.values[0] if self.values else "Choose report"))
-        self.selected_value = initial
-        kwargs.setdefault("text", self._display_text(initial))
+        kwargs.setdefault("text", initial)
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", dp(48))
         kwargs.setdefault("background_normal", "")
@@ -422,80 +426,28 @@ class ReportModeSelector(Button):
         kwargs.setdefault("background_color", (.48, .34, .20, 1))
         kwargs.setdefault("color", (1, 1, 1, 1))
         kwargs.setdefault("font_size", "13sp")
-        kwargs.setdefault("halign", "center")
-        kwargs.setdefault("valign", "middle")
-        super().__init__(**kwargs)
-        self.bind(on_release=self.open_options)
+        kwargs.setdefault("option_cls", SpinnerOption)
+        kwargs.setdefault("dropdown_width", max(dp(240), Window.width * .92))
+        kwargs.setdefault("sync_height", True)
+        super().__init__(values=self.values, **kwargs)
+        self.bind(text=self._on_spinner_text)
 
-    @staticmethod
-    def _display_text(value):
-        return str(value) + "    ▾"
+    @property
+    def selected_value(self):
+        return str(self.text)
 
     def set_value(self, value, notify=False):
         value = str(value)
-        changed = value != self.selected_value
-        self.selected_value = value
-        self.text = self._display_text(value)
+        if value not in self.values:
+            raise ValueError("Unsupported selector value: " + value)
+        changed = value != self.text
+        self.text = value
         if notify and changed and callable(self.on_value_selected):
             self.on_value_selected(self, value)
 
-    def open_options(self, *_):
-        if self.disabled or not self.values or self._options_popup is not None:
-            return
-        # Build the complete choice list before opening the popup.  Explicit
-        # content sizing avoids Android/Kivy first-frame measurement races that
-        # can leave a ScrollView showing only the first option.
-        options = BoxLayout(
-            orientation="vertical", spacing=dp(6), padding=dp(10),
-            size_hint=(1, None),
-        )
-        scroll = ScrollView(
-            size_hint=(1, 1), do_scroll_x=False, do_scroll_y=True,
-            bar_width=dp(6), scroll_type=["bars", "content"],
-        )
-        popup_height = min(
-            max(dp(300), Window.height * .78),
-            Window.height * .92,
-        )
-        popup = Popup(
-            title="Choose your report (" + str(len(self.values)) + " options)",
-            content=scroll, size_hint=(.96, None), height=popup_height,
-            auto_dismiss=True, separator_color=(.88, .70, .39, 1),
-        )
-        self._options_popup = popup
-        for choice in self.values:
-            item = Button(
-                text=("✓  " if choice == self.selected_value else "") + choice,
-                size_hint=(1, None), height=dp(54), font_size="12sp",
-                halign="center", valign="middle",
-                text_size=(Window.width * .84, None),
-                background_normal="", background_down="",
-                background_color=(.25, .28, .43, 1) if choice == self.selected_value else (.16, .17, .32, 1),
-                color=(1, 1, 1, 1),
-            )
-            item.bind(on_release=lambda _button, value=choice: self._select_option(value))
-            options.add_widget(item)
-        # BoxLayout's minimum_height is not guaranteed to be propagated before
-        # Popup.open() on all Android devices; set the full scroll content height.
-        options.height = dp(20) + len(self.values) * dp(54) + max(0, len(self.values) - 1) * dp(6)
-        scroll.add_widget(options)
-        popup.bind(on_dismiss=self._on_options_dismiss)
-        popup.open()
-
-    def _on_options_dismiss(self, *_):
-        self._options_popup = None
-
-    def _select_option(self, value):
-        # Update the visible control and its backing value before closing the
-        # popup, then notify the owning dashboard so dependent panels refresh.
-        self.set_value(value)
-        callback = self.on_value_selected
-        popup = self._options_popup
-        if callable(callback):
-            callback(self, value)
-        if popup is not None:
-            popup.dismiss()
-
+    def _on_spinner_text(self, _spinner, value):
+        if value in self.values and callable(self.on_value_selected):
+            self.on_value_selected(self, value)
 
 
 class BirthDateSelector(Button):
