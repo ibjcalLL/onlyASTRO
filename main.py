@@ -1906,27 +1906,6 @@ class JyotiSangamApp(App):
             on_verified_place_selected=self._select_verified_birthplace,
         )
         form_card.add_widget(self.birthplace_selector)
-        form_card.add_widget(Label(
-            text="Select the actual town, village or city of birth from the Census directory or worldwide search. Device location is not used.",
-            color=(.72,.78,.90,1), font_size="10sp", halign="left",
-            valign="middle", size_hint_y=None, height=dp(42),
-        ))
-        form_card.add_widget(Label(
-            text="Type at least 3 characters in the unified search. Choose the exact result; optional exact coordinates can be entered in the same selector.",
-            color=(.72,.78,.90,1), font_size="10sp", halign="left",
-            valign="middle", size_hint_y=None, height=dp(42),
-        ))
-        form_card.add_widget(Label(
-            text="Use the unified birthplace search. Select the exact match before chart calculation. Optional latitude and longitude can override its representative coordinates.",
-            color=(.72,.78,.90,1), font_size="10sp", halign="left",
-            valign="middle", size_hint_y=None, height=dp(48),
-        ))
-        form_card.add_widget(Label(
-            text="Use this only if the person was born at the current location. "
-                 "The suggested place can be edited manually.",
-            color=(.72,.78,.90,1), font_size="10sp", halign="left",
-            valign="middle", size_hint_y=None, height=dp(38),
-        ))
         form_card.add_widget(Label(text="Gender / identity (optional)", color=(.88,.91,.98,1), halign="left", valign="middle", font_size="12sp", size_hint_y=None, height=dp(28)))
         self.gender = Spinner(text="Prefer not to say", values=("Male","Female","3rd Gender","Transgender","Prefer not to say"), size_hint_y=None, height=dp(44), background_normal="", background_color=(.16,.17,.32,1), color=(1,1,1,1), font_size="12sp")
         form_card.add_widget(self.gender)
