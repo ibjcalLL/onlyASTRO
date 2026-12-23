@@ -193,13 +193,18 @@ jobs:
                   for node in ast.walk(tree):
                       if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in targets:
                           found[node.name].append(node)
+                  edits = []
                   for name, nodes in found.items():
                       if len(nodes) != 1 or not isinstance(nodes[0], ast.FunctionDef):
                           raise RuntimeError("Expected exactly one top-level Pillow helper " + name)
                       node = nodes[0]
                       if node.col_offset != 0:
                           raise RuntimeError("Pillow helper is no longer top-level: " + name)
-                      lines[node.lineno - 1:node.end_lineno] = [
+                      edits.append((node.lineno, node.end_lineno, name))
+                  # Apply source-line edits from bottom to top so replacing an
+                  # earlier function cannot invalidate later AST line numbers.
+                  for start_line, end_line, name in sorted(edits, reverse=True):
+                      lines[start_line - 1:end_line] = [
                           "def " + name + (("() -> list[str]:" if name == "_find_library_dirs_ldconfig" else "(cmd: str) -> bool:") + chr(10)),
                           targets[name],
                       ]
