@@ -55,13 +55,20 @@ class ReportModeSelectorTests(unittest.TestCase):
         self.assertIn('elif data.get("kundali_mode"):', calculation)
         self.assertIn("section = build_kundali_report(", calculation)
 
-    def test_dropdown_remains_scrollable_on_android(self):
+    def test_report_selector_uses_native_spinner_dropdown_on_android(self):
         tree = ast.parse(SOURCE)
         selector = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "ReportModeSelector")
-        method = next(node for node in selector.body if isinstance(node, ast.FunctionDef) and node.name == "open_options")
-        body = ast.get_source_segment(SOURCE, method)
-        self.assertIn("scroll.add_widget(options)", body)
-        self.assertIn("do_scroll_y=True", body)
+        self.assertTrue(any(isinstance(base, ast.Name) and base.id == "Spinner" for base in selector.bases))
+        methods = {node.name: node for node in selector.body if isinstance(node, ast.FunctionDef)}
+        self.assertIn("__init__", methods)
+        self.assertIn("_on_spinner_text", methods)
+        init_body = ast.get_source_segment(SOURCE, methods["__init__"])
+        self.assertIn("super().__init__(values=self.values, **kwargs)", init_body)
+        self.assertIn("self.bind(text=self._on_spinner_text)", init_body)
+        self.assertIn("option_cls", init_body)
+        self.assertIn("dropdown_width", init_body)
+        self.assertIn("sync_height", init_body)
+        self.assertIn("def set_value(self, value, notify=False):", SOURCE)
 
     def test_remedy_reading_remains_supported_by_workflow_contract(self):
         self.assertIn('"Traditional Remedies & Guidance": "Traditional Remedies & Guidance"', WORKFLOW)
