@@ -76,7 +76,7 @@ class AndroidTextRendererMarkupTests(unittest.TestCase):
         from pathlib import Path
 
         source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-        build = source.split("footer_height = render_android_text_bitmap(", 1)[1].split(
+        build = source.split("footer_height = render_indic_script_diacritic_aligned_bitmap(", 1)[1].split(
             "self.footer_message_native = True", 1
         )[0]
         rotate = source.split("def _rotate_footer_message", 1)[1]
@@ -156,7 +156,7 @@ class IndicScriptDiacriticAlignerTests(unittest.TestCase):
 
         with patch("core.android_text_renderer.render_android_text_bitmap", return_value=73) as renderer:
             height = render_indic_script_diacritic_aligned_bitmap(
-                "বাংলা हिन्दी", "/tmp/indic-preview.png", 360, font_size_sp=12
+                "বাংলা हिन्दी", "indic-preview.png", 360, font_size_sp=12
             )
 
         self.assertEqual(height, 73)
