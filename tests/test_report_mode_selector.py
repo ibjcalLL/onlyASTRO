@@ -16,7 +16,7 @@ class ReportModeSelectorTests(unittest.TestCase):
             "Astrology", "Numerology", "Palmistry", "Integrated Forecast Reading",
             "Comparative Integrated Prediction", "Traditional Remedies & Guidance",
         )
-        match = re.search(r'self\.report_mode\s*=\s*ReportModeSelector\(\s*values=\((.*?)\),\s*height=', SOURCE, re.S)
+        match = re.search(r'self\\.report_mode\\s*=\\s*ReportModeSelector\\(\\s*values=\\((.*?)\\),\\s*height=', SOURCE, re.S)
         self.assertIsNotNone(match, "Report selector declaration is missing")
         self.assertEqual(tuple(re.findall(r'"([^"]+)"', match.group(1))), expected)
 
@@ -66,7 +66,7 @@ class ReportModeSelectorTests(unittest.TestCase):
         self.assertIn("super().__init__(values=self.values, **kwargs)", init_body)
         self.assertIn("self.bind(text=self._on_spinner_text)", init_body)
         self.assertIn("option_cls", init_body)
-        self.assertIn("dropdown_width", init_body)
+        self.assertNotIn("dropdown_width", init_body)
         self.assertIn("sync_height", init_body)
         self.assertIn("def set_value(self, value, notify=False):", SOURCE)
 
