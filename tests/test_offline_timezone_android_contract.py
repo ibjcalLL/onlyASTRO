@@ -6,15 +6,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _pinned_version(text, package):
-    match = re.search(rf"(?:^|[,\s]){re.escape(package)}==([0-9.]+)", text, re.M)
+    match = re.search(rf"(?:^|[,\\s]){re.escape(package)}==([0-9.]+)", text, re.M)
     return match.group(1) if match else None
 
 
-def test_timezonefinder_is_pinned_in_android_and_python_manifests():
+def test_timezonefinder_and_h3_are_pinned_in_android_and_python_manifests():
     buildozer = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
-    assert _pinned_version(buildozer, "timezonefinder") == "8.2.4"
-    assert _pinned_version(requirements, "timezonefinder") == "8.2.4"
+    for manifest in (buildozer, requirements):
+        assert _pinned_version(manifest, "timezonefinder") == "6.0.1"
+        assert _pinned_version(manifest, "h3") == "3.7.7"
 
 
 def test_offline_timezonefinder_resolves_representative_global_points():
