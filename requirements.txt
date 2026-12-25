@@ -7,6 +7,8 @@ tzdata==2026.6
 # 6.0.1 is the newest timezonefinder version with Android-compatible
 # binary wheels available to python-for-android's cross-platform resolver.
 timezonefinder==6.0.1
+# timezonefinder 6 uses the h3 v3 API (geo_to_h3); h3 v4 removed it.
+h3==3.7.7
 astronomy-engine==2.1.19
 # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940: use the exact upstream fix commit
 # until the patched 13.1.0 release is published to PyPI.
