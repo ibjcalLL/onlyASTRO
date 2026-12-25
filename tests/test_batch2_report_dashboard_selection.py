@@ -13,14 +13,14 @@ class ReportDashboardSelectionTests(unittest.TestCase):
         expected = ((1, "yearly"), (1, "monthly"), (5, "yearly"), (5, "monthly"))
         for period, scope in zip(FORECAST_PERIODS, expected):
             with self.subTest(period=period):
-                result = resolve_report_workflow("Forecast Period Specific", period, 2027)
+                result = resolve_report_workflow("Period Specific Forecast", period, 2027)
                 self.assertEqual((result["forecast_years"], result["forecast_period"]), scope)
                 self.assertEqual(result["forecast_year"], 2027)
                 self.assertTrue(result["forecast_scope"])
 
     def test_non_forecast_selection_does_not_enable_forecast_scope(self):
         for choice in REPORT_TYPES:
-            if choice == "Forecast Period Specific":
+            if choice == "Period Specific Forecast":
                 continue
             with self.subTest(choice=choice):
                 result = resolve_report_workflow(choice, current_year=2027)
@@ -31,7 +31,7 @@ class ReportDashboardSelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_report_workflow("Unknown report")
         with self.assertRaises(ValueError):
-            resolve_report_workflow("Forecast Period Specific", "Unknown period")
+            resolve_report_workflow("Period Specific Forecast", "Unknown period")
 
 
 if __name__ == "__main__":
