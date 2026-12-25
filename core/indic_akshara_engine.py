@@ -235,9 +235,9 @@ class IndicAksharaEngine:
             raise ValueError("modifier contains a non-mark character")
         if use_zwj and self.script == "Bengali":
             # Bengali Ra-ZWJ-virama-Ya sequence used for rya rendering.
-            joiner = "\\u200D" + self.cfg.virama
+            joiner = "\u200D" + self.cfg.virama
         else:
-            joiner = self.cfg.virama + ("\\u200D" if use_zwj else "")
+            joiner = self.cfg.virama + ("\u200D" if use_zwj else "")
         cluster = joiner.join(consonants)
         return unicodedata.normalize("NFC", cluster + vowel_sign + modifier)
 
