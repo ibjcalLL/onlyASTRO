@@ -428,7 +428,6 @@ class ReportModeSelector(Spinner):
         kwargs.setdefault("color", (1, 1, 1, 1))
         kwargs.setdefault("font_size", "13sp")
         kwargs.setdefault("option_cls", SpinnerOption)
-        kwargs.setdefault("dropdown_width", max(dp(240), Window.width * .92))
         kwargs.setdefault("sync_height", True)
         super().__init__(values=self.values, **kwargs)
         self.bind(text=self._on_spinner_text)
