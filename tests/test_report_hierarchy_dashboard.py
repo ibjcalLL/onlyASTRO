@@ -41,7 +41,7 @@ def test_report_selector_uses_native_spinner_and_exact_nine_choices():
     assert "def _on_spinner_text(self, _spinner, value):" in text
     assert "def set_value(self, value, notify=False):" in text
     assert "option_cls" in text
-    assert "dropdown_width" in text
+    assert "dropdown_width" not in text
     assert "sync_height" in text
     assert 'values=("Overall Prediction","Details Prediction","Forecast Period Specific",' in text
     assert '"Comparative Integrated Prediction","Traditional Remedies & Guidance")' in text
