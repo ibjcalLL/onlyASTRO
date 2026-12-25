@@ -21,6 +21,9 @@ def test_bengali_spaces_and_punctuation_are_not_dropped():
     assert "".join(engine.segment(text)) == unicodedata.normalize("NFC", text)
     assert any("split-matra" in item for item in engine.analyze_akshara("কো").shaping_features)
     assert any("split-matra" in item for item in engine.analyze_akshara("কৌ").shaping_features)
+    assert "ক্" in engine.segment("ক্")
+    assert engine.analyze_akshara("ক্").is_well_formed
+    assert any("contextual allograph" in item for item in engine.analyze_akshara("গু").shaping_features)
 
 
 def test_devanagari_sanskrit_clusters_and_vedic_marks():
