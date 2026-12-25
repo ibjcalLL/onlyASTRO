@@ -13,8 +13,8 @@ def _pinned_version(text, package):
 def test_timezonefinder_is_pinned_in_android_and_python_manifests():
     buildozer = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
-    assert _pinned_version(buildozer, "timezonefinder") == "4.4.1"
-    assert _pinned_version(requirements, "timezonefinder") == "4.4.1"
+    assert _pinned_version(buildozer, "timezonefinder") == "8.2.4"
+    assert _pinned_version(requirements, "timezonefinder") == "8.2.4"
 
 
 def test_offline_timezonefinder_resolves_representative_global_points():

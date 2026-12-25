@@ -48,7 +48,7 @@ class OnlineLocationPolicyTests(unittest.TestCase):
         app = (ROOT / "main.py").read_text(encoding="utf-8")
         workflow = (ROOT / "core" / "report_workflow.py").read_text(encoding="utf-8")
         for label in (
-            "Overall Prediction", "Details Prediction", "Forecast Period Specific",
+            "Overall Prediction", "Details Prediction", "Period Specific Forecast",
             "Astrology", "Numerology", "Palmistry", "Integrated Forecast Reading",
             "Comparative Integrated Prediction", "Traditional Remedies & Guidance",
         ):

@@ -28,7 +28,7 @@ def test_all_nine_report_choices_and_four_forecast_periods_are_wired():
     text = source()
     workflow = (Path(__file__).resolve().parents[1] / "core" / "report_workflow.py").read_text(encoding="utf-8")
     for option in (
-        "Overall Prediction", "Details Prediction", "Forecast Period Specific", "Astrology",
+        "Overall Prediction", "Details Prediction", "Period Specific Forecast", "Astrology",
         "Numerology", "Palmistry", "Integrated Forecast Reading",
         "Comparative Integrated Prediction", "Traditional Remedies & Guidance",
     ):

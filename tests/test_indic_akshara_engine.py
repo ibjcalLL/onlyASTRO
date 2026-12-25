@@ -47,7 +47,8 @@ def test_combine_emits_logical_unicode_order_not_visual_offsets():
     engine = IndicAksharaEngine("Bengali")
     assert engine.combine(["ক", "র"], vowel_sign="ি") == "ক্রি"
     assert engine.combine(["ক", "য"], vowel_sign="া") == "ক্যা"
-    assert engine.combine(["र", "य"], use_zwj=True) == "र्‍य"
+    devanagari = IndicAksharaEngine("Devanagari", language="sa")
+    assert devanagari.combine(["र", "य"], use_zwj=True) == "र्‍य"
 
 
 def test_two_three_four_consonant_composition_with_vowel_allographs():
