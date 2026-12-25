@@ -11,7 +11,7 @@ from core.report_workflow import (
 
 def test_all_report_types_resolve_to_report_action():
     for report_type in REPORT_TYPES:
-        kwargs = {"forecast_period": FORECAST_PERIODS[0]} if report_type == "Forecast Period Specific" else {}
+        kwargs = {"forecast_period": FORECAST_PERIODS[0]} if report_type == "Period Specific Forecast" else {}
         result = resolve_generation_workflow("report", report_type=report_type, current_year=2026, **kwargs)
         assert result["action"] == "report"
         assert result["kundali_sections"] == ()
@@ -28,7 +28,7 @@ def test_all_report_types_resolve_to_report_action():
     ],
 )
 def test_forecast_periods_resolve_to_expected_horizon(period, years, kind):
-    result = resolve_report_workflow("Forecast Period Specific", period, current_year=2026)
+    result = resolve_report_workflow("Period Specific Forecast", period, current_year=2026)
     assert (result["forecast_years"], result["forecast_period"]) == (years, kind)
     assert result["forecast_scope"] is True
 
@@ -37,7 +37,7 @@ def test_kundali_action_ignores_report_and_forecast_selections():
     sections = ("rashi_d1", "navamsa_d9", "vimshottari_dasha")
     result = resolve_generation_workflow(
         "kundali",
-        report_type="Forecast Period Specific",
+        report_type="Period Specific Forecast",
         forecast_period=FORECAST_PERIODS[-1],
         kundali_sections=sections,
         current_year=2026,
