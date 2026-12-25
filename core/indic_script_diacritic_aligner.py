@@ -18,6 +18,7 @@ def render_indic_script_diacritic_aligned_bitmap(
     width_px,
     font_size_sp=13,
     text_color="#EEF0F8",
+    language_code=None,
 ):
     """Render normalized Indic text with script-specific Android font spans."""
     from core.android_text_renderer import render_android_text_bitmap
@@ -29,4 +30,5 @@ def render_indic_script_diacritic_aligned_bitmap(
         font_size_sp=font_size_sp,
         text_color=text_color,
         script_font_overrides=dict(INDIC_UI_FONT_OVERRIDES),
+        language_code=language_code,
     )
