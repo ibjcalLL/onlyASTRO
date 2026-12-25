@@ -158,9 +158,9 @@ class IndicAksharaEngine:
             features.append(f"Conjunct cluster ({len(consonants)} consonants)")
             if surface.startswith(self.cfg.ra + vir):
                 features.append("Initial-ra cluster: reph/ra-specific shaping")
-            if surface.endswith(vir + self.cfg.ra):
+            if (vir + self.cfg.ra) in surface:
                 features.append("Ra-phala/rakar candidate")
-            if self.script == "Bengali" and surface.endswith(vir + self.cfg.ya):
+            if self.script == "Bengali" and (vir + self.cfg.ya) in surface:
                 features.append("Ya-phala candidate")
             if "\u200D" in surface:
                 features.append("ZWJ present: preserve shaping control")
