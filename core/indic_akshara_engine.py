@@ -212,14 +212,36 @@ class IndicAksharaEngine:
 
     def combine(self, consonants: Sequence[str], vowel_sign: str = "",
                 modifier: str = "", use_zwj: bool = False) -> str:
-        """Build logical Unicode order; visual placement remains font/shaper work."""
-        if not consonants:
-            raise ValueError("at least one consonant is required")
+        """Compose a 2+ consonant akshara in logical Unicode order.
+
+        The method supports two-, three-, four- and longer consonant chains.
+        It validates input characters but never computes visual glyph offsets;
+        the active OpenType shaper positions all vowel-sign components.
+        """
+        if len(consonants) < 2:
+            raise ValueError("a conjunct requires at least two consonants")
+        for consonant in consonants:
+            if len(consonant) not in (1, 2):
+                raise ValueError("each consonant must be one character, optionally followed by nukta")
+            base = consonant[0]
+            if base not in self.cfg.consonants:
+                raise ValueError(f"not a {self.script} consonant: {consonant!r}")
+            if len(consonant) == 2 and consonant[1] != self.cfg.nukta:
+                raise ValueError("the only supported second character is the script nukta")
+        if vowel_sign and any(ch not in self.cfg.vowel_signs for ch in unicodedata.normalize("NFD", vowel_sign)):
+            raise ValueError("vowel_sign contains a character outside this script's dependent vowel signs")
+        if modifier and any(ch not in self.cfg.modifiers and not _is_mark(ch)
+                            for ch in unicodedata.normalize("NFD", modifier)):
+            raise ValueError("modifier contains a non-mark character")
         if use_zwj and self.script == "Bengali":
-            # Bengali rya sequence in this corpus: Ra + ZWJ + virama + Ya.
-            joiner = "\u200D" + self.cfg.virama
+            # Bengali Ra-ZWJ-virama-Ya sequence used for rya rendering.
+            joiner = "\\u200D" + self.cfg.virama
         else:
-            # Devanagari convention: consonant + virama + ZWJ + consonant.
-            joiner = self.cfg.virama + ("\u200D" if use_zwj else "")
+            joiner = self.cfg.virama + ("\\u200D" if use_zwj else "")
         cluster = joiner.join(consonants)
         return unicodedata.normalize("NFC", cluster + vowel_sign + modifier)
+
+    def compose_akshara(self, consonants: Sequence[str], vowel_sign: str = "",
+                        modifier: str = "", use_zwj: bool = False) -> str:
+        """Explicitly named alias for composing conjunct + vowel + modifier."""
+        return self.combine(consonants, vowel_sign, modifier, use_zwj)
