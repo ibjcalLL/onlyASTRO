@@ -10,12 +10,20 @@ def _pinned_version(text, package):
     return match.group(1) if match else None
 
 
-def test_timezonefinder_and_h3_are_pinned_in_android_and_python_manifests():
+def test_timezonefinder_and_h3_are_host_only_not_android_binary_dependencies():
     buildozer = (ROOT / "buildozer.spec").read_text(encoding="utf-8")
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
-    for manifest in (buildozer, requirements):
-        assert _pinned_version(manifest, "timezonefinder") == "6.0.1"
-        assert _pinned_version(manifest, "h3") == "3.7.7"
+
+    # Host tooling and the full test suite retain offline polygon resolution.
+    assert _pinned_version(requirements, "timezonefinder") == "6.0.1"
+    assert _pinned_version(requirements, "h3") == "3.7.7"
+
+    # python-for-android installs pip requirements with --only-binary=:all:.
+    # H3 3.7.7 has no Android/CPython 3.11 wheel, so it must not be requested
+    # by the APK build. core.places falls back to its bounded HTTPS timezone
+    # lookup or an explicitly selected IANA timezone on Android.
+    assert _pinned_version(buildozer, "timezonefinder") is None
+    assert _pinned_version(buildozer, "h3") is None
 
 
 def test_offline_timezonefinder_resolves_representative_global_points():
