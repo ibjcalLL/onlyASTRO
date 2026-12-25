@@ -1970,7 +1970,7 @@ class JyotiSangamApp(App):
         report_setup = self._make_card(report_box, padding=dp(10), spacing=dp(5), color=(.16,.12,.30,1))
         report_setup.add_widget(Label(text="[b][color=F5D88B]CHOOSE YOUR REPORT[/color][/b]", markup=True, size_hint_y=None, height=dp(28), halign="center"))
         self.report_mode=ReportModeSelector(
-            values=("Overall Prediction","Details Prediction","Forecast Period Specific",
+            values=("Overall Prediction","Details Prediction","Period Specific Forecast",
                     "Astrology","Numerology","Palmistry","Integrated Forecast Reading",
                     "Comparative Integrated Prediction","Traditional Remedies & Guidance"),
             height=dp(46))
@@ -2241,7 +2241,7 @@ class JyotiSangamApp(App):
 
     def _update_report_mode(self, spinner, value):
         self._kundali_mode_requested = False
-        forecast = value == "Forecast Period Specific"
+        forecast = value == "Period Specific Forecast"
         self.forecast_panel.height = dp(92) if forecast else dp(0)
         self.forecast_panel.opacity = 1 if forecast else 0
         self.forecast_panel.disabled = not forecast
