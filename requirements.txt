@@ -10,7 +10,7 @@ astronomy-engine==2.1.19
 # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940: use the exact upstream fix commit
 # until the patched 13.1.0 release is published to PyPI.
 Pillow @ git+https://github.com/python-pillow/Pillow.git@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08
-indic-transliteration==2.3.117
+indic-transliteration==2.7.4
 # Runtime dependencies required by indic-transliteration.sanscript.
 regex
 toml
