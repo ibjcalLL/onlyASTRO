@@ -168,9 +168,30 @@ class IndicAksharaEngine:
                 features.append("ZWNJ present: preserve shaping control")
 
         if len(vowel_signs) > 1:
-            features.append("Multiple dependent vowel signs: validate split/circumgraph sequence")
-        if self.script == "Bengali" and any(ch in surface for ch in ("\u09CB", "\u09CC")):
-            features.append("Bengali O/AU dependent vowel sign (canonical decomposition is multi-part)")
+            features.append("Multiple dependent vowel-sign components: validate split/circumgraph sequence")
+        if self.script == "Bengali" and any(ch in surface for ch in ("\\u09CB", "\\u09CC")):
+            features.append("Bengali O/AU split-matra (NFD components retained for shaping diagnostics)")
+        # Allograph labels are diagnostic hints only; exact glyph design and
+        # attachment depend on the selected OpenType font.
+        last_consonant = consonants[-1] if consonants else None
+        first_vowel = vowel_signs[0] if vowel_signs else None
+        allographs = {
+            ("Bengali", "\\u0997", "\\u09C1"): "Bengali gu u-matra contextual allograph",
+            ("Bengali", "\\u09B6", "\\u09C1"): "Bengali shu u-matra contextual allograph",
+            ("Bengali", "\\u09B9", "\\u09C1"): "Bengali hu u-matra contextual allograph",
+            ("Bengali", "\\u09B0", "\\u09C1"): "Bengali ru u-matra contextual allograph",
+            ("Bengali", "\\u09B0", "\\u09C2"): "Bengali ru uu-matra contextual allograph",
+            ("Bengali", "\\u09B9", "\\u09C3"): "Bengali hri vocalic-r contextual allograph",
+            ("Devanagari", "\\u0930", "\\u0941"): "Devanagari ru u-matra contextual allograph",
+            ("Devanagari", "\\u0930", "\\u0942"): "Devanagari ru uu-matra contextual allograph",
+            ("Devanagari", "\\u0939", "\\u0941"): "Devanagari hu u-matra contextual allograph",
+            ("Devanagari", "\\u0939", "\\u0942"): "Devanagari hu uu-matra contextual allograph",
+            ("Devanagari", "\\u0939", "\\u0943"): "Devanagari hri vocalic-r contextual allograph",
+            ("Devanagari", "\\u0926", "\\u0941"): "Devanagari du u-matra contextual allograph",
+        }
+        allograph = allographs.get((self.script, last_consonant, first_vowel))
+        if allograph:
+            features.append(allograph + " (font-dependent)")
         if self.script == "Devanagari" and any(0x1CD0 <= ord(ch) <= 0x1CFF or ch in "\u0951\u0952\u0953\u0954" for ch in surface):
             features.append("Sanskrit/Vedic accent mark: verify font coverage and mark positioning")
         if surface.endswith(vir):
@@ -180,9 +201,9 @@ class IndicAksharaEngine:
 
         # This is a structural sanity flag, not a full linguistic validator.
         well_formed = bool(surface) and not any(
-            ch == vir and (i == len(surface) - 1 or surface[i + 1] in (vir,))
-            for i, ch in enumerate(surface)
-        )
+            surface[i] == vir and surface[i + 1] == vir
+            for i in range(len(surface) - 1)
+        ) and not surface.endswith(("\\u200C", "\\u200D"))
         return AksharaAnalysis(
             surface=surface, script=self.script, codepoints=cps,
             consonants=consonants, vowel_signs=vowel_signs,
@@ -195,5 +216,12 @@ class IndicAksharaEngine:
         if not consonants:
             raise ValueError("at least one consonant is required")
         joiner = self.cfg.virama + ("\u200D" if use_zwj else "")
+        cluster = joiner.join(consonants)
+        return unicodedata.normalize("NFC", cluster + vowel_sign + modifier)        if use_zwj and self.script == "Bengali":
+            # Bengali rya convention: Ra + ZWJ + virama + Ya.
+            joiner = "\\u200D" + self.cfg.virama
+        else:
+            # Devanagari convention: consonant + virama + ZWJ + consonant.
+            joiner = self.cfg.virama + ("\\u200D" if use_zwj else "")
         cluster = joiner.join(consonants)
         return unicodedata.normalize("NFC", cluster + vowel_sign + modifier)
