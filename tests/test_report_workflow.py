@@ -25,7 +25,7 @@ class ReportWorkflowTests(unittest.TestCase):
         for choice, (years, kind) in zip(FORECAST_PERIODS, expected):
             with self.subTest(choice=choice):
                 result = resolve_report_workflow(
-                    "Forecast Period Specific", choice, current_year=2026
+                    "Period Specific Forecast", choice, current_year=2026
                 )
                 self.assertTrue(result["forecast_scope"])
                 self.assertEqual(result["forecast_year"], 2026)
@@ -63,7 +63,7 @@ class ReportWorkflowTests(unittest.TestCase):
             resolve_report_workflow("not a report", current_year=2026)
         with self.assertRaises(ValueError):
             resolve_report_workflow(
-                "Forecast Period Specific", None, current_year=2026
+                "Period Specific Forecast", None, current_year=2026
             )
 
 
