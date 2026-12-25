@@ -87,7 +87,10 @@ def script_font_runs(value, font_overrides=None, language_code=None):
         # Devanagari is shared by Hindi and Sanskrit. Unicode block detection
         # cannot distinguish those languages, so callers must pass the
         # semantic language when the text is known to be Sanskrit.
-        has_vedic_marks = any(0x1CD0 <= ord(ch) <= 0x1CFF for ch in sample)
+        has_vedic_marks = any(
+            0x0951 <= ord(ch) <= 0x0954 or 0x1CD0 <= ord(ch) <= 0x1CFF
+            for ch in sample
+        )
         effective_language = language_code or ("sa" if has_vedic_marks else None)
         font_name = (font_overrides or {}).get(run_script) or font_for_text(
             sample, effective_language
