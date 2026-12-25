@@ -73,3 +73,30 @@ font size and the actual report, settings, footer and mantra display surfaces.
   reph and matra reordering.
 - HarfBuzz OpenType shaping models: the Indic shaping model covers Bengali and
   Devanagari and delegates glyph substitution/positioning to OpenType features.
+
+
+## Additional orthographic details incorporated
+
+- Bengali U+09CB (ো) and U+09CC (ৌ) are single encoded vowel-sign characters
+  in NFC; their canonical decompositions are multi-part (ে + া and ে + ৗ).
+  Preserve the NFC text and let the shaping engine position the glyph components.
+- Devanagari dependent vocalic-r signs include U+0943 (ृ) and U+0944 (ॄ);
+  vocalic-l signs include U+0962 (ॢ) and U+0963 (ॣ). These are distinct from
+  independent vowels and should be classified separately.
+- Devanagari Vedic signs include characters in U+0951–U+0954 and the Vedic
+  Extensions block U+1CD0–U+1CFF. Font coverage and mark attachment must be
+  tested with the actual Sanskrit font.
+- A script block does not identify the language: Bengali text uses Bengali
+  script; Hindi and Sanskrit may both use Devanagari. Keep semantic language
+  metadata separate from script detection.
+- The akshara analysis module is diagnostic and lossless. It must retain spaces,
+  punctuation, join controls and unsupported codepoints. Its structural checks
+  are not a complete linguistic orthography validator.
+- The presence of a consonant cluster does not imply one fixed rendering style.
+  Half forms, stacked forms, reph, ra-phala/rakar, ya-phala and ligatures are
+  font- and context-dependent OpenType shaping outcomes, not hard-coded glyph
+  coordinates.
+- The shorthand “consonants + virama chain + optional nukta + vowel + modifier”
+  is only a starting grammar. Nukta belongs with the relevant consonant;
+  actual ordering and permissible sequences must follow Unicode normalization
+  and script-specific orthographic conventions.
