@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass, field
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence
 
 
 @dataclass
@@ -39,7 +39,7 @@ _CONFIG = {
         consonants=frozenset(chr(x) for x in (
             list(range(0x0995, 0x09BA)) + [0x09DC, 0x09DD, 0x09DF, 0x09F0, 0x09F1]
         )),
-        independent_vowels=frozenset(chr(x) for x in range(0x0985, 0x0995)),
+        independent_vowels=frozenset(chr(x) for x in list(range(0x0985, 0x0995)) + [0x09E0, 0x09E1]),
         virama="\u09CD", nukta="\u09BC",
         vowel_signs=frozenset(chr(x) for x in list(range(0x09BE, 0x09CD)) + [0x09D7]),
         modifiers=frozenset(chr(x) for x in list(range(0x0981, 0x0984)) + [0x09FE]),
@@ -145,10 +145,12 @@ class IndicAksharaEngine:
 
     def analyze_akshara(self, akshara: str) -> AksharaAnalysis:
         surface = unicodedata.normalize("NFC", akshara)
-        cps = [f"U+{ord(ch):04X} ({ch})" for ch in surface]
-        consonants = [ch for ch in surface if ch in self.cfg.consonants]
-        vowel_signs = [ch for ch in surface if ch in self.cfg.vowel_signs]
-        modifiers = [ch for ch in surface if ch in self.cfg.modifiers or _is_mark(ch)]
+        # NFD exposes Bengali split-matra components while surface remains NFC.
+        decomposed = unicodedata.normalize("NFD", surface)
+        cps = [f"U+{ord(ch):04X} ({ch})" for ch in decomposed]
+        consonants = [ch for ch in decomposed if ch in self.cfg.consonants]
+        vowel_signs = [ch for ch in decomposed if ch in self.cfg.vowel_signs]
+        modifiers = [ch for ch in decomposed if ch in self.cfg.modifiers or _is_mark(ch)]
         features: List[str] = []
         vir = self.cfg.virama
 
