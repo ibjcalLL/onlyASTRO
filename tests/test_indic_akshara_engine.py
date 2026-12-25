@@ -48,3 +48,45 @@ def test_combine_emits_logical_unicode_order_not_visual_offsets():
     assert engine.combine(["ক", "র"], vowel_sign="ি") == "ক্রি"
     assert engine.combine(["ক", "য"], vowel_sign="া") == "ক্যা"
     assert engine.combine(["र", "य"], use_zwj=True) == "र्‍य"
+
+
+def test_two_three_four_consonant_composition_with_vowel_allographs():
+    bn = IndicAksharaEngine("Bengali", language="bn")
+    hi = IndicAksharaEngine("Devanagari", language="hi")
+    sa = IndicAksharaEngine("Devanagari", language="sa")
+
+    # C+C, C+C+C and C+C+C+C chains; vowel signs remain after the
+    # complete logical consonant chain for the shaping engine to position.
+    bengali = [
+        bn.compose_akshara(["ক", "ষ"], "ি"),
+        bn.compose_akshara(["ক", "ষ", "ম"], "ী"),
+        bn.compose_akshara(["স", "ত", "র"], "ী"),
+        bn.compose_akshara(["ক", "র", "ত", "ব"], "া"),
+    ]
+    assert bengali == ["ক্ষি", "ক্ষ্মী", "স্ত্রী", "ক্র্ত্বা"]
+
+    hindi = [
+        hi.compose_akshara(["क", "ष"], "ि"),
+        hi.compose_akshara(["त", "र", "य"], "ी"),
+        hi.compose_akshara(["क", "र", "त", "व"], "ु"),
+    ]
+    assert hindi == ["क्षि", "त्र्यी", "क्र्त्वु"]
+
+    sanskrit = [
+        sa.compose_akshara(["द", "व"], "ा", "ः"),
+        sa.compose_akshara(["त", "स", "न"], "्"),
+        sa.compose_akshara(["क", "र", "त", "स"], "्"),
+    ]
+    assert sanskrit[0] == "द्वाः"
+    assert all("्" in item for item in sanskrit[1:])
+
+
+def test_multi_consonant_composition_rejects_invalid_inputs():
+    engine = IndicAksharaEngine("Bengali")
+    import pytest
+    with pytest.raises(ValueError):
+        engine.compose_akshara(["ক"])
+    with pytest.raises(ValueError):
+        engine.compose_akshara(["ক", "A"])
+    with pytest.raises(ValueError):
+        engine.compose_akshara(["ক", "ষ"], vowel_sign="ि")
