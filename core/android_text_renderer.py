@@ -37,7 +37,7 @@ def _script_for_char(char):
     return None
 
 
-def script_font_runs(value, font_overrides=None):
+def script_font_runs(value, font_overrides=None, language_code=None):
     """Return (UTF-16 start, end, font filename, locale) for each script run."""
     source = normalize_unicode(value)
     targets = [_script_for_char(char) for char in source]
@@ -84,10 +84,22 @@ def script_font_runs(value, font_overrides=None):
         if run_script is None or run_start is None:
             return
         sample = source[run_start_char:run_end_char]
-        language = "sa" if any(0x1CD0 <= ord(ch) <= 0x1CFF for ch in sample) else None
-        font_name = (font_overrides or {}).get(run_script) or font_for_text(sample, language)
-        runs.append((run_start, run_end, font_name,
-                     SCRIPT_LOCALES.get(run_script, "en-IN")))
+        # Devanagari is shared by Hindi and Sanskrit. Unicode block detection
+        # cannot distinguish those languages, so callers must pass the
+        # semantic language when the text is known to be Sanskrit.
+        has_vedic_marks = any(
+            0x0951 <= ord(ch) <= 0x0954 or 0x1CD0 <= ord(ch) <= 0x1CFF
+            for ch in sample
+        )
+        effective_language = language_code or ("sa" if has_vedic_marks else None)
+        font_name = (font_overrides or {}).get(run_script) or font_for_text(
+            sample, effective_language
+        )
+        locale_tag = (
+            "sa-IN" if effective_language == "sa" and run_script == "Devanagari"
+            else SCRIPT_LOCALES.get(run_script, "en-IN")
+        )
+        runs.append((run_start, run_end, font_name, locale_tag))
 
     for index, char in enumerate(source):
         target = targets[index]
@@ -123,8 +135,14 @@ def kivy_markup_to_html(value):
     return text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br/>")
 
 
-def _script_locale(value):
-    """Return a locale tag for the first detected script (base TextView locale)."""
+def _script_locale(value, language_code=None):
+    """Return a semantic language locale, falling back to the detected script."""
+    if str(language_code or "").lower() in ("sa", "sanskrit"):
+        return "sa-IN"
+    if str(language_code or "").lower() in ("bn", "bengali"):
+        return "bn-IN"
+    if str(language_code or "").lower() in ("hi", "hindi"):
+        return "hi-IN"
     for char in str(value or ""):
         script = _script_for_char(char)
         if script:
@@ -159,7 +177,8 @@ def validate_bitmap_dimensions(width_px, height_px, max_dimension=12000, max_pix
 
 
 def render_android_text_bitmap(markup_text, output_path, width_px,
-                               font_size_sp=13, text_color="#EEF0F8", script_font_overrides=None):
+                               font_size_sp=13, text_color="#EEF0F8",
+                               script_font_overrides=None, language_code=None):
     """Render mixed Unicode scripts with per-run Noto fonts and native shaping."""
     from jnius import autoclass
 
@@ -194,7 +213,9 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     # Android API 31+ supports TypefaceSpan(Typeface). Apply each font span
     # using UTF-16 offsets, as required by SpannableStringBuilder.
     plain_text = str(parsed.toString())
-    for start, end, filename, locale_tag in script_font_runs(plain_text, script_font_overrides):
+    for start, end, filename, locale_tag in script_font_runs(
+        plain_text, script_font_overrides, language_code=language_code
+    ):
         face = _load_typeface(filename, Typeface)
         if face is None:
             continue
@@ -205,7 +226,9 @@ def render_android_text_bitmap(markup_text, output_path, width_px,
     view.setText(styled)
     view.setTextSize(float(font_size_sp))
     view.setTextColor(Color.parseColor(text_color))
-    view.setTextLocale(Locale.forLanguageTag(_script_locale(plain_text)))
+    view.setTextLocale(Locale.forLanguageTag(
+        _script_locale(plain_text, language_code=language_code)
+    ))
     view.setBackgroundColor(Color.TRANSPARENT)
     view.setPadding(14, 12, 14, 12)
     # Use the font's script-aware vertical metrics. Extra synthetic line

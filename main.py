@@ -428,7 +428,6 @@ class ReportModeSelector(Spinner):
         kwargs.setdefault("color", (1, 1, 1, 1))
         kwargs.setdefault("font_size", "13sp")
         kwargs.setdefault("option_cls", SpinnerOption)
-        kwargs.setdefault("dropdown_width", max(dp(240), Window.width * .92))
         kwargs.setdefault("sync_height", True)
         super().__init__(values=self.values, **kwargs)
         self.bind(text=self._on_spinner_text)
@@ -578,6 +577,11 @@ def _welcome_script_widget(app, text, filename, font_size, size_hint_y, color, s
                     "Bengali": "NotoSansBengali.ttf",
                     "Devanagari": ("TiroDevanagariSanskrit.ttf" if script_font == "JyotiSanskrit" else "NotoSansDevanagariUI.ttf"),
                 },
+                language_code=(
+                    "sa" if script_font == "JyotiSanskrit"
+                    else "bn" if script_font == "JyotiBengali"
+                    else "hi"
+                ),
             )
             return Image(source=path, size_hint_y=size_hint_y, height=height,
                          allow_stretch=True, keep_ratio=True)
@@ -2143,8 +2147,10 @@ class JyotiSangamApp(App):
                 from core.android_text_renderer import render_android_text_bitmap
                 label = "বাংলা" if code == "bn" else "हिन्दी"
                 path = os.path.join(self.user_data_dir, "native_text", "language_" + code + ".png")
-                render_android_text_bitmap(label, path, int(dp(78)), font_size_sp=16,
-                                           text_color="#FFF3D2")
+                render_android_text_bitmap(
+                    label, path, int(dp(78)), font_size_sp=16,
+                    text_color="#FFF3D2", language_code=code,
+                )
                 preview.source = path
                 preview.reload()
             else:
@@ -2703,7 +2709,7 @@ class JyotiSangamApp(App):
             Clock.schedule_once(lambda dt:self._error(message),0)
     def _error(self,message):
         self.generate_btn.disabled=False; self.generate_kundali_btn.disabled=False; self.status.text="Could not calculate: "+message[:180]
-    def _display_report_text(self, text):
+    def _display_report_text(self, text, language_code=None):
         """Display readable report text, using Android's native Indic shaping on phones."""
         self.output.text = text
         self.output.markup = True
@@ -2720,7 +2726,10 @@ class JyotiSangamApp(App):
                 page_stack.bind(minimum_height=page_stack.setter("height"))
                 for page_index, page_text in enumerate(split_markup_pages(text)):
                     preview_path = os.path.join(folder, "report_" + stamp + "_" + str(page_index) + ".png")
-                    height = render_android_text_bitmap(page_text, preview_path, width, font_size_sp=14)
+                    height = render_android_text_bitmap(
+                        page_text, preview_path, width, font_size_sp=14,
+                        language_code=language_code,
+                    )
                     preview = Image(source=preview_path, size_hint=(1, None), height=height,
                                     allow_stretch=True, keep_ratio=False)
                     page_stack.add_widget(preview)
@@ -2740,7 +2749,7 @@ class JyotiSangamApp(App):
         self.copy_report_button.disabled = not bool(str(text).strip())
         self.pdf_export_button.disabled = not bool(str(text).strip())
         # Normal Text View is compulsory; PDF export is optional. XML view is removed.
-        native_shaping = self._display_report_text(text)
+        native_shaping = self._display_report_text(text, language_code=lang)
         self.status.text = (
             "Report ready • Normal Text View with Android script shaping. PDF export is optional."
             if native_shaping else
