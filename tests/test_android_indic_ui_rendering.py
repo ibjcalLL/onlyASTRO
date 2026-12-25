@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_android_renderer_uses_platform_indic_shaping_and_locale_fallback():
     source = (ROOT / "core" / "android_text_renderer.py").read_text(encoding="utf-8")
-    assert "view.setTextLocale(Locale.forLanguageTag(_script_locale(plain_text)))" in source
+    assert "view.setTextLocale(Locale.forLanguageTag(" in source
+    assert "_script_locale(plain_text, language_code=language_code)" in source
     assert "LocaleSpan(Locale.forLanguageTag(locale_tag))" in source
     assert '"Bengali": "bn-IN"' in source
     assert '"Devanagari": "hi-IN"' in source
