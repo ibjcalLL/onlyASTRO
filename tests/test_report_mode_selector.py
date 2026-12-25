@@ -12,7 +12,7 @@ WORKFLOW = (ROOT / "core" / "report_workflow.py").read_text(encoding="utf-8")
 class ReportModeSelectorTests(unittest.TestCase):
     def test_nine_report_choices_are_registered_in_approved_order(self):
         expected = (
-            "Overall Prediction", "Details Prediction", "Forecast Period Specific",
+            "Overall Prediction", "Details Prediction", "Period Specific Forecast",
             "Astrology", "Numerology", "Palmistry", "Integrated Forecast Reading",
             "Comparative Integrated Prediction", "Traditional Remedies & Guidance",
         )
@@ -40,7 +40,7 @@ class ReportModeSelectorTests(unittest.TestCase):
         app = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "JyotiSangamApp")
         method = next(node for node in app.body if isinstance(node, ast.FunctionDef) and node.name == "_update_report_mode")
         body = ast.get_source_segment(SOURCE, method)
-        self.assertIn('forecast = value == "Forecast Period Specific"', body)
+        self.assertIn('forecast = value == "Period Specific Forecast"', body)
         self.assertIn("self.forecast_panel.disabled = not forecast", body)
 
     def test_report_generation_uses_the_canonical_workflow_contract(self):
