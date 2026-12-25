@@ -11,12 +11,16 @@ def test_bengali_multilevel_aksharas_and_joiner_are_preserved():
         assert "".join(tokens) == unicodedata.normalize("NFC", sample)
     assert "Ya-phala candidate" in engine.analyze_akshara("ক্যি").shaping_features
     assert "ZWJ present: preserve shaping control" in engine.analyze_akshara("র‍্য").shaping_features
+    generated = engine.combine(["র", "য"], use_zwj=True)
+    assert [ord(ch) for ch in generated] == [0x09B0, 0x200D, 0x09CD, 0x09AF]
 
 
 def test_bengali_spaces_and_punctuation_are_not_dropped():
     engine = IndicAksharaEngine("Bengali")
     text = "ক্ষ্মী, স্ত্রী।"
     assert "".join(engine.segment(text)) == unicodedata.normalize("NFC", text)
+    assert any("split-matra" in item for item in engine.analyze_akshara("কো").shaping_features)
+    assert any("split-matra" in item for item in engine.analyze_akshara("কৌ").shaping_features)
 
 
 def test_devanagari_sanskrit_clusters_and_vedic_marks():
@@ -33,9 +37,11 @@ def test_hindi_and_sanskrit_share_script_but_keep_semantic_language():
     assert hindi.script == sanskrit.script
     assert hindi.language == "hi"
     assert sanskrit.language == "sa"
+    assert "ॠ" in IndicAksharaEngine("Devanagari").segment("ॠ")
 
 
 def test_combine_emits_logical_unicode_order_not_visual_offsets():
     engine = IndicAksharaEngine("Bengali")
     assert engine.combine(["ক", "র"], vowel_sign="ি") == "ক্রি"
     assert engine.combine(["ক", "য"], vowel_sign="া") == "ক্যা"
+    assert engine.combine(["र", "य"], use_zwj=True) == "र्‍य"
