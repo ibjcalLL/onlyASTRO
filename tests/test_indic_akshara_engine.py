@@ -74,11 +74,11 @@ def test_two_three_four_consonant_composition_with_vowel_allographs():
 
     sanskrit = [
         sa.compose_akshara(["द", "व"], "ा", "ः"),
-        sa.compose_akshara(["त", "स", "न"], "्"),
-        sa.compose_akshara(["क", "र", "त", "स"], "्"),
+        sa.compose_akshara(["त", "स", "न"], "ि"),
+        sa.compose_akshara(["क", "र", "त", "स"], "ी"),
     ]
     assert sanskrit[0] == "द्वाः"
-    assert all("्" in item for item in sanskrit[1:])
+    assert sanskrit[1:] == ["त्स्नि", "क्र्त्सी"]
 
 
 def test_multi_consonant_composition_rejects_invalid_inputs():
