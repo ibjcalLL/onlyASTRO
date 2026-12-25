@@ -12,11 +12,11 @@ WORKFLOW = (ROOT / "core" / "report_workflow.py").read_text(encoding="utf-8")
 class ReportModeSelectorTests(unittest.TestCase):
     def test_nine_report_choices_are_registered_in_approved_order(self):
         expected = (
-            "Overall Prediction", "Details Prediction", "Forecast Period Specific",
+            "Overall Prediction", "Details Prediction", "Period Specific Forecast",
             "Astrology", "Numerology", "Palmistry", "Integrated Forecast Reading",
             "Comparative Integrated Prediction", "Traditional Remedies & Guidance",
         )
-        match = re.search(r'self\.report_mode\s*=\s*ReportModeSelector\(\s*values=\((.*?)\),\s*height=', SOURCE, re.S)
+        match = re.search(r'self\\.report_mode\\s*=\\s*ReportModeSelector\\(\\s*values=\\((.*?)\\),\\s*height=', SOURCE, re.S)
         self.assertIsNotNone(match, "Report selector declaration is missing")
         self.assertEqual(tuple(re.findall(r'"([^"]+)"', match.group(1))), expected)
 
@@ -40,7 +40,7 @@ class ReportModeSelectorTests(unittest.TestCase):
         app = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "JyotiSangamApp")
         method = next(node for node in app.body if isinstance(node, ast.FunctionDef) and node.name == "_update_report_mode")
         body = ast.get_source_segment(SOURCE, method)
-        self.assertIn('forecast = value == "Forecast Period Specific"', body)
+        self.assertIn('forecast = value == "Period Specific Forecast"', body)
         self.assertIn("self.forecast_panel.disabled = not forecast", body)
 
     def test_report_generation_uses_the_canonical_workflow_contract(self):
@@ -66,7 +66,7 @@ class ReportModeSelectorTests(unittest.TestCase):
         self.assertIn("super().__init__(values=self.values, **kwargs)", init_body)
         self.assertIn("self.bind(text=self._on_spinner_text)", init_body)
         self.assertIn("option_cls", init_body)
-        self.assertIn("dropdown_width", init_body)
+        self.assertNotIn("dropdown_width", init_body)
         self.assertIn("sync_height", init_body)
         self.assertIn("def set_value(self, value, notify=False):", SOURCE)
 

@@ -3,7 +3,7 @@
 REPORT_TYPES = (
     "Overall Prediction",
     "Details Prediction",
-    "Forecast Period Specific",
+    "Period Specific Forecast",
     "Astrology",
     "Numerology",
     "Palmistry",
@@ -27,7 +27,7 @@ def resolve_report_workflow(report_type, forecast_period=None, current_year=None
     year = int(current_year if current_year is not None else datetime.now().year)
     if report_type not in REPORT_TYPES:
         raise ValueError("Select a valid report type.")
-    if report_type == "Forecast Period Specific":
+    if report_type == "Period Specific Forecast":
         periods = {
             FORECAST_PERIODS[0]: (1, "yearly"),
             FORECAST_PERIODS[1]: (1, "monthly"),

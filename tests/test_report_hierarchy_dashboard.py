@@ -41,15 +41,15 @@ def test_report_selector_uses_native_spinner_and_exact_nine_choices():
     assert "def _on_spinner_text(self, _spinner, value):" in text
     assert "def set_value(self, value, notify=False):" in text
     assert "option_cls" in text
-    assert "dropdown_width" in text
+    assert "dropdown_width" not in text
     assert "sync_height" in text
-    assert 'values=("Overall Prediction","Details Prediction","Forecast Period Specific",' in text
+    assert 'values=("Overall Prediction","Details Prediction","Period Specific Forecast",' in text
     assert '"Comparative Integrated Prediction","Traditional Remedies & Guidance")' in text
 
 
 def test_forecast_period_selector_is_conditional_and_contains_four_options():
     text = source()
-    assert 'forecast = value == "Forecast Period Specific"' in text
+    assert 'forecast = value == "Period Specific Forecast"' in text
     assert "self.forecast_panel.disabled = not forecast" in text
     for option in (
         "Yearly Prediction - Current Year", "Monthly Prediction - Current Year",
