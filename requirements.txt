@@ -5,7 +5,7 @@ reportlab==5.1.3
 plyer==2.1.0
 tzdata==2025.2
 # Android-compatible offline coordinate-to-IANA-timezone polygon resolver.
-timezonefinder==4.4.1
+timezonefinder==9.2.0
 astronomy-engine==2.1.19
 # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940: use the exact upstream fix commit
 # until the patched 13.1.0 release is published to PyPI.
