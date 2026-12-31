@@ -10,7 +10,7 @@ tzdata==2026.6
 # validated online fallback or an explicitly selected IANA timezone there.
 timezonefinder==6.0.1
 # timezonefinder 6 uses the h3 v3 API (geo_to_h3); h3 v4 removed it.
-h3==3.7.7
+h3==4.5.1
 astronomy-engine==2.1.19
 # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940: use the exact upstream fix commit
 # until the patched 13.1.0 release is published to PyPI.
